@@ -37,7 +37,9 @@
   const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   const acc = p => T.acc(p);
   const ALL = () => PEOPLE.map(p => p.id);
-  const speaker = (p, fake, tab) => ({ ...p, fake, tab, asked: 0, history: [], knows: true });
+  // How many earlier nights this neighbour has knocked on, so that each visit sounds different.
+  const visitsOf = id => NIGHTS.slice(0, g.night).filter(n => n.events.some(x => x.id === id || x.ids?.includes(id))).length;
+  const speaker = (p, fake, tab) => ({ ...p, fake, tab, visit: visitsOf(p.id), asked: 0, history: [], knows: true });
   // The grandmother's own name may be spoken by the player without cost.
   const playerSaysThree = t => saysThree(plain(t).replace(T.herName, ""));
 
@@ -46,9 +48,9 @@
   function readyReply(v, text) {
     const t = plain(text), side = v.fake ? 1 : 0;
     const own = v.lines.find(l => l[0].test(t));
-    if (own) return own[side + 1];
+    if (own) return own[1 + 2 * (v.visit % ((own.length - 1) / 2)) + side];
     const i = COMMON.findIndex(l => l[0].test(t));
-    const list = i < 0 ? SHRUG[side] : COMMON[i][side + 1];
+    const list = i < 0 ? SHRUG[side] : COMMON[i][side + 1 + (i === 0 && g.night % 2 ? 2 : 0)];
     // Counting: everyone refuses the first time, and only a second ask with the same person tells them apart.
     if (i === 0) { v.counted = (v.counted || 0) + 1; return list[Math.min(v.counted, list.length) - 1]; }
     const key = `${T.code}/${i}/${side}`;
@@ -199,8 +201,7 @@
   function arrive(e) {
     if (e.type === "one") {
       const p = person(e.id), hellos = [p.hello, ...p.more];
-      const visits = NIGHTS.slice(0, g.night).filter(n => n.events.some(x => x.id === p.id)).length;
-      return [{ ...speaker(p, e.fake), hello: hellos[visits % hellos.length] }];
+      return [{ ...speaker(p, e.fake), hello: hellos[visitsOf(p.id) % hellos.length] }];
     }
     if (e.type === "pair") {
       const bad = Math.random() < .5 ? 0 : 1;
@@ -209,6 +210,7 @@
     if (e.type === "phone") {
       const bad = Math.random() < .5;
       add(T.ring, "note");
+      add(T.phoneRule(person(e.id).name), "note");
       return [speaker(person(e.id), bad, T.door), speaker(person(e.id), !bad, T.phone)];
     }
     if (e.type === "return") {
@@ -248,6 +250,7 @@
     Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1, tilt: 0 });
     if (e.type === "inside") labels("", T.putOut);
     else if (e.type === "chimney") labels(T.give, T.refuse);
+    else if (e.type === "phone") labels(T.openDoor, T.keepShut);
     else labels(T.open, T.away);
     if (atDoor) {
       // Three knocks can only be a person. Two can be anyone.
@@ -437,6 +440,7 @@
       Scene.target = 0;
       g.wood++; g.saved.push(target.id); g.frozen = g.frozen.filter(id => id !== target.id);
       add(T.entered(target.name), "note");
+      if (e.type === "phone") add(T.lineWasFake, "note");
       if (target.returned && !keep.frozen.includes(target.id)) add(T.emptyBed, "note");
       heat(0);
       await wait(900);
@@ -445,7 +449,7 @@
       Scene.target = 0;
       await wait(700);
       if (me !== run || g.over) return;
-      if (e.type === "phone") add(T.hangUp, "note");
+      if (e.type === "phone") add(target.fake ? T.lineWasReal(target.name) : T.hangUp, "note");
       if (target.fake) { Sound.scratch(); Scene.shake = .8; add(T.claws, "note"); }
       else { add(T.steps, "note"); }
       if (!target.fake && target.id !== "grandma") others.push(target);
