@@ -1,7 +1,7 @@
 // The «Σχόλια» button: a report the player sends by hand. Nothing leaves the phone by itself.
 // Loaded before the game's other scripts, so that their errors are caught too.
 const Feedback = (() => {
-  const VERSION = "2026-12-22a", KEY = "dodeka-anafora", PROGRESS = "dodeka-nychtes";
+  const VERSION = "2026-12-22b", KEY = "dodeka-anafora", PROGRESS = "dodeka-nychtes";
   const WORDS = {
     el: { open: "Σχόλια", title: "Στείλε σχόλιο", intro: "Γράψε τι έγινε. Μαζί στέλνονται οι τελευταίες κινήσεις στο παιχνίδι, ό,τι έγραψες στους επισκέπτες και στοιχεία της συσκευής. Τίποτα δεν φεύγει αν δεν το στείλεις εσύ.",
       comment: "Το σχόλιό σου", details: "Δες τι θα σταλεί", send: "Στείλε", copy: "Αντιγραφή", copied: "Αντιγράφηκε. Επικόλλησέ το σε ένα μήνυμα.", manual: "Πάτα παρατεταμένα στο κείμενο και αντίγραψέ το.", close: "Πίσω στο παιχνίδι" },

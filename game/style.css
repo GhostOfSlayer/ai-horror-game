@@ -72,6 +72,12 @@ summary{min-height:44px;cursor:pointer}
 textarea{display:block;width:100%;font:16px/1.4 Literata,Georgia,serif;color:var(--ink);background:#0c0504;border:1px solid var(--line);border-radius:4px;padding:8px 12px;margin:4px 0 14px}
 #fbReport{font-size:13px}
 #end>div,.paper>div{padding-top:60px}
+#hint{flex:none;font-size:14px;line-height:1.35;text-align:left;background:#3a1c12;border-color:var(--ember);color:var(--ink)}
+.opt{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.opt input[type=checkbox]{min-height:0;width:22px;height:22px;flex:none;accent-color:var(--ember)}
+.opt input[type=range]{flex:1;accent-color:var(--ember)}
+#opts{margin-bottom:10px}
+#share{display:block;width:100%;margin-bottom:12px}
 @media(max-height:520px){#scene{flex-basis:28%}#chips{display:none}}
 @media(min-width:800px){
   #game{flex-direction:row}

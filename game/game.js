@@ -32,6 +32,10 @@
   keep.done = [...new Set(keep.done.map(x => OLD_ENDINGS[x] || x))];
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(keep)); } catch {} };
 
+  const LINK = "https://ghostofslayer.github.io/ai-horror-game/", PREF_KEY = "dodeka-rythmiseis";
+  let prefs = { volume: 1, calm: false, buzz: true };
+  try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREF_KEY)) }; } catch {}
+  const scare = x => { if (!prefs.calm) Scene.scare = x; };
   const person = id => PEOPLE.find(p => p.id === id);
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
@@ -141,6 +145,15 @@
     $("open").textContent = open; $("away").textContent = away;
   }
 
+  // Small hints at the table during the very first night, for someone who has never finished a game.
+  function hint(key) {
+    const on = key && g.night === 0 && !keep.done.length && !g.noHints;
+    $("hint").hidden = !on;
+    if (on) $("hint").textContent = T.hints[key];
+    $("log").scrollTop = 1e6;
+  }
+  $("hint").onclick = () => { g.noHints = true; hint(); };
+
   // ---------- the notebook ----------
   function notebook(n) {
     $("page").textContent = NIGHT_TEXT[n].page;
@@ -181,7 +194,7 @@
     g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, flashed: false, over: false, busy: true,
       said: [], met: [], saved: [...keep.saved], frozen: [...keep.frozen], handed: keep.handed, sieved: false };
     Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, tilt: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 });
-    $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = true;
+    $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
     heat(0); controls(false);
@@ -199,6 +212,7 @@
     for (let i = 0; i < times; i++) {
       if (me !== run || g.over) return;
       Sound.knock(); Scene.shake = 1;
+      if (prefs.buzz) navigator.vibrate?.(70);
       await wait(480);
     }
   }
@@ -283,6 +297,7 @@
     if (me !== run || g.over) return;
     g.met.push(...g.list);
     g.busy = false; tabs(); chips(); controls(true);
+    hint(["ask", "fire", "humans"][g.n - 1]);
   }
 
   // Night of the mute: the answer is knocks. A fake cannot even knock three times.
@@ -357,6 +372,7 @@
       dots.remove();
       if (g.over) return;
       v.history.push({ text: out });
+      hint(saysThree(out) ? "said" : v.asked >= MAX_QUESTIONS ? "decide" : "more");
       if (v.fake && v.asked >= 4) Scene.tilt = (v.asked - 3) * .07;
       await speak(out, v, me);
     }
@@ -372,7 +388,7 @@
     Sound.hush(4);
     await wait(1500 + Math.random() * 2000);
     if (me !== run || g.over) return;
-    Sound.slam(); Scene.scare = .4;
+    Sound.slam(); scare(.4);
     await wait(420);
     if (me !== run || g.over) return;
     Scene.scare = 0;
@@ -402,7 +418,7 @@
     // Over the phone you can talk, but only the one at the door can be let in or sent away.
     const target = e.type === "phone" ? g.list[0] : v;
     Feedback.rec(`[${open ? "open" : "away"}] ${e.type} ${target.id} ${target.fake ? "fake" : "human"}`);
-    g.busy = true; controls(false);
+    g.busy = true; controls(false); hint();
 
     if (e.type === "inside") {
       v.choice = "out";
@@ -500,6 +516,7 @@
     $("echo").textContent = echo; $("again").textContent = button;
     Feedback.rec(`== ${heading} ==`);
     truths();
+    $("share").textContent = T.share; $("hint").hidden = true;
     $("notebook").hidden = true;
     $("end").hidden = false; $("end").scrollTop = 0;
     $("again").focus({ preventScroll: true });
@@ -514,14 +531,24 @@
     Sound.hush(3);
     await wait(600 + Math.random() * 1600);
     if (me !== run) return;
-    Sound.scream(); Scene.scare = .01;
+    Sound.scream(); scare(.01);
     await wait(1700);
+    brag = T.bragDeath(g.night + 1);
     if (me === run) show(heading, text, "", T.again);
   }
   function commit() {
     keep.saved = g.saved; keep.frozen = g.frozen; keep.handed = g.handed;
     keep.lines = keep.lines.concat(g.said).slice(-60);
     delete keep.death[g.night];
+  }
+  let brag = "";
+  async function share() {
+    const text = `${brag} ${LINK}`, button = $("share");
+    if (navigator.share) {
+      try { return await navigator.share({ text }); } catch (e) { if (e.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(text); button.textContent = T.copied; }
+    catch { $("echo").textContent = text; }
   }
   async function dawn(me) {
     // Refusing everyone is not a way through.
@@ -533,6 +560,7 @@
     commit(); keep.night = g.night + 1; store();
     // The best line to steal is a long one that the player wrote.
     const line = [...g.said].sort((a, b) => b.length - a.length)[0];
+    brag = T.bragDawn(g.night + 1);
     show(T.nightOver(g.night + 1),
       MORNING[g.night] + (lost > 0 ? T.shape : ""),
       line ? T.echo(line) : "", T.nextNight);
@@ -544,6 +572,7 @@
     keep.done = [...new Set([...keep.done, end])];
     const found = keep.done.length;
     keep = { ...fresh(), done: keep.done }; store();
+    brag = T.bragEnd(found);
     show(...T.endings[end], T.found(found), T.toStart);
   }
 
@@ -554,6 +583,15 @@
     title();
   };
   $("play").onclick = begin;
+  $("share").onclick = share;
+  $("volume").value = prefs.volume * 100; $("calm").checked = prefs.calm; $("buzz").checked = prefs.buzz;
+  $("buzzRow").hidden = !navigator.vibrate;
+  $("opts").oninput = () => {
+    prefs = { volume: $("volume").value / 100, calm: $("calm").checked, buzz: $("buzz").checked };
+    Sound.set(prefs.volume, prefs.calm);
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
+  };
+  Sound.set(prefs.volume, prefs.calm);
   $("again").onclick = () => { if (g?.night < 11 && keep.night < 12 && $("again").textContent !== T.toStart) begin(); else title(); };
   $("restart").onclick = () => {
     if ($("restart").textContent !== T.restartSure) { $("restart").textContent = T.restartSure; return; }

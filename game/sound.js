@@ -1,13 +1,15 @@
 // All sound is made here with Web Audio; there are no audio files.
 const Sound = (() => {
-  let ac, out, noise, air;
+  let ac, out, noise, air, level = 1, soft = false;
+  const set = (volume, calm) => { level = volume; soft = calm; if (out) out.gain.value = .8 * level; };
+  const jolt = () => soft ? .3 : 1;
   const start = () => {
     if (ac) return void ac.resume();
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ac = new AC();
     out = ac.createGain();
-    out.gain.value = .8;
+    out.gain.value = .8 * level;
     out.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
     const d = noise.getChannelData(0);
@@ -48,7 +50,7 @@ const Sound = (() => {
   }
   const ready = fn => (...a) => { if (ac && ac.state === "running") fn(...a); };
   return {
-    start,
+    start, set,
     knock: ready(() => { const t = ac.currentTime; tone("sine", 130, 48, .9, t, .22); hiss("lowpass", 700, 1, .5, t, .09); }),
     crackle: ready(() => hiss("highpass", 1800 + Math.random() * 2500, 1, .05 + Math.random() * .08, ac.currentTime, .03)),
     murmur: ready(p => tone("triangle", p * (.92 + Math.random() * .16), p * .85, .07, ac.currentTime, .08)),
@@ -90,12 +92,12 @@ const Sound = (() => {
     creak: ready(() => tone("sawtooth", 95, 190, .08, ac.currentTime, 1.1)),
     // The wind stops. Silence is what makes the next sound land.
     hush: ready(sec => { const t = ac.currentTime; air.cancelScheduledValues(t); air.setTargetAtTime(.004, t, .08); air.setTargetAtTime(.16, t + sec, .8); }),
-    slam: ready(() => { const t = ac.currentTime; tone("sine", 180, 40, 1, t, .4); hiss("bandpass", 1500, .8, 1, t, .3); for (const f of [440, 466]) tone("sawtooth", f, f * .8, .14, t, .35); }),
+    slam: ready(() => { const t = ac.currentTime; const k = jolt(); tone("sine", 180, 40, k, t, .4); hiss("bandpass", 1500, .8, k, t, .3); for (const f of [440, 466]) tone("sawtooth", f, f * .8, .14 * k, t, .35); }),
     scream: ready(() => {
-      const t = ac.currentTime;
-      hiss("bandpass", 1300, .7, .9, t, 1.3);
-      for (const f of [233, 311, 622, 659]) tone("sawtooth", f * 1.7, f * .7, .16, t, 1.3);
-      tone("sine", 90, 28, .9, t, 1.5);
+      const t = ac.currentTime, k = jolt();
+      hiss("bandpass", 1300, .7, .9 * k, t, 1.3);
+      for (const f of [233, 311, 622, 659]) tone("sawtooth", f * 1.7, f * .7, .16 * k, t, 1.3);
+      tone("sine", 90, 28, .9 * k, t, 1.5);
     })
   };
 })();

@@ -224,7 +224,7 @@ YOU:`;
 }
 
 const NIGHT_TEXT = [
-  { date: "25 December", title: "The door", page: "My child, from Christmas to Epiphany the kallikantzaroi come up. They borrow the neighbours' voices. They cannot say “three”. Not third, not thirteen, not thirty. Ask something whose answer has it inside. Don't say it yourself, for the word eats the fire. They won't stand for much talk: a few questions each, so choose them from what you know of people. And if you open to nobody, the fire will not last the night." },
+  { date: "25 December", title: "The door", page: "My child, from Christmas to Epiphany the kallikantzaroi come up and borrow the neighbours' voices. They cannot say “three”. Not third, not thirteen, not thirty. Ask something whose answer holds it, but don't say it yourself. And if you open to nobody, the fire will not last the night." },
   { date: "26 December", title: "The sieve", page: "Hang the sieve on the door. A person will call you mad. The other kind will stop to count the holes and never finish. Once a night, because while it hangs there the house freezes." },
   { date: "27 December", title: "Two at the door", page: "Sometimes they come two together. One will tell you not to trust the other. Talk to both. The door only fits one." },
   { date: "28 December", title: "The telephone", page: "The telephone still works. If you hear on the line the one who is standing at the door, one of the two is lying." },
@@ -322,6 +322,19 @@ const T = {
     grandma: ["Triantafyllia", "You opened, and you came in. None of yours froze and you gave nobody away. The last page reads: “I knew you would open. Whoever leaves no one outside cannot leave themselves out either.” You say her whole name, and the fire does not move."],
     keeper: ["The keeper", "You opened, and you came in. In the morning the whole village is at the door calling your grandmother's name. Next year you will keep the fire. You write in the notebook: three."],
     empty: ["The empty village", "You opened, and you came in. Epiphany dawns and nobody comes to call for you. The village doors hang open. Your chimney is still smoking."]
+  },
+  settings: "Settings", volume: "Sound volume", calm: "Gentler scares", buzz: "Vibrate on knocks",
+  share: "Share", copied: "Copied",
+  bragDawn: n => `I made it through night ${n} of 12 in Until Epiphany. Would you open the door?`,
+  bragDeath: n => `They got me on night ${n} of 12 in Until Epiphany. Would you open the door?`,
+  bragEnd: n => `I reached Epiphany. Endings found: ${n} of 4. Would you open the door?`,
+  hints: {
+    ask: "Ask something whose answer holds “three”, see the notebook. A kallikantzaros cannot say it. (Tap to hide.)",
+    more: "No “three” yet. Ask something else from what the notebook says.",
+    said: "They said the word, so they are human. Tap “Open” twice.",
+    decide: "Three questions and nothing? Probably not human. Decide.",
+    fire: "Watch the fire. When it sinks, add wood. And never say the word yourself.",
+    humans: "Some are people. If you open to nobody, you won't last the night."
   },
   found: n => `Endings found: ${n} of 4.`
 };
