@@ -104,10 +104,12 @@ function words() {
   vm.runInContext("const LANG = {};" + ["lang/el.js", "lang/en.js", "nights.js"].map(f => fs.readFileSync(dir + f, "utf8")).join("\n") + ";globalThis.X={LANG,NIGHTS}", box);
   const { LANG, NIGHTS } = box.X;
   for (const [code, L] of Object.entries(LANG)) {
-    const lies = [...L.PEOPLE, L.GRANDMA].flatMap(p => p.lines.map(l => l[2])).concat(L.COMMON.flatMap(c => c[2]), L.SHRUG[1], L.GRANDMA.hello, L.T.carolFake);
+    const lies = [...L.PEOPLE, L.GRANDMA].flatMap(p => p.lines.flatMap(l => l.slice(1).filter((_, i) => i % 2))).concat(L.COMMON.flatMap(c => c[2]), L.SHRUG[1], L.GRANDMA.hello, L.T.carolFake);
     for (const s of lies) if (L.saysThree(s)) problems.push(`${code}: a fake line says the word: ${s}`);
     for (const p of L.PEOPLE) {
       for (const q of p.asks) if (!p.lines.some(l => l[0].test(L.plain(q)))) problems.push(`${code}: ${p.name} has no answer of their own for: ${q}`);
+      // A question that forces the word on the first visit must force it on every visit.
+      for (const l of p.lines) if (L.saysThree(l[1]) && !l.slice(1).every((x, i) => i % 2 || L.saysThree(x))) problems.push(`${code}: a later answer of ${p.name} drops the word: ${l[1]}`);
       if (!p.asks.some(q => L.saysThree(p.lines.find(l => l[0].test(L.plain(q)))?.[1] || ""))) problems.push(`${code}: no question of ${p.name} forces the word`);
     }
     if (L.NIGHT_TEXT.length !== NIGHTS.length || L.MORNING.length !== NIGHTS.length) problems.push(code + ": nights without text");
