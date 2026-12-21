@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Δώδεκα Νύχτες</title>
-<meta name="claude:search" content="A playable first night of a Greek folklore horror game for phones. Visitors knock on a cottage door in the snow; the player questions them in Greek, keeps the fire alive, and decides who is human and who is a kallikantzaros. Dark firelit scene with a door, a chat and sound. Similar to doppelganger or social deduction horror games.">
+<meta name="claude:search" content="A Greek folklore horror game for phones, played over twelve winter nights. Visitors knock on a cottage door in the snow; the player questions them in Greek, keeps the fire alive, and decides who is human and who is a kallikantzaros. Dark firelit scene with a door, a chat and sound. Similar to doppelganger or social deduction horror games.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -15,11 +15,13 @@
     <div id="fire">
       <span id="fireLabel">Φωτιά</span>
       <div id="fireBar" role="progressbar" aria-labelledby="fireLabel" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <button id="sieve" type="button" hidden>Κόσκινο</button>
       <button id="wood" type="button">Ρίξε ξύλο (4)</button>
     </div>
   </section>
 
   <section id="talk">
+    <div id="tabs" role="group" aria-label="Σε ποιον μιλάς" hidden></div>
     <div id="log" aria-live="polite"></div>
     <div id="chips"></div>
     <form id="ask">
@@ -37,19 +39,18 @@
     <div>
       <h1>Δώδεκα Νύχτες</h1>
       <p>Χριστούγεννα, στο σπίτι της γιαγιάς, ψηλά στο βουνό. Ο δρόμος έκλεισε από το χιόνι. Κάποιος θα χτυπήσει.</p>
-      <button id="playAI" type="button" class="main" hidden>Παίξε με AI</button>
       <button id="play" type="button" class="main">Παίξε</button>
-      <p class="small" id="aiNote" hidden>Με AI οι επισκέπτες απαντούν σε ό,τι γράψεις και χρησιμοποιείται το όριο του λογαριασμού σου στο Claude. Χωρίς AI λένε έτοιμες ατάκες.</p>
-      <p class="small">Βάλε ακουστικά. Έχει ένα απότομο τρόμαγμα. Δείγμα: μόνο η πρώτη νύχτα.</p>
+      <button id="restart" type="button" hidden>Από την αρχή</button>
+      <label id="aiRow" hidden><input id="ai" type="checkbox"> Οι επισκέπτες απαντούν με AI (χρησιμοποιεί το όριο του Claude σου)</label>
+      <p class="small">Βάλε ακουστικά. Έχει απότομο τρόμαγμα. Η πρόοδος σώζεται κάθε πρωί.</p>
     </div>
   </section>
 
   <section id="notebook" class="sheet paper" hidden>
     <div>
       <h2>Το τετράδιο της γιαγιάς</h2>
-      <p>Παιδί μου, από τα Χριστούγεννα ως τα Φώτα ανεβαίνουν οι καλικάντζαροι. Παίρνουν τη φωνή των γειτόνων.</p>
-      <p><b>Το «τρία» δεν μπορούν να το πουν.</b> Ούτε τρεις, ούτε τρίτο, ούτε δεκατρία, ούτε τριάντα. Ρώτα κάτι που το έχει μέσα η απάντηση, και άκου αν το αποφεύγουν.</p>
-      <p><b>Μην το πεις εσύ.</b> Η λέξη τρώει τη φωτιά. Αν σβήσει η φωτιά, κατεβαίνουν από την καμινάδα.</p>
+      <p id="page"></p>
+      <details id="older"><summary>Παλιότερες σελίδες</summary><div id="oldPages"></div></details>
       <h3>Οι γείτονες</h3>
       <dl id="people"></dl>
       <button id="shut" type="button" class="main">Κλείσε το τετράδιο</button>
@@ -62,13 +63,14 @@
       <p id="endText"></p>
       <ul id="truths"></ul>
       <p id="echo"></p>
-      <button id="again" type="button" class="main">Ξαναπαίξε τη νύχτα</button>
+      <button id="again" type="button" class="main">Συνέχισε</button>
     </div>
   </section>
 </main>
 <script src="story.js"></script>
 <script src="sound.js"></script>
 <script src="scene.js"></script>
+<script src="nights.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

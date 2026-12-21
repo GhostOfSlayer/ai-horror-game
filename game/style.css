@@ -19,7 +19,7 @@ button:disabled,input:disabled{opacity:.45;cursor:default}
 #game{position:relative;height:100%;display:flex;flex-direction:column}
 #scene{position:relative;flex:0 0 46%;overflow:hidden}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
-#fire{position:absolute;inset:auto 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px;font-size:15px;background:#170b0ab8}
+#fire{position:absolute;inset:auto 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px;font-size:15px;text-shadow:0 1px 3px #000,0 0 6px #000}
 #fireBar{flex:1;height:8px;background:#0009;border-radius:4px;overflow:hidden}
 #fireBar i{display:block;height:100%;width:100%;background:var(--ember)}
 #fire.low #fireLabel{color:var(--ember)}
@@ -54,6 +54,14 @@ dd{margin:0}
 #truths li{padding:10px 0;border-top:1px solid var(--line)}
 #echo{font-style:italic;color:var(--snow)}
 
+#tabs{display:flex;gap:8px}
+#tabs button{flex:1;font-size:15px}
+#tabs [aria-pressed=true]{border-color:var(--ember);background:#5a2a1a}
+#sieve{font-size:15px;min-height:44px}
+#restart{display:block;width:100%;margin-bottom:12px}
+#aiRow{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin-bottom:14px}
+#aiRow input{min-height:0;width:22px;height:22px;flex:none;accent-color:var(--ember)}
+summary{min-height:44px;cursor:pointer}
 @media(max-height:520px){#scene{flex-basis:28%}#chips{display:none}}
 @media(min-width:800px){
   #game{flex-direction:row}

@@ -2,7 +2,7 @@
 const Scene = (() => {
   const cv = document.getElementById("view"), c = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, near: 0, target: 0, tilt: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, tilt: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 };
   let W = 0, H = 0, room, door, box;
   const flakes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: .05 + Math.random() * .1, r: .6 + Math.random() * 1.5 }));
   const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -97,7 +97,15 @@ const Scene = (() => {
       const px = w.x + w.w * x, base = w.y + w.h * 1.05;
       c.beginPath(); c.moveTo(px, base - b.h * h); c.lineTo(px + b.w * .1, base); c.lineTo(px - b.w * .1, base); c.fill();
     }
-    if (s.visitor && s.near > .01) figure(t);
+    if (s.visitor && s.near > .01) {
+      if (s.second) { figure(t, s.visitor, -.23, .8); figure(t, s.second, .23, .8); }
+      else figure(t, s.visitor, 0, 1);
+    }
+    if (s.frost) {
+      const ice = c.createRadialGradient(w.x + w.w / 2, w.y + w.h / 2, 0, w.x + w.w / 2, w.y + w.h / 2, w.h * .75);
+      ice.addColorStop(0, "#c9dcd6ee"); ice.addColorStop(1, "#eef6f2");
+      c.fillStyle = ice; c.fillRect(w.x, w.y, w.w, w.h);
+    }
     c.fillStyle = "#eef4ef";
     for (const f of flakes) {
       const y = calm.matches ? f.y : (f.y + t * f.v) % 1, x = (f.x + (calm.matches ? 0 : Math.sin(t * .6 + f.y * 9) * .03) + 1) % 1;
@@ -108,13 +116,13 @@ const Scene = (() => {
   }
 
   // The same hooded shape for everyone; only size and small movements differ.
-  function figure(t) {
-    const w = box.win, v = s.visitor, k = s.near, move = calm.matches ? 0 : 1;
-    const size = w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45);
+  function figure(t, v, dx, scale) {
+    const w = box.win, k = s.near, move = calm.matches ? 0 : 1;
+    const size = w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale;
     const shiver = move * (v.fake ? 0 : Math.sin(t * 34) * .7);
     c.save();
     c.globalAlpha = Math.min(1, k * 1.4);
-    c.translate(w.x + w.w / 2 + shiver, w.y + w.h * 1.04);
+    c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + w.h * 1.04);
     const u = size;
     c.fillStyle = "#0b0d0d";
     c.beginPath(); c.moveTo(-u * .52, u * .2); c.bezierCurveTo(-u * .5, -u * .35, -u * .25, -u * .42, 0, -u * .45);
