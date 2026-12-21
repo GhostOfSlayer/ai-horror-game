@@ -73,12 +73,14 @@
   function add(text, cls) {
     const p = document.createElement("p");
     p.className = cls; p.textContent = text;
+    if (text && text !== "…") Feedback.rec((cls === "me" ? "> " : "") + text);
     $("log").append(p);
     $("log").scrollTop = 1e6;
     return p;
   }
   async function speak(text, v, me) {
     const who = g.list.length > 1 ? `${v.tab || v.name}: ` : "";
+    Feedback.rec((g.list.length > 1 ? `${v.tab || v.name}: ` : `${v.name}: `) + text);
     const p = add("", "them"), full = who + text, step = Math.max(12, Math.min(32, 2200 / full.length));
     for (let i = who.length + 1; i <= full.length; i++) {
       if (me !== run) return;
@@ -392,6 +394,7 @@
     const me = run, v = current(), e = g.events[g.n - 1];
     // Over the phone you can talk, but only the one at the door can be let in or sent away.
     const target = e.type === "phone" ? g.list[0] : v;
+    Feedback.rec(`[${open ? "open" : "away"}] ${e.type} ${target.id} ${target.fake ? "fake" : "human"}`);
     g.busy = true; controls(false);
 
     if (e.type === "inside") {
@@ -488,6 +491,7 @@
   function show(heading, text, echo, button) {
     $("endTitle").textContent = heading; $("endText").textContent = text;
     $("echo").textContent = echo; $("again").textContent = button;
+    Feedback.rec(`== ${heading} ==`);
     truths();
     $("notebook").hidden = true;
     $("end").hidden = false; $("end").scrollTop = 0;
@@ -499,7 +503,7 @@
     g.over = true; controls(false); $("wood").disabled = true;
     keep.death[g.night] = memory; store();
     document.activeElement?.blur();
-    $("notebook").hidden = true;
+    $("notebook").hidden = $("feedback").hidden = true;
     Sound.hush(3);
     await wait(600 + Math.random() * 1600);
     if (me !== run) return;
@@ -581,7 +585,7 @@
   }
   // The fire burns only while the player can act: not in the notebook, not while an answer is awaited.
   setInterval(() => {
-    if (!g || g.over || document.hidden || !$("notebook").hidden) return;
+    if (!g || g.over || document.hidden || !$("notebook").hidden || !$("feedback").hidden) return;
     if (Math.random() < .5) Sound.crackle();
     if (!g.busy) heat(-FIRE_PER_SECOND / 2);
   }, 500);

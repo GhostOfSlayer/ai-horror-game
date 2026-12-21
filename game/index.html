@@ -67,8 +67,24 @@
       <button id="again" type="button" class="main">Συνέχισε</button>
     </div>
   </section>
+
+  <button id="fbOpen" type="button">Σχόλια</button>
+  <section id="feedback" class="sheet" hidden>
+    <div>
+      <h2 data-fb="title">Στείλε σχόλιο</h2>
+      <p class="small" data-fb="intro"></p>
+      <label for="fbComment" data-fb="comment">Το σχόλιό σου</label>
+      <textarea id="fbComment" rows="4" maxlength="1000"></textarea>
+      <button id="fbSend" type="button" class="main" data-fb="send">Στείλε</button>
+      <button id="fbCopy" type="button" data-fb="copy">Αντιγραφή</button>
+      <p id="fbStatus" role="status"></p>
+      <details id="fbDetails"><summary data-fb="details">Δες τι θα σταλεί</summary><textarea id="fbReport" rows="10" readonly></textarea></details>
+      <button id="fbClose" type="button" data-fb="close">Πίσω στο παιχνίδι</button>
+    </div>
+  </section>
 </main>
 <script>const LANG = {};</script>
+<script src="feedback.js"></script>
 <script src="lang/el.js"></script>
 <script src="lang/en.js"></script>
 <script src="sound.js"></script>
