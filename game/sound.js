@@ -1,6 +1,8 @@
-// All sound is made here with Web Audio; there are no audio files.
+// Web Audio. The claws, the laugh and the telephone are recordings (see sounds/CREDITS.md); the rest is
+// made in code, which also stands in when a recording cannot be loaded.
 const Sound = (() => {
   let ac, out, noise, air, level = 1, soft = false;
+  const RECORDINGS = ["claws1", "claws2", "claws3", "laugh", "ring"], tapes = {};
   const set = (volume, calm) => { level = volume; soft = calm; if (out) out.gain.value = .8 * level; };
   const jolt = () => soft ? .3 : 1;
   const start = () => {
@@ -15,7 +17,21 @@ const Sound = (() => {
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     wind();
+    for (const name of RECORDINGS)
+      fetch(`sounds/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+        .then(data => new Promise((done, failed) => ac.decodeAudioData(data, done, failed)))
+        .then(buffer => { tapes[name] = buffer; }).catch(() => {});
   };
+  // Plays one recording, a little faster or slower each time so that it never sounds quite the same.
+  const tape = (name, loud, spread = .08) => {
+    if (!tapes[name]) return false;
+    const s = ac.createBufferSource(), g = ac.createGain();
+    s.buffer = tapes[name]; s.playbackRate.value = 1 - spread / 2 + Math.random() * spread; g.gain.value = loud;
+    s.connect(g).connect(out); s.start();
+    return true;
+  };
+  const CLAWS = ["claws1", "claws2", "claws3"];
+  let lastClaws;
   const env = (g, peak, at, len) => {
     g.gain.setValueAtTime(.0001, at);
     g.gain.exponentialRampToValueAtTime(peak, at + .008);
@@ -48,6 +64,7 @@ const Sound = (() => {
     s.connect(f).connect(g).connect(out);
     s.start(); lfo.start();
   }
+  const pick = a => a[Math.floor(Math.random() * a.length)];
   const ready = fn => (...a) => { if (ac && ac.state === "running") fn(...a); };
   return {
     start, set,
@@ -58,6 +75,8 @@ const Sound = (() => {
     gust: ready(() => hiss("bandpass", 600, 1, .7, ac.currentTime, 1.6)),
     // Claws on wood: each stroke is many tiny splinters over the dull body of the door.
     scratch: ready(() => {
+      lastClaws = pick(CLAWS.filter(n => n !== lastClaws));
+      if (tape(lastClaws, 1.1, .14)) return;
       for (let i = 0; i < 3; i++) {
         const t = ac.currentTime + i * .42;
         hiss("lowpass", 520, .7, .35, t, .3);
@@ -66,6 +85,7 @@ const Sound = (() => {
     }),
     // A broken laugh that moves away from the door.
     laugh: ready(() => {
+      if (tape("laugh", .9)) return;
       let t = ac.currentTime + .1;
       for (let i = 0; i < 11; i++) {
         const base = (i % 4 === 3 ? 390 : 300 - i * 9) * (.93 + Math.random() * .14), loud = .55 * Math.pow(.88, i);
@@ -84,6 +104,7 @@ const Sound = (() => {
     }),
     // The old telephone: two rings of a small bell struck very fast.
     ring: ready(() => {
+      if (tape("ring", .7, 0)) return;
       for (const at of [0, 1.3]) for (let k = 0; k < 17; k++) {
         const t = ac.currentTime + at + k * .05;
         tone("sine", 1320, 1320, .22, t, .09); tone("sine", 1670, 1670, .16, t, .09); tone("triangle", 2640, 2640, .05, t, .05);
