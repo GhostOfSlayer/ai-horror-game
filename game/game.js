@@ -234,10 +234,12 @@
       return [speaker(person(e.id), bad, T.door), speaker(person(e.id), !bad, T.phone)];
     }
     if (e.type === "return") {
-      const left = g.frozen.map(person).filter(Boolean), real = Math.random() < .5;
-      const p = left.length ? pick(left) : person(pick(g.saved.length ? g.saved : ALL()));
-      const hello = left.length ? T.leftBehind(p.name) : T.neverIn;
-      return [{ ...speaker(p, !real), hello, returned: true }];
+      // Never someone who knocks on their own account tonight: three of the same neighbour reads as a bug.
+      const tonight = NIGHTS[g.night].events.map(x => x.id), free = id => !tonight.includes(id);
+      const left = g.frozen.filter(free), inside = g.saved.filter(free);
+      const p = person(pick(left.length ? left : inside.length ? inside : ALL().filter(free))), real = Math.random() < .5;
+      const hello = left.length ? T.leftBehind(p.name) : inside.length ? T.cameBack(p.name) : p.hello;
+      return [{ ...speaker(p, !real), hello }];
     }
     if (e.type === "inside") {
       const guests = shuffle([...new Set(g.saved)]).map(person).slice(0, 3);
@@ -327,7 +329,7 @@
     const extra = [
       NIGHTS[g.night].carols ? T.aiCarols(v.fake) : "",
       v.rival ? T.aiRival(v.rival.the, v.fake) : "",
-      v.returned ? T.aiReturned : ""
+      g.events[g.n - 1].type === "return" ? T.aiReturned : ""
     ].filter(Boolean).join("\n");
     try {
       const r = await ask(prompt(v, v.history, keep.lines.concat(g.said), extra), { cache: false, modelTier: "default", signal: stop.signal });
@@ -467,7 +469,6 @@
       g.wood++; g.saved.push(target.id); g.frozen = g.frozen.filter(id => id !== target.id);
       add(T.entered(target.name), "note");
       if (e.type === "phone") { add(T.lineWasFake, "note"); Sound.laugh(); }
-      if (target.returned && !keep.frozen.includes(target.id)) add(T.emptyBed, "note");
       heat(0);
       await wait(900);
       Scene.ajar = 0; Sound.knock();
