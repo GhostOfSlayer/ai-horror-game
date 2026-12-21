@@ -1,6 +1,6 @@
 // All sound is made here with Web Audio; there are no audio files.
 const Sound = (() => {
-  let ac, out, noise;
+  let ac, out, noise, air;
   const start = () => {
     if (ac) return void ac.resume();
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -40,7 +40,7 @@ const Sound = (() => {
     const lfo = ac.createOscillator(), depth = ac.createGain();
     s.buffer = noise; s.loop = true;
     f.type = "bandpass"; f.frequency.value = 380; f.Q.value = 2.5;
-    g.gain.value = .16;
+    g.gain.value = .16; air = g.gain;
     lfo.frequency.value = .09; depth.gain.value = 190;
     lfo.connect(depth).connect(f.frequency);
     s.connect(f).connect(g).connect(out);
@@ -56,6 +56,9 @@ const Sound = (() => {
     gust: ready(() => hiss("bandpass", 600, 1, .7, ac.currentTime, 1.6)),
     scratch: ready(() => { for (let i = 0; i < 5; i++) hiss("bandpass", 2300 + i * 150, 5, .3, ac.currentTime + i * .16, .15); }),
     creak: ready(() => tone("sawtooth", 95, 190, .08, ac.currentTime, 1.1)),
+    // The wind stops. Silence is what makes the next sound land.
+    hush: ready(sec => { const t = ac.currentTime; air.cancelScheduledValues(t); air.setTargetAtTime(.004, t, .08); air.setTargetAtTime(.16, t + sec, .8); }),
+    slam: ready(() => { const t = ac.currentTime; tone("sine", 180, 40, 1, t, .4); hiss("bandpass", 1500, .8, 1, t, .3); for (const f of [440, 466]) tone("sawtooth", f, f * .8, .14, t, .35); }),
     scream: ready(() => {
       const t = ac.currentTime;
       hiss("bandpass", 1300, .7, .9, t, 1.3);

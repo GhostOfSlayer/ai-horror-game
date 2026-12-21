@@ -2,8 +2,8 @@
 {
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const MAX_QUESTIONS = 8, LOG_HEAT = 25, WORD_COST = 30, SIEVE_COST = 12, REFUSE_COST = 40;
-  const FIRE_PER_SECOND = .2, FIRE_PER_QUESTION = 3, KEY = "dodeka-nychtes";
+  const MAX_QUESTIONS = 3, FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40;
+  const FIRE_PER_SECOND = .3, FIRE_PER_QUESTION = 6, KEY = "dodeka-nychtes";
 
   let ask = null;   // Claude, when this page may use it
   let useAI = false;
@@ -62,10 +62,11 @@
     for (const b of $("chips").children) b.disabled = !on || done;
     $("line").placeholder = done ? "Δεν μιλάει άλλο. Αποφάσισε." : "Μίλα";
   }
+  // Some of a neighbour's questions force the word and some do not. The notebook tells which.
   function chips() {
     const v = current(), used = new Set(v.history.filter(h => h.me).map(h => h.text));
-    const list = [...(v.asks || []), NIGHTS[g.night].carols ? "Πες τα κάλαντα." : "Ξέρεις τη γιαγιά μου;", "Μέτρα ως το πέντε.", "Τι θες τέτοια ώρα;"];
-    $("chips").replaceChildren(...list.filter(t => t.startsWith("Μέτρα") || !used.has(t)).map(t => {
+    v.order ||= [...shuffle(v.asks || []), "Μέτρα ως το πέντε.", NIGHTS[g.night].carols ? "Πες τα κάλαντα." : "Τι θες τέτοια ώρα;"];
+    $("chips").replaceChildren(...v.order.filter(t => t.startsWith("Μέτρα") || !used.has(t)).map(t => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = t;
       b.onclick = () => question(t);
@@ -136,7 +137,7 @@
       $("play").disabled = false;
     }
     const me = ++run, n = keep.night, night = NIGHTS[n];
-    g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 85, wood: 4, over: false, busy: true,
+    g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, flashed: false, over: false, busy: true,
       said: [], met: [], saved: [...keep.saved], frozen: [...keep.frozen], handed: keep.handed, sieved: false };
     Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, tilt: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = true;
@@ -163,7 +164,11 @@
 
   // Sets up who is at the door for one event. Returns the speakers.
   function arrive(e) {
-    if (e.type === "one") return [speaker(person(e.id), e.fake)];
+    if (e.type === "one") {
+      const p = person(e.id), hellos = [p.hello, ...p.more];
+      const visits = NIGHTS.slice(0, g.night).filter(n => n.events.some(x => x.id === p.id)).length;
+      return [{ ...speaker(p, e.fake), hello: hellos[visits % hellos.length] }];
+    }
     if (e.type === "pair") {
       const bad = Math.random() < .5 ? 0 : 1;
       return e.ids.map((id, i) => ({ ...speaker(person(id), i === bad), rival: person(e.ids[1 - i]) }));
@@ -322,6 +327,20 @@
     g.busy = false; chips(); controls(true);
   }
 
+  // A scare that does not kill: silence, a wait of unknown length, then the face at the glass.
+  async function flash(me) {
+    g.flashed = true;
+    Sound.hush(4);
+    await wait(1500 + Math.random() * 2000);
+    if (me !== run || g.over) return;
+    Sound.slam(); Scene.scare = .4;
+    await wait(420);
+    if (me !== run || g.over) return;
+    Scene.scare = 0;
+    add("Στο τζάμι δεν είναι τίποτα. Μόνο μια παλάμη από αχνό, από μέσα.", "note");
+    await wait(1200);
+  }
+
   async function sieve() {
     if (!g || g.busy || g.over || g.sieved) return;
     const me = run, v = current();
@@ -381,6 +400,7 @@
     }
 
     target.choice = open ? "open" : "away";
+    if (!target.fake && target.id !== "grandma") { g.humans++; if (open) g.welcomed++; }
     // At a pair, whoever is not let in stays outside.
     const others = e.type === "pair" ? g.list.filter(x => x !== target) : [];
     if (open) {
@@ -402,11 +422,19 @@
       if (target.fake) { Sound.scratch(); Scene.shake = .8; add("Νύχια στο ξύλο. Μετά ένα γέλιο που απομακρύνεται.", "note"); }
       else { add("Βήματα στο χιόνι. Αργά. Μετά τίποτα.", "note"); }
       if (!target.fake && target.id !== "grandma") others.push(target);
+      // Frequent scares stop working, so at most one a night, and not every night.
+      if (target.fake && !g.flashed && g.night >= 1 && (NIGHTS[g.night].frost || Math.random() < .35)) {
+        await flash(me);
+        if (me !== run || g.over) return;
+      }
     }
     for (const x of others) {
       x.choice = x.choice || "away";
       // A real person at the other end of the phone is somewhere safe.
-      if (!x.fake && x.id !== "grandma" && !g.frozen.includes(x.id)) g.frozen.push(x.id);
+      if (!x.fake && x.id !== "grandma") {
+        if (!g.frozen.includes(x.id)) g.frozen.push(x.id);
+        if (e.type !== "phone" || x === target) { heat(-FROZEN_COST); add("Η φωτιά χαμηλώνει, σαν να κρύωσε κι αυτή.", "note"); }
+      }
     }
     await wait(1700);
     if (me === run && !g.over) next(me);
@@ -441,7 +469,8 @@
     keep.death[g.night] = memory; store();
     document.activeElement?.blur();
     $("notebook").hidden = true;
-    await wait(500);
+    Sound.hush(3);
+    await wait(600 + Math.random() * 1600);
     if (me !== run) return;
     Sound.scream(); Scene.scare = .01;
     await wait(1700);
@@ -453,6 +482,8 @@
     delete keep.death[g.night];
   }
   async function dawn(me) {
+    // Refusing everyone is not a way through.
+    if (g.humans && !g.welcomed) return die("Έμεινες μόνος", "Δεν άνοιξες σε κανέναν. Η φωτιά δεν κρατάει χωρίς ανθρώπους γύρω της, και κάτι το ήξερε.", "Την άλλη φορά δεν άνοιξες σε κανέναν.");
     g.over = true; Object.assign(Scene, { visitor: null, second: null }); $("chips").replaceChildren(); $("tabs").hidden = true;
     add("Χαράζει. Λάλησε ο κόκορας.", "note");
     for (let i = 0; i <= 60; i++) { if (me !== run) return; Scene.dawn = i / 60; await wait(40); }
