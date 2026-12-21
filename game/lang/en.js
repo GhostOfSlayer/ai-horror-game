@@ -194,8 +194,8 @@ const COMMON = [
   [/go away|not open|won't open|leave|^no\b/, ["If you send me off, I won't last the night. You know it.", "Look me in the eyes and say that again."], ["I'll go if you say it out loud. But you don't want to say it.", "I'm going. See? I'm going. ...I'm still here."]]
 ];
 const SHRUG = [
-  ["I can't hear you well in this wind. Open and we'll talk inside.", "What are you on about? I'm shaking out here.", "Please. I can't feel my fingers."],
-  ["I can't hear you well in this wind. Open and we'll talk inside.", "Come closer to the door. Closer.", "You talk nicely. Say more."]
+  ["I can't hear you well in this wind. Open and we'll talk inside.", "What are you on about? I'm shaking out here.", "Please. I can't feel my fingers.", "That one I didn't follow. Ask me something about myself.", "Leave that, my tongue's frozen.", "Truth is, I don't know what to tell you. I'm just cold.", "We'll talk it all over inside, in peace.", "Now you ask? Something's moving behind the fence."],
+  ["I can't hear you well in this wind. Open and we'll talk inside.", "Come closer to the door. Closer.", "You talk nicely. Say more.", "Hm. What would you like me to say?", "They didn't teach me that one.", "Yes. Yes, of course. Open.", "Say it again. I like your voice.", "Whatever you say is how it is."]
 ];
 
 function prompt(v, history, overheard, extra = "") {
@@ -224,7 +224,7 @@ YOU:`;
 }
 
 const NIGHT_TEXT = [
-  { date: "25 December", title: "The door", page: "My child, from Christmas to Epiphany the kallikantzaroi come up. They borrow the neighbours' voices. They cannot say “three”. Not third, not thirteen, not thirty. Ask something whose answer has it inside. Don't say it yourself, for the word eats the fire. They won't stand for much talk: a few questions each, so choose them from what you know of people. And if you open to nobody, the fire will not last the night." },
+  { date: "25 December", title: "The door", page: "My child, from Christmas to Epiphany the kallikantzaroi come up and borrow the neighbours' voices. They cannot say “three”. Not third, not thirteen, not thirty. Ask something whose answer holds it, but don't say it yourself. And if you open to nobody, the fire will not last the night." },
   { date: "26 December", title: "The sieve", page: "Hang the sieve on the door. A person will call you mad. The other kind will stop to count the holes and never finish. Once a night, because while it hangs there the house freezes." },
   { date: "27 December", title: "Two at the door", page: "Sometimes they come two together. One will tell you not to trust the other. Talk to both. The door only fits one." },
   { date: "28 December", title: "The telephone", page: "The telephone still works. If you hear on the line the one who is standing at the door, one of the two is lying." },
@@ -269,7 +269,7 @@ const MORNING = [
 const T = {
   code: "en", herName: /triantafyl[a-z]*/g, vanish: /(^|[^\p{L}])(three|third|thirteen|thirty)(?!\p{L})/giu, countRe: /count|up to/,
   acc: p => p.the,
-  title: "Twelve Nights", intro: "Christmas, at your grandmother's house, high in the mountains. The snow has closed the road. Someone is going to knock.",
+  title: "Until Epiphany", intro: "Christmas, at your grandmother's house, high in the mountains. The snow has closed the road. Someone is going to knock.",
   aiText: "Visitors answer with AI (uses your Claude limit)", small: "Wear headphones. There are sudden scares. Progress is saved every morning.",
   bookTitle: "Grandma's notebook", older: "Older pages", neighbours: "The neighbours", fire: "Fire", sieve: "Sieve", bookButton: "Notebook", say: "Say it",
   lineLabel: "What you say to the visitor", tabsLabel: "Who you are talking to", viewLabel: "A wooden door with a small window. It is snowing outside.",
@@ -285,7 +285,7 @@ const T = {
   lineWasReal: name => `From the receiver: “You did well. I'm at home.” That was not ${name} at the door.`,
   door: "Door", phone: "Telephone",
   leftBehind: name => `It's ${name}. You left me in the snow. I don't hold it against you. Let me in this time.`,
-  neverIn: "It's me. I never got inside. Whoever you let in that night, it wasn't me.",
+  cameBack: name => `${name} again. I left in the morning to check on my house and the night caught me. Let me in.`,
   insideIntro: "Nobody knocks. You are sitting around the hearth, and one of the others went out for wood a little while ago.",
   insideHello: ["Why are you looking at me like that?", "It's cold out. Very cold.", "Ask what you like, only don't put me out there."],
   whoThere: "Who's there?", chimneyIntro: "There is nobody at the door. The voice comes from the chimney, and it is yours.",
@@ -303,7 +303,7 @@ const T = {
   aiReturned: "The player already knows you from another night.", aiPrefix: /^YOU:\s*/,
   wordOut: "The word left your mouth. The fire bent to catch it.", nameHurts: "Don't... don't call me that.",
   nameWorks: "You said her name. Whatever was at the door bows, shrinks, and runs off on all fours.",
-  silentNow: "It has gone quiet. It is waiting for you to decide.", flash: "There is nothing at the glass. Only a palm print in the fog, on the inside.",
+  silentNow: "It has gone quiet. It is waiting for you to decide.", flash: "The one you turned away threw itself at the glass before leaving. It did not get in. Only the shape of its hand is left in the frost.",
   sieveHang: "You hang the sieve on the door.", sieveSelf: "You look at it from outside. You smile. You do not count.",
   sieveFake: "One... two... one... two... one... two... Take it out of my sight!", sieveHuman: "A sieve? I'm freezing and you're hanging up sieves?",
   wrongOut: "You put out a person", wrongOutText: name => `${name} hammered on the door for a long time. Behind you, someone else laughed.`, wrongOutMemory: who => `You put ${who} out in the snow and kept me.`,
@@ -311,8 +311,7 @@ const T = {
   gave: name => `${name} looked at you all the way up the chimney. Never cried out.`, gaveBook: "You throw the notebook into the chimney fire. You hear paper tearing, very high up.",
   refused: "You say no. The chimney blows with all its strength on the fire.",
   opened: "You opened", openedText: the => `It was not ${the}. You knew when it smiled.`, openedMemory: who => `Last time you opened, because it looked like ${who}.`,
-  entered: name => `${name} came in. Human. Brought a log for the fire.`, emptyBed: "Then who is asleep in the bed? You go to look. The bed is empty.",
-  hangUp: "You hang up the telephone too.", claws: "Nails on the wood. Then a laugh, moving away.", steps: "Footsteps in the snow. Slow. Then nothing.", colder: "The fire sinks, as if it felt the cold too.",
+  entered: name => `${name} came in. Human. Brought a log for the fire.`, claws: "Nails on the wood. Then a laugh, moving away.", steps: "Footsteps in the snow. Slow. Then nothing.", colder: "The fire sinks, as if it felt the cold too.",
   isFake: "kallikantzaros. ", isHuman: "human. ", didOpenFake: "You opened.", didSave: "Came in and was saved.", didOutFake: "Rightly put out.", didOutHuman: "Was put out in the snow.", didAwayFake: "You were right not to open.", didAwayHuman: "Stayed out in the snow.",
   again: "Replay the night", nextNight: "Next night", toStart: "Back to the start",
   alone: ["Left alone", "You opened to nobody. The fire does not last without people around it, and something knew that.", "Last time you opened to nobody."],
@@ -322,6 +321,19 @@ const T = {
     grandma: ["Triantafyllia", "You opened, and you came in. None of yours froze and you gave nobody away. The last page reads: “I knew you would open. Whoever leaves no one outside cannot leave themselves out either.” You say her whole name, and the fire does not move."],
     keeper: ["The keeper", "You opened, and you came in. In the morning the whole village is at the door calling your grandmother's name. Next year you will keep the fire. You write in the notebook: three."],
     empty: ["The empty village", "You opened, and you came in. Epiphany dawns and nobody comes to call for you. The village doors hang open. Your chimney is still smoking."]
+  },
+  settings: "Settings", volume: "Sound volume", calm: "Gentler scares", buzz: "Vibrate on knocks",
+  share: "Share", copied: "Copied",
+  bragDawn: n => `I made it through night ${n} of 12 in Until Epiphany. Would you open the door?`,
+  bragDeath: n => `They got me on night ${n} of 12 in Until Epiphany. Would you open the door?`,
+  bragEnd: n => `I reached Epiphany. Endings found: ${n} of 4. Would you open the door?`,
+  hints: {
+    ask: "Ask something whose answer holds “three”, see the notebook. A kallikantzaros cannot say it. (Tap to hide.)",
+    more: "No “three” yet. Ask something else from what the notebook says.",
+    said: "They said the word, so they are human. Tap “Open” twice.",
+    decide: "Three questions and nothing? Probably not human. Decide.",
+    fire: "Watch the fire. When it sinks, add wood. And never say the word yourself.",
+    humans: "Some are people. If you open to nobody, you won't last the night."
   },
   found: n => `Endings found: ${n} of 4.`
 };

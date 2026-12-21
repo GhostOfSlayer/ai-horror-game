@@ -2,8 +2,14 @@
 <html lang="el">
 <head>
 <meta charset="utf-8">
-<title>Δώδεκα Νύχτες</title>
-<meta name="claude:search" content="A Greek folklore horror game for phones in Greek and English (Twelve Nights), played over twelve winter nights. Visitors knock on a cottage door in the snow; the player questions them, keeps the fire alive, and decides who is human and who is a kallikantzaros. Dark firelit scene with a door, a chat and sound. Similar to doppelganger or social deduction horror games.">
+<title>Ως τα Φώτα</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ως τα Φώτα · Until Epiphany">
+<meta property="og:description" content="Κάποιος χτυπάει. Θα ανοίξεις; A folklore horror game for your phone.">
+<meta property="og:image" content="https://ghostofslayer.github.io/ai-horror-game/docs/media/og.jpg">
+<meta property="og:url" content="https://ghostofslayer.github.io/ai-horror-game/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="A Greek folklore horror game for phones in Greek and English (Until Epiphany), played over twelve winter nights. Visitors knock on a cottage door in the snow; the player questions them, keeps the fire alive, and decides who is human and who is a kallikantzaros. Dark firelit scene with a door, a chat and sound. Similar to doppelganger or social deduction horror games.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -23,6 +29,7 @@
   <section id="talk">
     <div id="tabs" role="group" data-label="tabsLabel" aria-label="Σε ποιον μιλάς" hidden></div>
     <div id="log" aria-live="polite"></div>
+    <button id="hint" type="button" hidden></button>
     <div id="chips"></div>
     <form id="ask">
       <input id="line" maxlength="160" autocomplete="off" placeholder="Μίλα μέσα από την πόρτα" data-label="lineLabel" aria-label="Τι λες στον επισκέπτη">
@@ -38,11 +45,16 @@
   <section id="start" class="sheet">
     <div>
       <div id="langs" role="group" aria-label="Γλώσσα / Language"><button type="button" value="el" lang="el">Ελληνικά</button><button type="button" value="en" lang="en">English</button></div>
-      <h1 data-t="title">Δώδεκα Νύχτες</h1>
+      <h1 data-t="title">Ως τα Φώτα</h1>
       <p data-t="intro">Χριστούγεννα, στο σπίτι της γιαγιάς, ψηλά στο βουνό. Ο δρόμος έκλεισε από το χιόνι. Κάποιος θα χτυπήσει.</p>
       <button id="play" type="button" class="main">Παίξε</button>
       <button id="restart" type="button" hidden>Από την αρχή</button>
       <label id="aiRow" hidden><input id="ai" type="checkbox"> <span data-t="aiText">Οι επισκέπτες απαντούν με AI (χρησιμοποιεί το όριο του Claude σου)</span></label>
+      <details id="opts"><summary data-t="settings">Ρυθμίσεις</summary>
+        <label class="opt"><span data-t="volume">Ένταση ήχου</span> <input id="volume" type="range" min="0" max="100" step="5"></label>
+        <label class="opt"><input id="calm" type="checkbox"> <span data-t="calm">Πιο ήπιο τρόμαγμα</span></label>
+        <label class="opt" id="buzzRow"><input id="buzz" type="checkbox"> <span data-t="buzz">Δόνηση στα χτυπήματα</span></label>
+      </details>
       <p class="small" data-t="small">Βάλε ακουστικά. Έχει απότομο τρόμαγμα. Η πρόοδος σώζεται κάθε πρωί.</p>
     </div>
   </section>
@@ -64,6 +76,7 @@
       <p id="endText"></p>
       <ul id="truths"></ul>
       <p id="echo"></p>
+      <button id="share" type="button">Μοιράσου</button>
       <button id="again" type="button" class="main">Συνέχισε</button>
     </div>
   </section>
