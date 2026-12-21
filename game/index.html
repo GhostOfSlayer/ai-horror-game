@@ -13,6 +13,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#170b0a">
 </head>
 <body>
 <main id="game">
@@ -104,5 +108,7 @@
 <script src="scene.js"></script>
 <script src="nights.js"></script>
 <script src="game.js"></script>
+<!-- Not inside claude.ai, which serves the game its own way. -->
+<script>if (!window.claude && "serviceWorker" in navigator && location.protocol === "https:" || location.hostname === "localhost") navigator.serviceWorker?.register("sw.js").catch(() => {});</script>
 </body>
 </html>

@@ -1,0 +1,28 @@
+// Lets the game be installed and played without internet. The network always comes first, and it is
+// asked whether each file has changed, so players never stay on an old version. The copy kept here is
+// used only when there is no connection.
+const CACHE = "os-ta-fota";
+const FILES = ["./", "index.html", "style.css", "feedback.js", "lang/el.js", "lang/en.js", "sound.js", "scene.js", "nights.js", "game.js",
+  "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+self.addEventListener("install", e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))));
+});
+self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", e => {
+  const url = new URL(e.request.url);
+  const own = url.origin === location.origin, font = /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (e.request.method !== "GET" || !(own || font)) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const fresh = await fetch(e.request, own ? { cache: "no-cache" } : undefined);
+      if (fresh.ok || fresh.type === "opaque") await cache.put(e.request, fresh.clone());
+      return fresh;
+    } catch (error) {
+      const kept = await cache.match(e.request, { ignoreSearch: true });
+      if (kept) return kept;
+      throw error;
+    }
+  })());
+});
