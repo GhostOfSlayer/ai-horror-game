@@ -1,0 +1,70 @@
+:root{color-scheme:dark;--bg:#170b0a;--wood:#351a14;--line:#5b3024;--ink:#f3e4d3;--dim:#c3a591;--ember:#ff6a2b;--snow:#cbd9d2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Literata,Georgia,serif;overflow:hidden}
+h1,h2{font-family:"GFS Didot",Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 16px;text-wrap:balance}
+h1{font-size:clamp(42px,12vw,60px)}
+h2{font-size:34px}
+h3{font-size:19px;margin:24px 0 4px}
+p{margin:0 0 14px}
+button,input{font:inherit;color:inherit;min-height:46px;border-radius:4px;touch-action:manipulation}
+button{background:var(--wood);border:1px solid var(--line);padding:8px 14px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button:disabled,input:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--snow);outline-offset:2px}
+.main{display:block;width:100%;background:var(--ember);border-color:var(--ember);color:#1b0805;font-weight:600;margin:0 0 12px}
+.small{font-size:14px;color:var(--dim)}
+
+#game{position:relative;height:100%;display:flex;flex-direction:column}
+#scene{position:relative;flex:0 0 46%;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fire{position:absolute;inset:auto 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px;font-size:15px;text-shadow:0 1px 3px #000,0 0 6px #000}
+#fireBar{flex:1;height:8px;background:#0009;border-radius:4px;overflow:hidden}
+#fireBar i{display:block;height:100%;width:100%;background:var(--ember)}
+#fire.low #fireLabel{color:var(--ember)}
+#wood{font-size:15px;min-height:44px}
+
+#talk{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#log p{margin:0 0 9px;overflow-wrap:anywhere}
+#log .me{text-align:right;color:var(--dim);padding-left:15%}
+#log .them{font-size:19px;line-height:1.4;padding-right:8%}
+#log .note{font-style:italic;color:var(--snow);font-size:15px}
+#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#chips button{flex:none;font-size:15px;min-height:44px;background:none}
+#ask{display:flex;gap:8px}
+#line{flex:1;font-size:16px;background:#0c0504;border:1px solid var(--line);padding:8px 12px}
+#line::placeholder{color:#a98b79}
+#acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#acts button{padding-inline:4px}
+#open{border-color:var(--ember)}
+#acts .sure{background:var(--ember);color:#1b0805;font-weight:600}
+
+.sheet{position:absolute;inset:0;z-index:2;overflow-y:auto;display:flex;background:linear-gradient(#170b0a00,#170b0ae8 48%,#170b0a 75%)}
+.sheet>div{width:100%;max-width:520px;margin:auto auto 0;padding:32px max(22px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(22px,env(safe-area-inset-left,0px))}
+.paper{background:#dccbb0;color:#2a1510}
+.paper>div{margin-block:auto}
+dl{margin:0 0 22px}
+dt{font-weight:600;margin-top:10px}
+dd{margin:0}
+#end{background:var(--bg)}
+#end>div{margin-block:auto}
+#truths{padding:0;margin:0 0 18px;list-style:none}
+#truths li{padding:10px 0;border-top:1px solid var(--line)}
+#echo{font-style:italic;color:var(--snow)}
+
+#tabs{display:flex;gap:8px}
+#tabs button{flex:1;font-size:15px}
+#tabs [aria-pressed=true]{border-color:var(--ember);background:#5a2a1a}
+#sieve{font-size:15px;min-height:44px}
+#restart{display:block;width:100%;margin-bottom:12px}
+#aiRow{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin-bottom:14px}
+#aiRow input{min-height:0;width:22px;height:22px;flex:none;accent-color:var(--ember)}
+summary{min-height:44px;cursor:pointer}
+@media(max-height:520px){#scene{flex-basis:28%}#chips{display:none}}
+@media(min-width:800px){
+  #game{flex-direction:row}
+  #scene{flex:1 1 56%}
+  #talk{flex:0 1 460px;padding:24px}
+}

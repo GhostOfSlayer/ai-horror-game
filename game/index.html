@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Δώδεκα Νύχτες</title>
+<meta name="claude:search" content="A Greek folklore horror game for phones, played over twelve winter nights. Visitors knock on a cottage door in the snow; the player questions them in Greek, keeps the fire alive, and decides who is human and who is a kallikantzaros. Dark firelit scene with a door, a chat and sound. Similar to doppelganger or social deduction horror games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <section id="scene">
+    <canvas id="view" role="img" aria-label="Μια ξύλινη πόρτα με μικρό παράθυρο. Έξω χιονίζει."></canvas>
+    <div id="fire">
+      <span id="fireLabel">Φωτιά</span>
+      <div id="fireBar" role="progressbar" aria-labelledby="fireLabel" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <button id="sieve" type="button" hidden>Κόσκινο</button>
+      <button id="wood" type="button">Ρίξε ξύλο (4)</button>
+    </div>
+  </section>
+
+  <section id="talk">
+    <div id="tabs" role="group" aria-label="Σε ποιον μιλάς" hidden></div>
+    <div id="log" aria-live="polite"></div>
+    <div id="chips"></div>
+    <form id="ask">
+      <input id="line" maxlength="160" autocomplete="off" placeholder="Μίλα μέσα από την πόρτα" aria-label="Τι λες στον επισκέπτη">
+      <button id="say" type="submit">Πες το</button>
+    </form>
+    <div id="acts">
+      <button id="book" type="button">Τετράδιο</button>
+      <button id="away" type="button">Διώξε</button>
+      <button id="open" type="button">Άνοιξε</button>
+    </div>
+  </section>
+
+  <section id="start" class="sheet">
+    <div>
+      <h1>Δώδεκα Νύχτες</h1>
+      <p>Χριστούγεννα, στο σπίτι της γιαγιάς, ψηλά στο βουνό. Ο δρόμος έκλεισε από το χιόνι. Κάποιος θα χτυπήσει.</p>
+      <button id="play" type="button" class="main">Παίξε</button>
+      <button id="restart" type="button" hidden>Από την αρχή</button>
+      <label id="aiRow" hidden><input id="ai" type="checkbox"> Οι επισκέπτες απαντούν με AI (χρησιμοποιεί το όριο του Claude σου)</label>
+      <p class="small">Βάλε ακουστικά. Έχει απότομο τρόμαγμα. Η πρόοδος σώζεται κάθε πρωί.</p>
+    </div>
+  </section>
+
+  <section id="notebook" class="sheet paper" hidden>
+    <div>
+      <h2>Το τετράδιο της γιαγιάς</h2>
+      <p id="page"></p>
+      <details id="older"><summary>Παλιότερες σελίδες</summary><div id="oldPages"></div></details>
+      <h3>Οι γείτονες</h3>
+      <dl id="people"></dl>
+      <button id="shut" type="button" class="main">Κλείσε το τετράδιο</button>
+    </div>
+  </section>
+
+  <section id="end" class="sheet" hidden>
+    <div>
+      <h2 id="endTitle"></h2>
+      <p id="endText"></p>
+      <ul id="truths"></ul>
+      <p id="echo"></p>
+      <button id="again" type="button" class="main">Συνέχισε</button>
+    </div>
+  </section>
+</main>
+<script src="story.js"></script>
+<script src="sound.js"></script>
+<script src="scene.js"></script>
+<script src="nights.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
