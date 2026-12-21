@@ -3,7 +3,21 @@
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const MAX_QUESTIONS = 3, FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40;
-  const FIRE_PER_SECOND = .3, FIRE_PER_QUESTION = 6, KEY = "dodeka-nychtes";
+  const FIRE_PER_SECOND = .3, FIRE_PER_QUESTION = 6, KEY = "dodeka-nychtes", LANG_KEY = "dodeka-glossa";
+
+  // ---------- language ----------
+  let plain, saysThree, PEOPLE, COMMON, SHRUG, prompt, NIGHT_TEXT, GRANDMA, MORNING, T;
+  function setLang(code) {
+    ({ plain, saysThree, PEOPLE, COMMON, SHRUG, prompt, NIGHT_TEXT, GRANDMA, MORNING, T } = LANG[code] || LANG.el);
+    document.documentElement.lang = T.code;
+    document.title = T.title;
+    for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
+    for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", T[el.dataset.label]);
+    for (const b of $("langs").children) b.setAttribute("aria-pressed", b.value === T.code);
+  }
+  let chosen;
+  try { chosen = localStorage.getItem(LANG_KEY); } catch {}
+  setLang(chosen || (/^el\b/i.test(navigator.language) ? "el" : "en"));
 
   let ask = null;   // Claude, when this page may use it
   let useAI = false;
@@ -14,21 +28,40 @@
   const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, done: [] });
   let keep = fresh();
   try { keep = { ...keep, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+  const OLD_ENDINGS = { "Η θέση στην καμινάδα": "chimney", "Η Τριανταφυλλιά": "grandma", "Ο φύλακας": "keeper", "Το άδειο χωριό": "empty" };
+  keep.done = [...new Set(keep.done.map(x => OLD_ENDINGS[x] || x))];
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(keep)); } catch {} };
 
   const person = id => PEOPLE.find(p => p.id === id);
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
-  const acc = p => p.the.replace(/^ο /, "τον ").replace(/^η /, "την ").replace(/ης$/, "η");
+  const acc = p => T.acc(p);
+  const ALL = () => PEOPLE.map(p => p.id);
   const speaker = (p, fake, tab) => ({ ...p, fake, tab, asked: 0, history: [], knows: true });
   // The grandmother's own name may be spoken by the player without cost.
-  const playerSaysThree = t => saysThree(plain(t).replace(/τριανταφυλλ[α-ω]*/g, ""));
+  const playerSaysThree = t => saysThree(plain(t).replace(T.herName, ""));
+
+  // A ready-made answer. Each topic remembers its last line, so that lines rotate over the nights.
+  const turns = {};
+  function readyReply(v, text) {
+    const t = plain(text), side = v.fake ? 1 : 0;
+    const own = v.lines.find(l => l[0].test(t));
+    if (own) return own[side + 1];
+    const i = COMMON.findIndex(l => l[0].test(t));
+    const list = i < 0 ? SHRUG[side] : COMMON[i][side + 1];
+    // Counting: everyone refuses the first time, and only a second ask with the same person tells them apart.
+    if (i === 0) { v.counted = (v.counted || 0) + 1; return list[Math.min(v.counted, list.length) - 1]; }
+    const key = `${T.code}/${i}/${side}`;
+    turns[key] = (turns[key] ?? -1) + 1;
+    return list[turns[key] % list.length];
+  }
 
   // ---------- title screen ----------
   function title() {
-    $("play").textContent = keep.night ? `Συνέχισε: νύχτα ${keep.night + 1} από 12` : "Παίξε";
+    $("play").textContent = keep.night ? T.cont(keep.night + 1) : T.play;
     $("restart").hidden = !keep.night && !keep.done.length;
-    $("restart").textContent = "Από την αρχή";
+    $("restart").textContent = T.restart;
+    $("wood").textContent = T.wood(2);
     $("end").hidden = true; $("start").hidden = false;
     Object.assign(Scene, { visitor: null, second: null, frost: false, scare: 0, dawn: 0, ajar: 0 });
   }
@@ -60,13 +93,13 @@
     $("open").disabled = $("away").disabled = !on;
     $("sieve").disabled = !on || g?.sieved;
     for (const b of $("chips").children) b.disabled = !on || done;
-    $("line").placeholder = done ? "Δεν μιλάει άλλο. Αποφάσισε." : "Μίλα";
+    $("line").placeholder = done ? T.done : T.talk;
   }
   // Some of a neighbour's questions force the word and some do not. The notebook tells which.
   function chips() {
     const v = current(), used = new Set(v.history.filter(h => h.me).map(h => h.text));
-    v.order ||= [...shuffle(v.asks || []), "Μέτρα ως το πέντε.", NIGHTS[g.night].carols ? "Πες τα κάλαντα." : "Τι θες τέτοια ώρα;"];
-    $("chips").replaceChildren(...v.order.filter(t => t.startsWith("Μέτρα") || !used.has(t)).map(t => {
+    v.order ||= [...shuffle(v.asks || []), T.count, NIGHTS[g.night].carols ? T.carolsAsk : T.hourAsk];
+    $("chips").replaceChildren(...v.order.filter(t => t === T.count || !used.has(t)).map(t => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = t;
       b.onclick = () => question(t);
@@ -90,9 +123,9 @@
     $("fireBar").firstElementChild.style.width = g.fire + "%";
     $("fireBar").setAttribute("aria-valuenow", Math.round(g.fire));
     $("fire").classList.toggle("low", g.fire < 30);
-    $("wood").textContent = `Ρίξε ξύλο (${g.wood})`;
+    $("wood").textContent = T.wood(g.wood);
     $("wood").disabled = !g.wood;
-    if (!g.fire) die("Η φωτιά έσβησε", "Κάτι γλίστρησε μέσα στην καμινάδα. Στο σκοτάδι δεν πρόλαβες να δεις τι.", "Την άλλη φορά άφησες τη φωτιά να σβήσει.");
+    if (!g.fire) die(...T.fireOut);
   }
   function labels(open, away) {
     g.label = { open, away };
@@ -102,10 +135,10 @@
 
   // ---------- the notebook ----------
   function notebook(n) {
-    $("page").textContent = NIGHTS[n].page;
+    $("page").textContent = NIGHT_TEXT[n].page;
     $("older").hidden = !n;
     $("older").open = false;
-    $("oldPages").replaceChildren(...NIGHTS.slice(0, n).map(x => {
+    $("oldPages").replaceChildren(...NIGHT_TEXT.slice(0, n).map(x => {
       const p = document.createElement("p"); p.textContent = x.page; return p;
     }).reverse());
     const known = new Set(NIGHTS.slice(0, n + 1).flatMap(x => x.events.flatMap(e => e.ids || (e.id ? [e.id] : []))));
@@ -132,8 +165,8 @@
     useAI = false;
     if (ask && $("ai").checked) {
       // The first call asks for permission, so it happens before the night starts.
-      $("play").disabled = true; $("play").textContent = "Ανάβει η φωτιά";
-      try { await ask("Απάντησε μόνο με τη λέξη: ναι"); useAI = true; } catch {}
+      $("play").disabled = true; $("play").textContent = T.lighting;
+      try { await ask(T.aiPing); useAI = true; } catch {}
       $("play").disabled = false;
     }
     const me = ++run, n = keep.night, night = NIGHTS[n];
@@ -142,13 +175,13 @@
     Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, tilt: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = true;
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
-    labels("Άνοιξε", "Διώξε");
+    labels(T.open, T.away);
     heat(0); controls(false);
     $("start").hidden = $("end").hidden = true;
-    if ($("ai").checked && ask && !useAI) add("Το AI δεν απάντησε. Οι επισκέπτες θα λένε έτοιμες ατάκες.", "note");
-    add(`${night.date}. Νύχτα ${n + 1}: ${night.title}.`, "note");
-    if (keep.death[n]) add(`Από την καμινάδα, ένας ψίθυρος: «${keep.death[n]}»`, "note");
-    $("shut").textContent = "Κλείσε το τετράδιο";
+    if ($("ai").checked && ask && !useAI) add(T.aiFail, "note");
+    add(T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
+    if (keep.death[n]) add(T.whisper(keep.death[n]), "note");
+    $("shut").textContent = T.shut;
     notebook(n);
     await new Promise(r => $("shut").addEventListener("click", r, { once: true }));
     if (me === run) next(me);
@@ -175,36 +208,32 @@
     }
     if (e.type === "phone") {
       const bad = Math.random() < .5;
-      add("Χτυπάει το τηλέφωνο. Την ίδια στιγμή, χτυπάει και η πόρτα.", "note");
-      return [speaker(person(e.id), bad, "Πόρτα"), speaker(person(e.id), !bad, "Τηλέφωνο")];
+      add(T.ring, "note");
+      return [speaker(person(e.id), bad, T.door), speaker(person(e.id), !bad, T.phone)];
     }
     if (e.type === "return") {
       const left = g.frozen.map(person).filter(Boolean), real = Math.random() < .5;
       const p = left.length ? pick(left) : person(pick(g.saved.length ? g.saved : ALL()));
-      const hello = left.length
-        ? `${p.name} εδώ. Με άφησες στο χιόνι. Δεν σου κρατάω κακία. Άνοιξέ μου αυτή τη φορά.`
-        : `Εγώ είμαι. Δεν μπήκα ποτέ μέσα. Όποιον έβαλες εκείνη τη νύχτα, δεν ήμουν εγώ.`;
+      const hello = left.length ? T.leftBehind(p.name) : T.neverIn;
       return [{ ...speaker(p, !real), hello, returned: true }];
     }
     if (e.type === "inside") {
       const guests = shuffle([...new Set(g.saved)]).map(person).slice(0, 3);
       for (const p of shuffle(PEOPLE)) if (guests.length < 3 && !guests.includes(p)) guests.push(p);
       const bad = Math.floor(Math.random() * 3);
-      add("Δεν χτυπάει κανείς. Κάθεστε γύρω από το τζάκι, κι ένας από τους άλλους βγήκε πριν λίγο για ξύλα.", "note");
-      return guests.map((p, i) => ({ ...speaker(p, i === bad), hello: pick(["Τι με κοιτάς έτσι;", "Κάνει κρύο έξω. Πολύ κρύο.", "Ρώτα ό,τι θες, αλλά μη με βγάλεις εκεί έξω."]) }));
+      add(T.insideIntro, "note");
+      return guests.map((p, i) => ({ ...speaker(p, i === bad), hello: pick(T.insideHello) }));
     }
     if (e.type === "grandma") return [speaker(GRANDMA, true)];
     if (e.type === "chimney") {
-      const id = g.saved.length ? pick(g.saved) : null, line = pick(keep.lines.length ? keep.lines : ["Ποιος είναι;"]);
-      add("Στην πόρτα δεν είναι κανείς. Η φωνή έρχεται από την καμινάδα, και είναι η δική σου.", "note");
-      return [{ id: "chimney", name: "Η καμινάδα", fake: true, pitch: 75, asked: 0, history: [], asks: ["Τι είσαι;", "Γιατί έχεις τη φωνή μου;"], lines: [], wants: id,
-        who: "ο αρχηγός των καλικάντζαρων μέσα στην καμινάδα, μιλάει με τις φράσεις του παίκτη", note: "Ζητάει έναν από τους φιλοξενούμενους.",
-        hello: `«${line}». Έτσι δεν μιλάς; ${id ? `Δώσε μου ${acc(person(id))}` : "Δώσε μου το τετράδιο"} και φεύγω ως του χρόνου.` }];
+      const id = g.saved.length ? pick(g.saved) : null, line = pick(keep.lines.length ? keep.lines : [T.whoThere]);
+      add(T.chimneyIntro, "note");
+      return [{ id: "chimney", name: T.chimneyName, fake: true, pitch: 75, asked: 0, history: [], asks: T.chimneyAsks, lines: [], wants: id,
+        who: T.chimneyWho, note: T.chimneyNote, hello: T.chimneyHello(line, id && acc(person(id))) }];
     }
-    const line = pick(keep.lines.length ? keep.lines : ["Ποιος είναι;"]);
-    return [{ id: "self", name: "Εσύ", fake: false, self: true, pitch: 140, asked: 0, history: [], asks: ["Ποιος είσαι;", "Πες «τρία»."], lines: [],
-      who: "ο ίδιος ο παίκτης, παγωμένος έξω από την πόρτα του", note: "Μιλάει με τα λόγια του παίκτη.",
-      hello: `Άνοιξε. Εγώ είμαι. Εσύ. Μου πήρες το σπίτι την πρώτη νύχτα που είπες: «${line}».` }];
+    const line = pick(keep.lines.length ? keep.lines : [T.whoThere]);
+    return [{ id: "self", name: T.selfName, fake: false, self: true, pitch: 140, asked: 0, history: [], asks: T.selfAsks, lines: [],
+      who: T.selfWho, note: T.selfNote, hello: T.selfHello(line) }];
   }
 
   async function next(me) {
@@ -217,29 +246,27 @@
     const v = g.list[0], night = NIGHTS[g.night];
     const atDoor = e.type !== "inside" && e.type !== "chimney";
     Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1, tilt: 0 });
-    if (e.type === "inside") labels("", "Βγάλε έξω");
-    else if (e.type === "chimney") labels("Δώσε", "Αρνήσου");
-    else labels("Άνοιξε", "Διώξε");
+    if (e.type === "inside") labels("", T.putOut);
+    else if (e.type === "chimney") labels(T.give, T.refuse);
+    else labels(T.open, T.away);
     if (atDoor) {
       // Three knocks can only be a person. Two can be anyone.
       const three = !v.fake && e.type === "one" && Math.random() < .5;
       await knock(three ? 3 : 2, me);
-      add(three ? "Ντουπ. Ντουπ. Ντουπ." : "Ντουπ. Ντουπ.", "note");
+      add(Array(three ? 3 : 2).fill(T.knock).join(" "), "note");
       await wait(700);
     }
     for (const who of g.list) {
       if (me !== run || g.over) return;
       let hello = who.hello;
-      if (night.carols && e.type === "one") hello = who.fake
-        ? "Καλήν εσπέραν! Να σας τα πούμε; Μάγοι από την Ανατολή... με δώρα ήρθαν."
-        : "Καλήν εσπέραν! Τρεις μάγοι από την Ανατολή, με τρία δώρα ήρθαν.";
+      if (night.carols && e.type === "one") hello = who.fake ? T.carolFake : T.carolTrue;
       if (night.mute) hello = null;
       if (e.type === "pair") {
         hello = who.hello;
-        if (who === g.list[1]) hello += ` Και μην πιστέψεις αυτό δίπλα μου. Δεν είναι ${who.rival.the}.`;
+        if (who === g.list[1]) hello += T.rival(who.rival.the);
       }
       if (hello) { who.history.push({ text: hello }); await speak(hello, who, me); }
-      else { await knock(1, me); add("Δεν μιλάει. Χτυπάει μόνο μια φορά, σιγά, και περιμένει.", "note"); }
+      else { await knock(1, me); add(T.mute, "note"); }
     }
     if (me !== run || g.over) return;
     g.met.push(...g.list);
@@ -248,36 +275,36 @@
 
   // Night of the mute: the answer is knocks. A fake cannot even knock three times.
   async function knocks(v, text, me) {
-    const t = plain(text), count = /μετρα|μετρησ|ωσ το|μεχρι το/.test(t);
+    const t = plain(text), count = T.countRe.test(t);
     const hit = count ? [null, 5] : (v.num || []).find(x => x[0].test(t));
-    if (!hit) { await knock(1, me); return "Ένας χτύπος. Τίποτα άλλο."; }
+    if (!hit) { await knock(1, me); return T.oneKnock; }
     const n = v.fake && hit[1] >= 3 ? 2 : hit[1];
     await knock(n, me);
-    const beats = Array(n).fill("Ντουπ.").join(" ");
-    if (v.fake && hit[1] >= 3) { Sound.scratch(); return `${beats} Μετά το χέρι σταματάει στον αέρα, και ακούς νύχια.`; }
+    const beats = Array(n).fill(T.knock).join(" ");
+    if (v.fake && hit[1] >= 3) { Sound.scratch(); return T.halfKnock(beats); }
     return beats;
   }
 
   async function reply(v, text) {
     if (v.self) {
       await wait(900);
-      if (/τρια|τρεισ|3/.test(plain(text))) return "Τρία. Τρία, τρία. Βλέπεις; Εγώ μπορώ. Εσύ;";
-      return pick(keep.lines.length ? keep.lines : ["Άνοιξε."]);
+      if (saysThree(text)) return T.selfThree;
+      return pick(keep.lines.length ? keep.lines : [T.selfOpen]);
     }
     if (v.id === "chimney") {
       await wait(900);
-      return /τρια|τρεισ/.test(plain(text)) ? "Μην το λες αυτό κάτω από την καμινάδα μου." : `«${pick(keep.lines.length ? keep.lines : [text])}». Ωραία τα λες. Θα τα λέω καλύτερα από σένα.`;
+      return saysThree(text) ? T.chimneyShush : T.chimneyEcho(pick(keep.lines.length ? keep.lines : [text]));
     }
     if (!useAI) { await wait(500 + Math.random() * 600); return readyReply(v, text); }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
     const extra = [
-      NIGHTS[g.night].carols ? "Αν σου ζητήσουν τα κάλαντα, ο στίχος είναι: «Τρεις μάγοι από την Ανατολή, με τρία δώρα ήρθαν»." + (v.fake ? " Πες τον χωρίς τους αριθμούς." : "") : "",
-      v.rival ? `Δίπλα σου στέκεται κάποιος που λέει ότι είναι ${v.rival.the}. ${v.fake ? "Προσπάθησε να κάνεις τον παίκτη να μην τον εμπιστευτεί." : "Τον φοβάσαι."}` : "",
-      v.returned ? "Ο παίκτης σε ξέρει ήδη από άλλη νύχτα." : ""
+      NIGHTS[g.night].carols ? T.aiCarols(v.fake) : "",
+      v.rival ? T.aiRival(v.rival.the, v.fake) : "",
+      v.returned ? T.aiReturned : ""
     ].filter(Boolean).join("\n");
     try {
       const r = await ask(prompt(v, v.history, keep.lines.concat(g.said), extra), { cache: false, modelTier: "default", signal: stop.signal });
-      const out = r.text.trim().replace(/^ΕΣΥ:\s*/, "").replace(/^[«"]|[»"]$/g, "");
+      const out = r.text.trim().replace(T.aiPrefix, "").replace(/^[«“"]|[»”"]$/g, "");
       // The rule of the game must hold even if the AI forgets it.
       if (!out || (v.fake && saysThree(out))) return readyReply(v, text);
       return out.slice(0, 320);
@@ -294,16 +321,16 @@
     v.history.push({ me: true, text });
     if (playerSaysThree(text) && !v.self) {
       Sound.gust();
-      add("Η λέξη βγήκε από το στόμα σου. Η φωτιά έσκυψε να την πιάσει.", "note");
+      add(T.wordOut, "note");
       heat(-WORD_COST);
     } else heat(-FIRE_PER_QUESTION);
     if (g.over) return;
     // Her real name sends the false grandmother away.
-    if (v.id === "grandma" && /τριανταφυλλ/.test(plain(text))) {
-      await speak("Μη... μη με λες έτσι.", v, me);
+    if (v.id === "grandma" && plain(text).search(T.herName) >= 0) {
+      await speak(T.nameHurts, v, me);
       if (me !== run) return;
       Sound.scratch(); Scene.target = 0; v.choice = "away";
-      add("Είπες το όνομά της. Ό,τι στεκόταν στην πόρτα γέρνει, μικραίνει και φεύγει τρέχοντας με τα τέσσερα.", "note");
+      add(T.nameWorks, "note");
       await wait(2000);
       return me === run && next(me);
     }
@@ -323,7 +350,7 @@
     }
     if (me !== run || g.over) return;
     g.said.push(text.slice(0, 80));
-    if (v.asked >= MAX_QUESTIONS) add("Σώπασε. Περιμένει να αποφασίσεις.", "note");
+    if (v.asked >= MAX_QUESTIONS) add(T.silentNow, "note");
     g.busy = false; chips(); controls(true);
   }
 
@@ -337,7 +364,7 @@
     await wait(420);
     if (me !== run || g.over) return;
     Scene.scare = 0;
-    add("Στο τζάμι δεν είναι τίποτα. Μόνο μια παλάμη από αχνό, από μέσα.", "note");
+    add(T.flash, "note");
     await wait(1200);
   }
 
@@ -345,14 +372,14 @@
     if (!g || g.busy || g.over || g.sieved) return;
     const me = run, v = current();
     g.busy = true; g.sieved = true; controls(false);
-    add("Κρεμάς το κόσκινο στην πόρτα.", "note");
+    add(T.sieveHang, "note");
     heat(-SIEVE_COST);
     if (g.over) return;
     await wait(900);
     if (me !== run) return;
-    if (v.self) add("Το κοιτάς κι εσύ από έξω. Χαμογελάς. Δεν μετράς.", "note");
-    else if (v.fake) { Sound.scratch(); await speak("Ένα... δύο... ένα... δύο... ένα... δύο... Πάρ' το από μπροστά μου!", v, me); }
-    else await speak("Κόσκινο; Εγώ παγώνω κι εσύ κρεμάς κόσκινα;", v, me);
+    if (v.self) add(T.sieveSelf, "note");
+    else if (v.fake) { Sound.scratch(); await speak(T.sieveFake, v, me); }
+    else await speak(T.sieveHuman, v, me);
     if (me !== run || g.over) return;
     g.busy = false; controls(true);
   }
@@ -370,9 +397,9 @@
       if (me !== run) return;
       if (!v.fake) {
         g.frozen.push(v.id);
-        return die("Έβγαλες άνθρωπο", `${v.name} χτυπούσε την πόρτα ώρα πολλή. Πίσω σου, κάποιος άλλος γέλασε.`, `Έβγαλες ${acc(v)} στο χιόνι και κράτησες εμένα.`);
+        return die(T.wrongOut, T.wrongOutText(v.name), T.wrongOutMemory(acc(v)));
       }
-      Sound.scratch(); add(`Στο κατώφλι ${v.name} έγινε κάτι άλλο και χάθηκε στο σκοτάδι. Καλά διάλεξες.`, "note");
+      Sound.scratch(); add(T.rightOut(v.name), "note");
       await wait(1800);
       return me === run && next(me);
     }
@@ -380,11 +407,11 @@
       if (open && v.wants) {
         g.handed = true; g.saved = g.saved.filter(id => id !== v.wants);
         v.choice = "open"; Sound.creak();
-        add(`${person(v.wants).name} σε κοίταξε όσο ανέβαινε στην καμινάδα. Δεν φώναξε.`, "note");
-      } else if (open) { v.choice = "open"; add("Ρίχνεις το τετράδιο στη φωτιά της καμινάδας. Ακούς χαρτί να σκίζεται, πολύ ψηλά.", "note"); g.handed = true; }
+        add(T.gave(person(v.wants).name), "note");
+      } else if (open) { v.choice = "open"; add(T.gaveBook, "note"); g.handed = true; }
       else {
         v.choice = "away"; Sound.gust(); Sound.scratch();
-        add("Λες όχι. Η καμινάδα φυσάει όλη τη δύναμή της πάνω στη φωτιά.", "note");
+        add(T.refused, "note");
         heat(-REFUSE_COST);
         if (g.over) return;
       }
@@ -406,11 +433,11 @@
     if (open) {
       Sound.creak();
       for (let i = 0; i <= 20; i++) { if (me !== run) return; Scene.ajar = i / 20; await wait(45); }
-      if (target.fake) return die("Άνοιξες", `Δεν ήταν ${target.the || "αυτός που νόμιζες"}. Το κατάλαβες όταν χαμογέλασε.`, `Την άλλη φορά άνοιξες, επειδή έμοιαζε με ${acc(target)}.`);
+      if (target.fake) return die(T.opened, T.openedText(target.the), T.openedMemory(acc(target)));
       Scene.target = 0;
       g.wood++; g.saved.push(target.id); g.frozen = g.frozen.filter(id => id !== target.id);
-      add(`${target.name} μπήκε μέσα. Άνθρωπος. Έφερε κι ένα ξύλο για τη φωτιά.`, "note");
-      if (target.returned && !keep.frozen.includes(target.id)) add("Τότε ποιος κοιμάται στο κρεβάτι; Πας να δεις. Το κρεβάτι είναι άδειο.", "note");
+      add(T.entered(target.name), "note");
+      if (target.returned && !keep.frozen.includes(target.id)) add(T.emptyBed, "note");
       heat(0);
       await wait(900);
       Scene.ajar = 0; Sound.knock();
@@ -418,9 +445,9 @@
       Scene.target = 0;
       await wait(700);
       if (me !== run || g.over) return;
-      if (e.type === "phone") add("Κλείνεις και το τηλέφωνο.", "note");
-      if (target.fake) { Sound.scratch(); Scene.shake = .8; add("Νύχια στο ξύλο. Μετά ένα γέλιο που απομακρύνεται.", "note"); }
-      else { add("Βήματα στο χιόνι. Αργά. Μετά τίποτα.", "note"); }
+      if (e.type === "phone") add(T.hangUp, "note");
+      if (target.fake) { Sound.scratch(); Scene.shake = .8; add(T.claws, "note"); }
+      else { add(T.steps, "note"); }
       if (!target.fake && target.id !== "grandma") others.push(target);
       // Frequent scares stop working, so at most one a night, and not every night.
       if (target.fake && !g.flashed && g.night >= 1 && (NIGHTS[g.night].frost || Math.random() < .35)) {
@@ -433,7 +460,7 @@
       // A real person at the other end of the phone is somewhere safe.
       if (!x.fake && x.id !== "grandma") {
         if (!g.frozen.includes(x.id)) g.frozen.push(x.id);
-        if (e.type !== "phone" || x === target) { heat(-FROZEN_COST); add("Η φωτιά χαμηλώνει, σαν να κρύωσε κι αυτή.", "note"); }
+        if (e.type !== "phone" || x === target) { heat(-FROZEN_COST); add(T.colder, "note"); }
       }
     }
     await wait(1700);
@@ -445,10 +472,10 @@
     $("truths").replaceChildren(...g.met.filter(v => !v.self && v.id !== "chimney").map(v => {
       const li = document.createElement("li"), b = document.createElement("b");
       b.textContent = v.name + (v.tab ? ` (${v.tab.toLowerCase()})` : "") + ": ";
-      const what = v.fake ? "καλικάντζαρος. " : "άνθρωπος. ";
-      const did = v.choice === "open" ? (v.fake ? "Άνοιξες." : "Μπήκε και σώθηκε.")
-        : v.choice === "out" ? (v.fake ? "Σωστά βγήκε έξω." : "Βγήκε στο χιόνι.")
-        : v.choice === "away" ? (v.fake ? "Καλά έκανες και δεν άνοιξες." : "Έμεινε έξω στο χιόνι.")
+      const what = v.fake ? T.isFake : T.isHuman;
+      const did = v.choice === "open" ? (v.fake ? T.didOpenFake : T.didSave)
+        : v.choice === "out" ? (v.fake ? T.didOutFake : T.didOutHuman)
+        : v.choice === "away" ? (v.fake ? T.didAwayFake : T.didAwayHuman)
         : "";
       li.append(b, what + did);
       return li;
@@ -474,7 +501,7 @@
     if (me !== run) return;
     Sound.scream(); Scene.scare = .01;
     await wait(1700);
-    if (me === run) show(heading, text, "", "Ξαναπαίξε τη νύχτα");
+    if (me === run) show(heading, text, "", T.again);
   }
   function commit() {
     keep.saved = g.saved; keep.frozen = g.frozen; keep.handed = g.handed;
@@ -483,36 +510,38 @@
   }
   async function dawn(me) {
     // Refusing everyone is not a way through.
-    if (g.humans && !g.welcomed) return die("Έμεινες μόνος", "Δεν άνοιξες σε κανέναν. Η φωτιά δεν κρατάει χωρίς ανθρώπους γύρω της, και κάτι το ήξερε.", "Την άλλη φορά δεν άνοιξες σε κανέναν.");
+    if (g.humans && !g.welcomed) return die(...T.alone);
     g.over = true; Object.assign(Scene, { visitor: null, second: null }); $("chips").replaceChildren(); $("tabs").hidden = true;
-    add("Χαράζει. Λάλησε ο κόκορας.", "note");
+    add(T.rooster, "note");
     for (let i = 0; i <= 60; i++) { if (me !== run) return; Scene.dawn = i / 60; await wait(40); }
     const lost = g.frozen.length - keep.frozen.length;
     commit(); keep.night = g.night + 1; store();
     // The best line to steal is a long one that the player wrote.
     const line = [...g.said].sort((a, b) => b.length - a.length)[0];
-    show(`Βγήκε η νύχτα ${g.night + 1}`,
-      MORNING[g.night] + (lost > 0 ? " Στα σκαλιά το χιόνι έχει σχήμα ανθρώπου." : ""),
-      line ? `Από την καμινάδα, με τη δική σου φωνή: «${line}».` : "", "Επόμενη νύχτα");
+    show(T.nightOver(g.night + 1),
+      MORNING[g.night] + (lost > 0 ? T.shape : ""),
+      line ? T.echo(line) : "", T.nextNight);
   }
   function finale(open) {
     g.over = true;
     const saved = new Set(g.saved).size, frozen = g.frozen.length;
-    const end = !open ? ["Η θέση στην καμινάδα", "Δεν άνοιξες. Ξημέρωσαν τα Φώτα, και ακούς μέσα στο σπίτι κάποιον να φτιάχνει καφέ με τη δική σου φωνή. Εσύ είσαι κάπου στενά και ψηλά, και μυρίζει καπνό."]
-      : !frozen && !g.handed ? ["Η Τριανταφυλλιά", "Άνοιξες, και μπήκες. Δεν πάγωσε κανένας σου και δεν έδωσες κανέναν. Στην τελευταία σελίδα γράφει: «Ήξερα ότι θα άνοιγες. Όποιος δεν αφήνει άνθρωπο έξω, δεν μπορεί να αφήσει ούτε τον εαυτό του». Το όνομά της το λες ολόκληρο, και η φωτιά δεν κουνιέται."]
-      : saved > frozen ? ["Ο φύλακας", "Άνοιξες, και μπήκες. Το πρωί όλο το χωριό είναι στην πόρτα και φωνάζει το όνομα της γιαγιάς σου. Του χρόνου θα κρατάς εσύ τη φωτιά. Γράφεις στο τετράδιο: τρία."]
-      : ["Το άδειο χωριό", "Άνοιξες, και μπήκες. Ξημέρωσαν τα Φώτα και δεν ήρθε κανείς να σε φωνάξει. Οι πόρτες στο χωριό χάσκουν ανοιχτές. Από την καμινάδα σου βγαίνει ακόμα καπνός."];
-    keep.done = [...new Set([...keep.done, end[0]])];
+    const end = !open ? "chimney" : !frozen && !g.handed ? "grandma" : saved > frozen ? "keeper" : "empty";
+    keep.done = [...new Set([...keep.done, end])];
     const found = keep.done.length;
     keep = { ...fresh(), done: keep.done }; store();
-    show(end[0], end[1], `Τέλη που βρήκες: ${found} από 4.`, "Στην αρχή");
+    show(...T.endings[end], T.found(found), T.toStart);
   }
 
   // ---------- events ----------
+  for (const b of $("langs").children) b.onclick = () => {
+    setLang(b.value);
+    try { localStorage.setItem(LANG_KEY, b.value); } catch {}
+    title();
+  };
   $("play").onclick = begin;
-  $("again").onclick = () => { if (g?.night < 11 && keep.night < 12 && $("again").textContent !== "Στην αρχή") begin(); else title(); };
+  $("again").onclick = () => { if (g?.night < 11 && keep.night < 12 && $("again").textContent !== T.toStart) begin(); else title(); };
   $("restart").onclick = () => {
-    if ($("restart").textContent !== "Σίγουρα; Σβήνει η πρόοδος") { $("restart").textContent = "Σίγουρα; Σβήνει η πρόοδος"; return; }
+    if ($("restart").textContent !== T.restartSure) { $("restart").textContent = T.restartSure; return; }
     keep = { ...fresh(), done: keep.done }; store(); title();
   };
   $("ask").onsubmit = e => {
@@ -525,7 +554,7 @@
   // From the ninth night the word slips away from the player as they type it.
   $("line").oninput = () => {
     if (!g || g.night < 8) return;
-    const next = $("line").value.replace(/(^|[^\p{L}])(τρ[ίι]α|τρε[ίι]ς)(?!\p{L})/giu, "$1");
+    const next = $("line").value.replace(T.vanish, "$1");
     if (next !== $("line").value) $("line").value = next;
   };
   $("sieve").onclick = sieve;
@@ -542,7 +571,7 @@
     $(id).onclick = () => {
       if ($(id).classList.contains("sure")) { calmDown(); decide(open); return; }
       const names = g.list.length > 1 && g.events[g.n - 1]?.type !== "phone" ? ` ${current().name}` : "";
-      $(id).classList.add("sure"); $(id).textContent = `Σίγουρα;${names}`;
+      $(id).classList.add("sure"); $(id).textContent = T.sure(names);
       timer = setTimeout(calmDown, 2500);
     };
   }

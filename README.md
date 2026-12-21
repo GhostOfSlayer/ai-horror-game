@@ -1,16 +1,32 @@
 <div align="center">
 
-# Δώδεκα Νύχτες
+# Twelve Nights · Δώδεκα Νύχτες
 
-**Κάποιος χτυπάει την πόρτα. Έχει τη φωνή του γείτονα.**
+**Someone is knocking. It has your neighbour's voice.**
 
-Horror παιχνίδι για κινητό, βασισμένο στον ελληνικό θρύλο των καλικάντζαρων.
+A mobile horror game from Greek folklore, in English and Greek.
 
-[![Παίξε τώρα](https://img.shields.io/badge/▶_Παίξε_τώρα-ff6a2b?style=for-the-badge)](https://ghostofslayer.github.io/ai-horror-game/)
+[![Play now](https://img.shields.io/badge/▶_Play_now_·_Παίξε_τώρα-ff6a2b?style=for-the-badge)](https://ghostofslayer.github.io/ai-horror-game/)
 
-![Τρεις οθόνες του παιχνιδιού: το τετράδιο της γιαγιάς, η αρχική οθόνη και ένας επισκέπτης στο παράθυρο](docs/media/banner.jpg)
+![Three screens of the game: grandma's notebook, the title screen and a visitor at the window](docs/media/banner.jpg)
+
+[English](#the-story) · [Ελληνικά](#η-ιστορία)
 
 </div>
+
+## The story
+
+Christmas, at your grandmother's house, high in the mountains. The snow has closed the road. From tonight until Epiphany, every night someone will ask you to let them in. Not all of them are human.
+
+## How to play
+
+1. **Listen.** The visitor tells you who they are.
+2. **Ask.** Grandma's notebook tells you how to unmask them.
+3. **Decide.** Open or send them away, before the fire dies.
+
+Twelve nights, four endings, progress saved on your phone. Pick your language on the first screen.
+
+🎧 Best with headphones, in a dark room. Contains sudden scares.
 
 ## Η ιστορία
 
@@ -34,22 +50,22 @@ Horror παιχνίδι για κινητό, βασισμένο στον ελλ�
 ---
 
 <details>
-<summary><b>Για προγραμματιστές</b></summary>
+<summary><b>For developers</b></summary>
 
 <br>
 
-Καθαρό HTML, CSS και JavaScript, χωρίς build. Τοπικά, άνοιξε το `game/index.html`.
+Plain HTML, CSS and JavaScript, no build step. To run locally, open `game/index.html`.
 
-| Αρχείο | Τι κάνει |
+| File | What it does |
 |---|---|
-| `game/nights.js` | Οι νύχτες |
-| `game/story.js` | Πρόσωπα και διάλογοι |
-| `game/game.js` | Ροή και αποθήκευση |
-| `game/scene.js` | Γραφικά |
-| `game/sound.js` | Ήχοι |
+| `game/lang/en.js`, `game/lang/el.js` | All the words, per language |
+| `game/nights.js` | What happens each night |
+| `game/game.js` | Flow and saving |
+| `game/scene.js` | Graphics |
+| `game/sound.js` | Sound |
 
-Έλεγχος όλου του παιχνιδιού: `node test.js` (χρειάζεται Playwright). Ο κώδικας περιέχει spoilers.
+Test the whole game in both languages with `node test.js` (needs Playwright). The code contains spoilers.
 
-Στο GitHub Pages οι επισκέπτες απαντούν με έτοιμες ατάκες. Ελεύθερες απαντήσεις με AI δουλεύουν μόνο όταν το παιχνίδι ανοίγει μέσα από το Claude.
+On GitHub Pages visitors answer with ready-made lines. Free AI answers only work when the game is opened inside Claude.
 
 </details>
