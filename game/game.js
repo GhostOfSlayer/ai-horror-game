@@ -276,7 +276,7 @@
     else if (e.type === "chimney") labels(T.give, T.refuse);
     else if (e.type === "phone") labels(T.openDoor, T.keepShut);
     else labels(T.open, T.away);
-    if (e.type === "phone") { Sound.ring(); await wait(2300); }
+    if (e.type === "phone") { Sound.ring(); await wait(3000); }
     if (atDoor) {
       // Three knocks can only be a person. Two can be anyone.
       const three = !v.fake && e.type === "one" && Math.random() < .5;
