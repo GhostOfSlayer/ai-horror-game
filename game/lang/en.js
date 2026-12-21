@@ -317,10 +317,10 @@ const T = {
   alone: ["Left alone", "You opened to nobody. The fire does not last without people around it, and something knew that.", "Last time you opened to nobody."],
   rooster: "Day is breaking. The rooster crows.", nightOver: n => `Night ${n} is over`, shape: " On the steps the snow has the shape of a person.", echo: line => `From the chimney, in your own voice: “${line}”.`,
   endings: {
-    chimney: ["The place in the chimney", "You did not open. Epiphany dawns, and inside the house you hear someone making coffee with your voice. You are somewhere narrow and high, and it smells of smoke."],
-    grandma: ["Triantafyllia", "You opened, and you came in. None of yours froze and you gave nobody away. The last page reads: “I knew you would open. Whoever leaves no one outside cannot leave themselves out either.” You say her whole name, and the fire does not move."],
-    keeper: ["The keeper", "You opened, and you came in. In the morning the whole village is at the door calling your grandmother's name. Next year you will keep the fire. You write in the notebook: three."],
-    empty: ["The empty village", "You opened, and you came in. Epiphany dawns and nobody comes to call for you. The village doors hang open. Your chimney is still smoking."]
+    chimney: ["The place in the chimney", "You did not open. The one knocking really was you, and you were left outside. A kallikantzaros took your place in the house. Epiphany dawns and you hear it making coffee with your voice, while you are wedged somewhere narrow and high, inside the chimney."],
+    grandma: ["Triantafyllia", "You opened, and it really was you outside. You let yourself in and the two of you became one again. The kallikantzaroi left at Epiphany with nothing, because you left no person in the snow and gave nobody to the chimney. On the last page of the notebook your grandmother writes: “I knew you would open.” This is the best ending."],
+    keeper: ["The keeper", "You opened, and it really was you outside. You let yourself in and the kallikantzaroi left at Epiphany. You lost some people, but you saved more. In the morning the village is at your door: from next year you keep the fire, as your grandmother did."],
+    empty: ["The empty village", "You opened, and it really was you outside. You are safe, and the kallikantzaroi left at Epiphany. But those you left in the snow or gave to the chimney outnumber those you saved. Nobody comes to find you. The village doors hang open."]
   },
   settings: "Settings", volume: "Sound volume", calm: "Gentler scares", buzz: "Vibrate on knocks",
   share: "Share", copied: "Copied",
