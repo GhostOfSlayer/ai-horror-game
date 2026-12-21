@@ -194,8 +194,8 @@ const COMMON = [
   [/go away|not open|won't open|leave|^no\b/, ["If you send me off, I won't last the night. You know it.", "Look me in the eyes and say that again."], ["I'll go if you say it out loud. But you don't want to say it.", "I'm going. See? I'm going. ...I'm still here."]]
 ];
 const SHRUG = [
-  ["I can't hear you well in this wind. Open and we'll talk inside.", "What are you on about? I'm shaking out here.", "Please. I can't feel my fingers."],
-  ["I can't hear you well in this wind. Open and we'll talk inside.", "Come closer to the door. Closer.", "You talk nicely. Say more."]
+  ["I can't hear you well in this wind. Open and we'll talk inside.", "What are you on about? I'm shaking out here.", "Please. I can't feel my fingers.", "That one I didn't follow. Ask me something about myself.", "Leave that, my tongue's frozen.", "Truth is, I don't know what to tell you. I'm just cold.", "We'll talk it all over inside, in peace.", "Now you ask? Something's moving behind the fence."],
+  ["I can't hear you well in this wind. Open and we'll talk inside.", "Come closer to the door. Closer.", "You talk nicely. Say more.", "Hm. What would you like me to say?", "They didn't teach me that one.", "Yes. Yes, of course. Open.", "Say it again. I like your voice.", "Whatever you say is how it is."]
 ];
 
 function prompt(v, history, overheard, extra = "") {
@@ -269,7 +269,7 @@ const MORNING = [
 const T = {
   code: "en", herName: /triantafyl[a-z]*/g, vanish: /(^|[^\p{L}])(three|third|thirteen|thirty)(?!\p{L})/giu, countRe: /count|up to/,
   acc: p => p.the,
-  title: "Twelve Nights", intro: "Christmas, at your grandmother's house, high in the mountains. The snow has closed the road. Someone is going to knock.",
+  title: "Until Epiphany", intro: "Christmas, at your grandmother's house, high in the mountains. The snow has closed the road. Someone is going to knock.",
   aiText: "Visitors answer with AI (uses your Claude limit)", small: "Wear headphones. There are sudden scares. Progress is saved every morning.",
   bookTitle: "Grandma's notebook", older: "Older pages", neighbours: "The neighbours", fire: "Fire", sieve: "Sieve", bookButton: "Notebook", say: "Say it",
   lineLabel: "What you say to the visitor", tabsLabel: "Who you are talking to", viewLabel: "A wooden door with a small window. It is snowing outside.",
@@ -303,7 +303,7 @@ const T = {
   aiReturned: "The player already knows you from another night.", aiPrefix: /^YOU:\s*/,
   wordOut: "The word left your mouth. The fire bent to catch it.", nameHurts: "Don't... don't call me that.",
   nameWorks: "You said her name. Whatever was at the door bows, shrinks, and runs off on all fours.",
-  silentNow: "It has gone quiet. It is waiting for you to decide.", flash: "There is nothing at the glass. Only a palm print in the fog, on the inside.",
+  silentNow: "It has gone quiet. It is waiting for you to decide.", flash: "The one you turned away threw itself at the glass before leaving. Now there is nothing there. Only the shape of a hand in the mist, on the inside.",
   sieveHang: "You hang the sieve on the door.", sieveSelf: "You look at it from outside. You smile. You do not count.",
   sieveFake: "One... two... one... two... one... two... Take it out of my sight!", sieveHuman: "A sieve? I'm freezing and you're hanging up sieves?",
   wrongOut: "You put out a person", wrongOutText: name => `${name} hammered on the door for a long time. Behind you, someone else laughed.`, wrongOutMemory: who => `You put ${who} out in the snow and kept me.`,

@@ -54,7 +54,39 @@ const Sound = (() => {
     murmur: ready(p => tone("triangle", p * (.92 + Math.random() * .16), p * .85, .07, ac.currentTime, .08)),
     log: ready(() => { const t = ac.currentTime; hiss("lowpass", 420, 1, .7, t, .2); hiss("highpass", 2500, 1, .15, t + .1, .5); }),
     gust: ready(() => hiss("bandpass", 600, 1, .7, ac.currentTime, 1.6)),
-    scratch: ready(() => { for (let i = 0; i < 5; i++) hiss("bandpass", 2300 + i * 150, 5, .3, ac.currentTime + i * .16, .15); }),
+    // Claws on wood: each stroke is many tiny splinters over the dull body of the door.
+    scratch: ready(() => {
+      for (let i = 0; i < 3; i++) {
+        const t = ac.currentTime + i * .42;
+        hiss("lowpass", 520, .7, .35, t, .3);
+        for (let k = 0; k < 26; k++) hiss("bandpass", 1500 - k * 32 + Math.random() * 500, 1.1, .12 + Math.random() * .4, t + k * .012 + Math.random() * .008, .014 + Math.random() * .012);
+      }
+    }),
+    // A broken laugh that moves away from the door.
+    laugh: ready(() => {
+      let t = ac.currentTime + .1;
+      for (let i = 0; i < 11; i++) {
+        const base = (i % 4 === 3 ? 390 : 300 - i * 9) * (.93 + Math.random() * .14), loud = .55 * Math.pow(.88, i);
+        for (const [formant, share] of [[750, 1], [1250, .7], [2600, .25]]) {
+          const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+          o.type = "sawtooth";
+          o.frequency.setValueAtTime(base * 1.18, t); o.frequency.exponentialRampToValueAtTime(base * .8, t + .13);
+          f.type = "bandpass"; f.frequency.value = formant; f.Q.value = 6;
+          env(g, loud * share * 2, t, .13);
+          o.connect(f).connect(g).connect(out);
+          o.start(t); o.stop(t + .14);
+        }
+        hiss("bandpass", 1600, 1, loud * .25, t, .06);
+        t += .14 + i * .008 + Math.random() * .03;
+      }
+    }),
+    // The old telephone: two rings of a small bell struck very fast.
+    ring: ready(() => {
+      for (const at of [0, 1.3]) for (let k = 0; k < 17; k++) {
+        const t = ac.currentTime + at + k * .05;
+        tone("sine", 1320, 1320, .22, t, .09); tone("sine", 1670, 1670, .16, t, .09); tone("triangle", 2640, 2640, .05, t, .05);
+      }
+    }),
     creak: ready(() => tone("sawtooth", 95, 190, .08, ac.currentTime, 1.1)),
     // The wind stops. Silence is what makes the next sound land.
     hush: ready(sec => { const t = ac.currentTime; air.cancelScheduledValues(t); air.setTargetAtTime(.004, t, .08); air.setTargetAtTime(.16, t + sec, .8); }),

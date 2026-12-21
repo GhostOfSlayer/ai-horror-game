@@ -37,14 +37,17 @@
   const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   const acc = p => T.acc(p);
   const ALL = () => PEOPLE.map(p => p.id);
-  // How many earlier nights this neighbour has knocked on, so that each visit sounds different.
-  const visitsOf = id => NIGHTS.slice(0, g.night).filter(n => n.events.some(x => x.id === id || x.ids?.includes(id))).length;
+  // What has been heard so far, kept apart from progress: a replayed night or a new game sounds different too.
+  const HEARD_KEY = "dodeka-akousmena";
+  let heard = { seen: {}, turns: {} };
+  try { heard = { ...heard, ...JSON.parse(localStorage.getItem(HEARD_KEY)) }; } catch {}
+  const remember = () => { try { localStorage.setItem(HEARD_KEY, JSON.stringify(heard)); } catch {} };
+  const visitsOf = id => heard.seen[id] || 0;
   const speaker = (p, fake, tab) => ({ ...p, fake, tab, visit: visitsOf(p.id), asked: 0, history: [], knows: true });
   // The grandmother's own name may be spoken by the player without cost.
   const playerSaysThree = t => saysThree(plain(t).replace(T.herName, ""));
 
   // A ready-made answer. Each topic remembers its last line, so that lines rotate over the nights.
-  const turns = {};
   function readyReply(v, text) {
     const t = plain(text), side = v.fake ? 1 : 0;
     const own = v.lines.find(l => l[0].test(t));
@@ -54,8 +57,9 @@
     // Counting: everyone refuses the first time, and only a second ask with the same person tells them apart.
     if (i === 0) { v.counted = (v.counted || 0) + 1; return list[Math.min(v.counted, list.length) - 1]; }
     const key = `${T.code}/${i}/${side}`;
-    turns[key] = (turns[key] ?? -1) + 1;
-    return list[turns[key] % list.length];
+    const turn = heard.turns[key] || 0;
+    heard.turns[key] = turn + 1; remember();
+    return list[turn % list.length];
   }
 
   // ---------- title screen ----------
@@ -247,6 +251,8 @@
     await wait(1600);
     if (me !== run || g.over) return;
     g.list = arrive(e); g.sel = 0;
+    for (const id of new Set(g.list.map(x => x.id))) heard.seen[id] = visitsOf(id) + 1;
+    remember();
     const v = g.list[0], night = NIGHTS[g.night];
     const atDoor = e.type !== "inside" && e.type !== "chimney";
     Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1, tilt: 0 });
@@ -254,6 +260,7 @@
     else if (e.type === "chimney") labels(T.give, T.refuse);
     else if (e.type === "phone") labels(T.openDoor, T.keepShut);
     else labels(T.open, T.away);
+    if (e.type === "phone") { Sound.ring(); await wait(2300); }
     if (atDoor) {
       // Three knocks can only be a person. Two can be anyone.
       const three = !v.fake && e.type === "one" && Math.random() < .5;
@@ -443,7 +450,7 @@
       Scene.target = 0;
       g.wood++; g.saved.push(target.id); g.frozen = g.frozen.filter(id => id !== target.id);
       add(T.entered(target.name), "note");
-      if (e.type === "phone") add(T.lineWasFake, "note");
+      if (e.type === "phone") { add(T.lineWasFake, "note"); Sound.laugh(); }
       if (target.returned && !keep.frozen.includes(target.id)) add(T.emptyBed, "note");
       heat(0);
       await wait(900);
@@ -453,7 +460,7 @@
       await wait(700);
       if (me !== run || g.over) return;
       if (e.type === "phone") add(target.fake ? T.lineWasReal(target.name) : T.hangUp, "note");
-      if (target.fake) { Sound.scratch(); Scene.shake = .8; add(T.claws, "note"); }
+      if (target.fake) { Sound.scratch(); Scene.shake = .8; add(T.claws, "note"); await wait(1100); Sound.laugh(); }
       else { add(T.steps, "note"); }
       if (!target.fake && target.id !== "grandma") others.push(target);
       // Frequent scares stop working, so at most one a night, and not every night.
