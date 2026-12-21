@@ -1,0 +1,81 @@
+// The «Σχόλια» button: a report the player sends by hand. Nothing leaves the phone by itself.
+// Loaded before the game's other scripts, so that their errors are caught too.
+const Feedback = (() => {
+  const VERSION = "2026-12-21b", KEY = "dodeka-anafora", PROGRESS = "dodeka-nychtes";
+  const WORDS = {
+    el: { open: "Σχόλια", title: "Στείλε σχόλιο", intro: "Γράψε τι έγινε. Μαζί στέλνονται οι τελευταίες κινήσεις στο παιχνίδι, ό,τι έγραψες στους επισκέπτες και στοιχεία της συσκευής. Τίποτα δεν φεύγει αν δεν το στείλεις εσύ.",
+      comment: "Το σχόλιό σου", details: "Δες τι θα σταλεί", send: "Στείλε", copy: "Αντιγραφή", copied: "Αντιγράφηκε. Επικόλλησέ το σε ένα μήνυμα.", manual: "Πάτα παρατεταμένα στο κείμενο και αντίγραψέ το.", close: "Πίσω στο παιχνίδι" },
+    en: { open: "Feedback", title: "Send feedback", intro: "Say what happened. Your latest moves in the game, what you typed to the visitors and some details about your device go with it. Nothing leaves unless you send it.",
+      comment: "Your comment", details: "See what will be sent", send: "Send", copy: "Copy", copied: "Copied. Paste it into a message.", manual: "Press and hold the text to copy it.", close: "Back to the game" }
+  };
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  const log = saved.log || [], errors = saved.errors || [];
+  const keep = (list, line, max) => {
+    list.push(line.slice(0, 400));
+    list.splice(0, list.length - max);
+    try { localStorage.setItem(KEY, JSON.stringify({ log, errors })); } catch {}
+  };
+  const rec = line => keep(log, line, 80);
+  const time = () => new Date().toTimeString().slice(0, 8);
+  const fail = what => keep(errors, `${VERSION} ${time()} ${what}`, 10);
+  // Only the file name, never the full address of the page.
+  addEventListener("error", e => fail(`${e.message} @ ${(e.filename || "").split("/").pop()}:${e.lineno}`));
+  addEventListener("unhandledrejection", e => fail(`promise: ${e.reason?.message || e.reason}`));
+  rec(`=== ${time()} ${VERSION} ===`);
+
+  const $ = id => document.getElementById(id);
+  const lang = () => document.documentElement.lang === "en" ? "en" : "el";
+  function report() {
+    let progress = "";
+    try { progress = localStorage.getItem(PROGRESS) || ""; } catch {}
+    const end = $("end").hidden ? "" : $("endTitle").textContent;
+    return [
+      "ΔΩΔΕΚΑ ΝΥΧΤΕΣ: αναφορά",
+      `Σχόλιο: ${$("fbComment").value.trim() || "-"}`,
+      `Έκδοση: ${VERSION} | Γλώσσα: ${lang()} | AI: ${$("ai").checked ? "ναι" : "όχι"}`,
+      `Συσκευή: ${navigator.userAgent}`,
+      `Οθόνη: ${innerWidth}x${innerHeight}`,
+      `Φωτιά: ${$("fireBar").getAttribute("aria-valuenow") || "-"}${end ? ` | Οθόνη τέλους: ${end}` : ""}`,
+      `Πρόοδος: ${progress || "-"}`,
+      `Λάθη κώδικα: ${errors.length ? "\n" + errors.join("\n") : "κανένα"}`,
+      "Τελευταίες κινήσεις:",
+      ...log
+    ].join("\n");
+  }
+  const refresh = () => { $("fbReport").value = report(); };
+  function show() {
+    const w = WORDS[lang()];
+    for (const el of document.querySelectorAll("[data-fb]")) el.textContent = w[el.dataset.fb];
+    $("fbStatus").textContent = "";
+    $("fbSend").hidden = !navigator.share;
+    refresh();
+    $("feedback").hidden = false;
+    $("feedback").scrollTop = 0;
+  }
+  function manual() {
+    $("fbDetails").open = true;
+    $("fbReport").focus(); $("fbReport").select();
+    $("fbStatus").textContent = WORDS[lang()].manual;
+  }
+  async function copy() {
+    refresh();
+    try { await navigator.clipboard.writeText($("fbReport").value); $("fbStatus").textContent = WORDS[lang()].copied; }
+    catch { manual(); }
+  }
+  addEventListener("DOMContentLoaded", () => {
+    const label = () => { $("fbOpen").textContent = WORDS[lang()].open; };
+    label();
+    new MutationObserver(label).observe(document.documentElement, { attributeFilter: ["lang"] });
+    $("fbOpen").onclick = show;
+    $("fbClose").onclick = () => { $("feedback").hidden = true; };
+    $("fbComment").oninput = refresh;
+    $("fbCopy").onclick = copy;
+    $("fbSend").onclick = async () => {
+      refresh();
+      try { await navigator.share({ text: $("fbReport").value }); }
+      catch (e) { if (e.name !== "AbortError") copy(); }
+    };
+  });
+  return { rec, report };
+})();
