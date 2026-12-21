@@ -8,13 +8,19 @@ async function open(browser, name, viewport, mockAI, lang = "el") {
   const page = await browser.newPage({ viewport });
   page.on("pageerror", e => problems.push(`${name}: ${e}`));
   await page.route("**/fonts.g*/**", r => r.abort());
+  // Served from a made-up web address: saved progress is not reliable across reloads on file://.
+  await page.route("http://game.test/**", r => {
+    const file = new URL(r.request().url()).pathname.slice(1);
+    const type = { js: "text/javascript", css: "text/css", html: "text/html; charset=utf-8" }[file.split(".").pop()];
+    r.fulfill({ contentType: type, body: fs.readFileSync(dir + file) });
+  });
   // Faster clock, and a hook that lets the test see who is fake.
   await page.route("**/game.js", r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(dir + "game.js", "utf8")
     .replace("new Promise(r => setTimeout(r, ms))", "new Promise(r => setTimeout(r, ms / 25))")
     .replace(/\n  title\(\);\n}/, "\n  window.peek = () => ({ g, keep });\n  title();\n}") }));
   if (mockAI) await page.addInitScript(() => { window.claude = { use: async n => n === "sample" ? async () => ({ text: "Τρεις, σου λέω." }) : null }; });
   await page.addInitScript(l => localStorage.getItem("dodeka-glossa") || localStorage.setItem("dodeka-glossa", l), lang);
-  await page.goto("file://" + dir + "index.html");
+  await page.goto("http://game.test/index.html");
   return page;
 }
 const ready = page => page.waitForFunction(() => !document.getElementById("away").disabled || !document.getElementById("end").hidden, null, { timeout: 20000 });
@@ -50,7 +56,8 @@ async function night(page, smart, shot) {
 
 async function campaign(browser, name, viewport, { mockAI, from = 0, frozen = [], shots, lang }) {
   const page = await open(browser, name, viewport, mockAI, lang);
-  await page.evaluate(([from, frozen]) => localStorage.setItem("dodeka-nychtes", JSON.stringify({ night: from, frozen, saved: ["stathis", "vaso"], lines: ["Πού μένεις;"] })), [from, frozen]);
+  // Seed the saved progress before the page's scripts run.
+  await page.addInitScript(([from, frozen]) => sessionStorage.seeded || (sessionStorage.seeded = 1, localStorage.setItem("dodeka-nychtes", JSON.stringify({ night: from, frozen, saved: ["stathis", "vaso"], lines: ["Πού μένεις;"] }))), [from, frozen]);
   await page.reload();
   if (mockAI) await page.check("#ai");
   await page.click("#play");
@@ -58,6 +65,7 @@ async function campaign(browser, name, viewport, { mockAI, from = 0, frozen = []
   for (let n = from; n < 12; n++) {
     const title = await night(page, true, shots);
     log.push(title);
+    if (n === from && from && !(await page.innerText("#endTitle")).includes(String(from + 1))) problems.push(`${name}: saved progress was not loaded: ${title}`);
     if (/Ξαναπαίξε|Replay/.test(await page.innerText("#again"))) { problems.push(`${name}: died on night ${n + 1}: ${title}`); break; }
     if (shots && n === 11) await page.screenshot({ path: `/tmp/w/${shots}-finale.png` });
     if (n < 11) await page.click("#again");
