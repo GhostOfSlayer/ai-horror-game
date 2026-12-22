@@ -55,7 +55,10 @@
       <button id="play" type="button" class="main">Παίξε</button>
       <button id="restart" type="button" hidden>Από την αρχή</button>
       <label id="aiRow" hidden><input id="ai" type="checkbox"> <span data-t="aiText">Οι επισκέπτες απαντούν με AI (χρησιμοποιεί το όριο του Claude σου)</span></label>
-      <button id="startSettings" type="button" class="wide" data-t="settings">Ρυθμίσεις</button>
+      <div class="two">
+        <button id="startHow" type="button" data-t="how">Πώς παίζεται</button>
+        <button id="startSettings" type="button" data-t="settings">Ρυθμίσεις</button>
+      </div>
       <p class="small" data-t="small">Βάλε ακουστικά. Έχει απότομο τρόμαγμα. Η πρόοδος σώζεται κάθε πρωί.</p>
     </div>
   </section>
@@ -87,7 +90,10 @@
       <h2 id="pausedTitle" data-t="pause">Παύση</h2>
       <p data-t="pausedText">Η φωτιά κρατάει. Κανείς δεν χτυπάει.</p>
       <button id="resume" type="button" class="main" data-t="resume">Συνέχισε</button>
-      <button id="pausedSettings" type="button" class="wide" data-t="settings">Ρυθμίσεις</button>
+      <div class="two">
+        <button id="pausedHow" type="button" data-t="how">Πώς παίζεται</button>
+        <button id="pausedSettings" type="button" data-t="settings">Ρυθμίσεις</button>
+      </div>
       <button id="leave" type="button" class="wide">Αρχική οθόνη</button>
     </div>
   </section>
@@ -100,9 +106,40 @@
         <label class="opt"><input id="calm" type="checkbox"> <span data-t="calm">Πιο ήπιο τρόμαγμα</span></label>
         <label class="opt" id="buzzRow"><input id="buzz" type="checkbox"> <span data-t="buzz">Δόνηση στα χτυπήματα</span></label>
       </div>
+      <button id="backupOpen" type="button" class="wide" data-t="backup">Μεταφορά προόδου</button>
       <button id="update" type="button" class="wide">Έλεγχος για ενημέρωση</button>
       <p id="updateNote" class="small" role="status"></p>
       <button id="settingsClose" type="button" class="main" data-t="back">Πίσω</button>
+    </div>
+  </section>
+
+  <section id="backup" class="sheet menu" role="dialog" aria-modal="true" aria-labelledby="backupTitle" hidden>
+    <div>
+      <h2 id="backupTitle" data-t="backup">Μεταφορά προόδου</h2>
+      <p id="backupNow"></p>
+      <h3 data-t="exportTitle">Πάρε αντίγραφο</h3>
+      <p class="small" data-t="exportText"></p>
+      <div class="two">
+        <button id="exportFile" type="button" data-t="exportFile">Σε αρχείο</button>
+        <button id="exportCopy" type="button" data-t="exportCopy">Αντιγραφή</button>
+      </div>
+      <p id="exportNote" class="small" role="status"></p>
+      <h3 data-t="importTitle">Φέρε αντίγραφο</h3>
+      <p class="small" data-t="importText"></p>
+      <button id="importPick" type="button" class="wide" data-t="importPick">Διάλεξε αρχείο</button>
+      <input id="importFile" type="file" accept=".txt,text/plain" hidden>
+      <textarea id="importCode" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" data-label="importLabel" aria-label="Κωδικός προόδου"></textarea>
+      <p id="importNote" role="status"></p>
+      <button id="importLoad" type="button" class="wide">Έλεγχος κωδικού</button>
+      <button id="backupClose" type="button" class="main" data-t="back">Πίσω</button>
+    </div>
+  </section>
+
+  <section id="howto" class="sheet paper" role="dialog" aria-modal="true" aria-labelledby="howTitle" hidden>
+    <div>
+      <h2 id="howTitle" data-t="how">Πώς παίζεται</h2>
+      <ol id="howList"></ol>
+      <button id="howClose" type="button" class="main" data-t="back">Πίσω</button>
     </div>
   </section>
 

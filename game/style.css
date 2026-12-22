@@ -81,6 +81,16 @@ textarea{display:block;width:100%;font:16px/1.4 Literata,Georgia,serif;color:var
 #pause{position:absolute;top:max(8px,env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));font-size:14px;min-height:40px;padding:4px 12px;background:#170b0acc}
 .menu{z-index:3;background:var(--bg)}
 .menu>div{margin-block:auto;padding-top:60px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.two button{padding-inline:6px}
+#howto{z-index:3}
+#howList{margin:0 0 22px;padding:0;list-style:none}
+#howList li{padding:10px 0;border-top:1px solid #2a151040}
+#howList b{display:block;font-size:19px}
+#backup p:empty{display:none}
+#importNote{color:var(--snow)}
+#importCode{font-size:16px;overflow-wrap:anywhere}
+#importLoad.sure{border-color:var(--ember);background:#5a2a1a}
 #share{display:block;width:100%;margin-bottom:12px}
 /* Short screens, such as the browser inside Instagram: less door, more talk. */
 @media(max-height:700px) and (orientation:portrait){

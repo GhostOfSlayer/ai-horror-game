@@ -22,6 +22,10 @@
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
     for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", T[el.dataset.label]);
     for (const b of $("langs").children) b.setAttribute("aria-pressed", b.value === T.code);
+    $("howList").replaceChildren(...T.howto.map(([head, text]) => {
+      const li = document.createElement("li"), b = document.createElement("b");
+      b.textContent = head; li.append(b, text); return li;
+    }));
   }
   let chosen;
   try { chosen = localStorage.getItem(LANG_KEY); } catch {}
@@ -608,12 +612,25 @@
     Sound.start(); Feedback.rec("[resume]");
   }
   // Back to the title. The night is not saved, so it starts over next time.
-  function leave() {
-    if ($("leave").textContent !== T.leaveSure) { $("leave").textContent = T.leaveSure; return; }
+  function abandon() {
     run++; g.over = true;
     closePause(); Feedback.rec("[leave]");
     $("notebook").hidden = true;
     title();
+  }
+  function leave() {
+    if ($("leave").textContent !== T.leaveSure) { $("leave").textContent = T.leaveSure; return; }
+    abandon();
+  }
+
+  // ---------- how to play ----------
+  function howto() {
+    $("howto").hidden = false; $("howto").scrollTop = 0;
+    $("howClose").focus({ preventScroll: true });
+  }
+  function closeHowto() {
+    $("howto").hidden = true;
+    $(paused ? "pausedHow" : "startHow").focus({ preventScroll: true });
   }
 
   // ---------- settings ----------
@@ -632,6 +649,84 @@
     $("settings").hidden = true;
     $(paused ? "pausedSettings" : "startSettings").focus({ preventScroll: true });
   }
+
+  // ---------- moving progress to another phone ----------
+  // The copy is one line of text, FOTA1:...: with the end marked, so that a cut one is noticed
+  // and one pasted together with other words still works.
+  let incoming = null;   // progress that was read and waits for the second tap
+  function exportCode() {
+    const bytes = new TextEncoder().encode(JSON.stringify(keep));
+    return `FOTA1:${btoa(Array.from(bytes, b => String.fromCharCode(b)).join(""))}:`;
+  }
+  // Returns the progress inside the text, or null. Only what the game knows is let through.
+  function importCode(text) {
+    try {
+      const code = text.match(/FOTA1:([A-Za-z0-9+/=\s]+):/)[1].replace(/\s/g, "");
+      const x = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code), c => c.charCodeAt(0))));
+      if (!Number.isInteger(x.night) || x.night < 0 || x.night >= NIGHTS.length) return null;
+      const known = (list, ids) => list.filter(id => ids.includes(id)).slice(0, 100);
+      return {
+        night: x.night, handed: x.handed === true,
+        saved: known(x.saved, ALL()), frozen: known(x.frozen, ALL()), done: [...new Set(known(x.done, Object.keys(T.endings)))],
+        lines: x.lines.filter(l => typeof l === "string").slice(-60).map(l => l.slice(0, 80)),
+        death: Object.fromEntries(Object.entries(x.death).filter(([n, m]) => NIGHTS[n] && typeof m === "string").map(([n, m]) => [n, m.slice(0, 200)]))
+      };
+    } catch { return null; }
+  }
+  function forget(note = "") {
+    incoming = null;
+    $("importNote").textContent = note;
+    $("importLoad").textContent = T.importCheck; $("importLoad").classList.remove("sure");
+  }
+  function backup() {
+    $("backupNow").textContent = T.backupNow(keep.night + 1, keep.done.length);
+    $("importCode").value = $("exportNote").textContent = "";
+    forget();
+    $("backup").hidden = false; $("backup").scrollTop = 0;
+    $("backupClose").focus({ preventScroll: true });
+  }
+  function closeBackup() {
+    $("backup").hidden = true;
+    $("backupOpen").focus({ preventScroll: true });
+  }
+  function exportFile() {
+    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([exportCode()], { type: "text/plain" }));
+    a.href = url; a.download = T.exportName; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    $("exportNote").textContent = T.exportSaved;
+  }
+  async function exportCopy() {
+    try { await navigator.clipboard.writeText(exportCode()); $("exportNote").textContent = T.exportCopied; }
+    catch { $("exportNote").textContent = T.exportManual; }
+  }
+  // The first tap reads the code and says what is in it, the second replaces the progress.
+  function importLoad() {
+    if (!incoming) {
+      const found = importCode($("importCode").value);
+      if (!found) return forget(T.importBad);
+      incoming = found;
+      $("importNote").textContent = T.importFound(found.night + 1, found.done.length) + (paused ? T.importNight : "");
+      $("importLoad").textContent = T.importSure; $("importLoad").classList.add("sure");
+      $("importLoad").scrollIntoView({ block: "nearest" });
+      return;
+    }
+    keep = incoming; store();
+    Feedback.rec("[import]");
+    if (paused) abandon(); else title();
+    backup();
+    $("importNote").textContent = T.importDone;
+  }
+  async function importFile() {
+    const file = $("importFile").files[0];
+    $("importFile").value = "";   // so that the same file can be chosen again
+    if (!file) return;
+    forget();
+    // A copy is a few KB. Anything much larger is some other file.
+    $("importCode").value = file.size < 2e5 ? await file.text().catch(() => "") : "";
+    importLoad();
+  }
+
+  // ---------- updates ----------
   // The version on the server is read out of feedback.js, where VERSION is written.
   async function update() {
     if (newer) return location.reload();
@@ -653,6 +748,16 @@
   $("leave").onclick = leave;
   $("startSettings").onclick = $("pausedSettings").onclick = settings;
   $("settingsClose").onclick = closeSettings;
+  $("startHow").onclick = $("pausedHow").onclick = howto;
+  $("howClose").onclick = closeHowto;
+  $("backupOpen").onclick = backup;
+  $("backupClose").onclick = closeBackup;
+  $("exportFile").onclick = exportFile;
+  $("exportCopy").onclick = exportCopy;
+  $("importPick").onclick = () => $("importFile").click();
+  $("importFile").onchange = importFile;
+  $("importCode").oninput = () => forget();
+  $("importLoad").onclick = importLoad;
   $("update").onclick = update;
   // Inside claude.ai the page is served whole and has no server of its own to ask.
   $("update").hidden = !!window.claude;
@@ -660,7 +765,9 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
   addEventListener("keydown", e => {
     if (e.key !== "Escape" || !$("feedback").hidden) return;
-    if (!$("settings").hidden) closeSettings();
+    if (!$("howto").hidden) closeHowto();
+    else if (!$("backup").hidden) closeBackup();
+    else if (!$("settings").hidden) closeSettings();
     else if (paused) resume();
     else pause();
   });

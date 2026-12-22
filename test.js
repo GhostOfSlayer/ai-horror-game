@@ -166,6 +166,52 @@ async function updating(browser) {
   await page.close();
 }
 
+// The instructions open from both menus, and a copy of the progress comes back whole.
+async function moving(browser) {
+  const page = await open(browser, "move", { width: 360, height: 640 });
+  const check = (ok, what) => { if (!ok) problems.push("move: " + what); };
+  const kept = () => page.evaluate(() => localStorage.getItem("dodeka-nychtes"));
+  const mine = { night: 4, saved: ["stathis", "vaso"], frozen: ["lenio"], lines: ["Πού μένεις; <b>☃</b>"], death: { 4: "Την άλλη φορά άνοιξες." }, handed: false, done: ["keeper"] };
+  await page.evaluate(p => localStorage.setItem("dodeka-nychtes", JSON.stringify(p)), mine);
+  await page.reload();
+  await page.click("#startHow");
+  check(await page.locator("#howList li").count() === 6, "the instructions are not all there");
+  await page.screenshot({ path: "/tmp/w/howto.png" });
+  await page.click("#howClose");
+  await page.click("#startSettings"); await page.click("#backupOpen");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#exportFile")]);
+  const code = fs.readFileSync(await file.path(), "utf8");
+  // On a phone with nothing saved.
+  await page.evaluate(() => localStorage.removeItem("dodeka-nychtes"));
+  await page.reload();
+  await page.click("#startSettings"); await page.click("#backupOpen");
+  for (const bad of ["", "γεια", code.slice(0, -9), "FOTA1:" + Buffer.from('{"night":99}').toString("base64") + ":", "FOTA1:" + Buffer.from('{"night":3}').toString("base64") + ":"]) {
+    await page.fill("#importCode", bad); await page.click("#importLoad");
+    check(/δεν άλλαξε/.test(await page.innerText("#importNote")) && await kept() === null, "accepted a bad code: " + bad.slice(0, 20));
+  }
+  await page.setInputFiles("#importFile", { name: "x.txt", mimeType: "text/plain", buffer: Buffer.from(code) });
+  await page.waitForSelector("#importLoad.sure");
+  check(await kept() === null, "loaded without asking");
+  await page.screenshot({ path: "/tmp/w/import.png" });
+  await page.click("#importLoad");
+  const back = JSON.parse(await kept());
+  check(Object.keys(mine).every(k => JSON.stringify(back[k]) === JSON.stringify(mine[k])), "the progress changed on the way: " + JSON.stringify(back));
+  await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+  check((await page.innerText("#play")).includes("5"), "the title does not show the loaded night");
+  // In the middle of a night: the night stops, and does not write over what was loaded.
+  await page.click("#play"); await page.click("#shut"); await page.click("#pause");
+  await page.click("#pausedHow"); await page.keyboard.press("Escape");
+  check(await page.isVisible("#paused") && !await page.isVisible("#howto"), "Escape from the instructions does not go back to the pause");
+  await page.click("#pausedSettings"); await page.click("#backupOpen");
+  await page.fill("#importCode", "Το αντίγραφο: " + code.replace(/(.{60})/g, "$1\n") + " γεια"); await twice(page, "importLoad");
+  await page.click("#backupClose"); await page.click("#settingsClose");
+  check(await page.isVisible("#start") && !await page.isVisible("#paused"), "loading during a night does not reach the title");
+  await page.waitForTimeout(500);
+  check(JSON.parse(await kept()).night === 4, "the old night wrote over the loaded progress");
+  console.log("move: checked");
+  await page.close();
+}
+
 function words() {
   const vm = require("vm"), box = {};
   vm.createContext(box);
@@ -198,7 +244,8 @@ function words() {
     death(browser),
     switching(browser),
     pausing(browser),
-    updating(browser)
+    updating(browser),
+    moving(browser)
   ]);
   await browser.close();
   console.log(problems.length ? problems.join("\n") : "no problems");
