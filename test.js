@@ -239,7 +239,7 @@ async function counting(browser) {
   const page = await open(browser, "count", { width: 360, height: 640 });
   await page.route("**/*.goatcounter.com/**", r => { sent.push(new URL(r.request().url())); r.fulfill({ contentType: "image/gif", body: "" }); });
   // The test address ends in .test, which is never counted, so that rule is lifted here.
-  await page.route("**/analytics.js", r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(dir + "analytics.js", "utf8").replace('"circuitbreaker-game"', '"probe"').replace("|\\.test$", "") }));
+  await page.route("**/analytics.js", r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(dir + "analytics.js", "utf8").replace('"ostafota"', '"probe"').replace("|\\.test$", "") }));
   await page.reload();
   await page.click("#startSettings");
   check(await page.isVisible("#privacy"), "no privacy note");
@@ -251,7 +251,7 @@ async function counting(browser) {
   await page.click("#play");
   await page.waitForTimeout(300);
   const names = sent.map(u => u.searchParams.get("p"));
-  check(names.filter(n => n === "event-fota-night-1").length === 1 && names.includes("event-fota-dawn-1") && names.filter(n => n === "/fota").length === 2, "wrong counts: " + names);
+  check(names.filter(n => n === "event-night-1").length === 1 && names.includes("event-dawn-1") && names.filter(n => n === "/").length === 2, "wrong counts: " + names);
   check(sent.every(u => [...u.searchParams.keys()].every(k => "pte".includes(k))), "more than a name was sent");
   const rules = await page.evaluate(() => {
     const ok = { code: "x", protocol: "https:", hostname: "a.github.io", online: true };

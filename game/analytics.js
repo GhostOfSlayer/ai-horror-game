@@ -1,14 +1,14 @@
 // Anonymous counts with GoatCounter (https://www.goatcounter.com): no cookies, no identifier, nothing
 // the player wrote. A count is one image request that carries only a name such as "dawn-3".
-// CODE is shared with CircuitBreaker, so every name from this game starts with "fota".
+// CODE is this game's own GoatCounter site.
 const Analytics = (() => {
-  const CODE = "circuitbreaker-game", ONCE_KEY = "dodeka-metrisi";
+  const CODE = "ostafota", ONCE_KEY = "dodeka-metrisi";
   // Never from a file or a test machine, without internet, inside claude.ai, or with Do Not Track.
   const allowed = ({ code = CODE, protocol, hostname, online, dnt, claude }) =>
     !!code && /^https?:$/.test(protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$|\.test$/.test(hostname) &&
     online !== false && !claude && dnt !== "1" && dnt !== "yes";
   const url = (name, code = CODE) => {
-    const q = new URLSearchParams(name ? { p: `event-fota-${name}`, t: `fota-${name}`, e: "true" } : { p: "/fota", t: "Ως τα Φώτα" });
+    const q = new URLSearchParams(name ? { p: `event-${name}`, t: name, e: "true" } : { p: "/", t: "Ως τα Φώτα" });
     return `https://${code}.goatcounter.com/count?${q}`;
   };
   // Without a name it counts a visit. A failure is swallowed: counting must never touch play.
