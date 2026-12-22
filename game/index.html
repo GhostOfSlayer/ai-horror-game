@@ -28,6 +28,7 @@
       <button id="sieve" type="button" hidden data-t="sieve">Κόσκινο</button>
       <button id="wood" type="button">Ρίξε ξύλο (4)</button>
     </div>
+    <button id="pause" type="button" hidden data-t="pause">Παύση</button>
   </section>
 
   <section id="talk">
@@ -54,11 +55,7 @@
       <button id="play" type="button" class="main">Παίξε</button>
       <button id="restart" type="button" hidden>Από την αρχή</button>
       <label id="aiRow" hidden><input id="ai" type="checkbox"> <span data-t="aiText">Οι επισκέπτες απαντούν με AI (χρησιμοποιεί το όριο του Claude σου)</span></label>
-      <details id="opts"><summary data-t="settings">Ρυθμίσεις</summary>
-        <label class="opt"><span data-t="volume">Ένταση ήχου</span> <input id="volume" type="range" min="0" max="100" step="5"></label>
-        <label class="opt"><input id="calm" type="checkbox"> <span data-t="calm">Πιο ήπιο τρόμαγμα</span></label>
-        <label class="opt" id="buzzRow"><input id="buzz" type="checkbox"> <span data-t="buzz">Δόνηση στα χτυπήματα</span></label>
-      </details>
+      <button id="startSettings" type="button" class="wide" data-t="settings">Ρυθμίσεις</button>
       <p class="small" data-t="small">Βάλε ακουστικά. Έχει απότομο τρόμαγμα. Η πρόοδος σώζεται κάθε πρωί.</p>
     </div>
   </section>
@@ -82,6 +79,30 @@
       <p id="echo"></p>
       <button id="share" type="button">Μοιράσου</button>
       <button id="again" type="button" class="main">Συνέχισε</button>
+    </div>
+  </section>
+
+  <section id="paused" class="sheet menu" role="dialog" aria-modal="true" aria-labelledby="pausedTitle" hidden>
+    <div>
+      <h2 id="pausedTitle" data-t="pause">Παύση</h2>
+      <p data-t="pausedText">Η φωτιά κρατάει. Κανείς δεν χτυπάει.</p>
+      <button id="resume" type="button" class="main" data-t="resume">Συνέχισε</button>
+      <button id="pausedSettings" type="button" class="wide" data-t="settings">Ρυθμίσεις</button>
+      <button id="leave" type="button" class="wide">Αρχική οθόνη</button>
+    </div>
+  </section>
+
+  <section id="settings" class="sheet menu" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div>
+      <h2 id="settingsTitle" data-t="settings">Ρυθμίσεις</h2>
+      <div id="opts">
+        <label class="opt"><span data-t="volume">Ένταση ήχου</span> <input id="volume" type="range" min="0" max="100" step="5"></label>
+        <label class="opt"><input id="calm" type="checkbox"> <span data-t="calm">Πιο ήπιο τρόμαγμα</span></label>
+        <label class="opt" id="buzzRow"><input id="buzz" type="checkbox"> <span data-t="buzz">Δόνηση στα χτυπήματα</span></label>
+      </div>
+      <button id="update" type="button" class="wide">Έλεγχος για ενημέρωση</button>
+      <p id="updateNote" class="small" role="status"></p>
+      <button id="settingsClose" type="button" class="main" data-t="back">Πίσω</button>
     </div>
   </section>
 

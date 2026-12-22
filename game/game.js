@@ -1,7 +1,15 @@
 // Flow of the game: the night's events, what is said, what is saved, how it ends.
 {
   const $ = id => document.getElementById(id);
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  // Everything that happens in a night goes through here. It holds while the game is paused,
+  // and never returns once the night has been left, so that nothing of it leaks into the next.
+  const wait = async ms => {
+    const me = run;
+    await nap(ms);
+    while (paused && me === run) { await paused; await nap(Math.min(ms, 600)); }
+    if (me !== run) await new Promise(() => {});
+  };
   const MAX_QUESTIONS = 3, FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40;
   const FIRE_PER_SECOND = .3, FIRE_PER_QUESTION = 6, KEY = "dodeka-nychtes", LANG_KEY = "dodeka-glossa";
 
@@ -23,6 +31,7 @@
   let useAI = false;
   let run = 0;      // changes on every new night, so old timers stop
   let g = null;     // state of the current night
+  let paused = null, unpause;   // a promise while the game is paused, and what fulfils it
 
   // ---------- what is kept between nights (written only at dawn or death) ----------
   const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, done: [] });
@@ -72,7 +81,7 @@
     $("restart").hidden = !keep.night && !keep.done.length;
     $("restart").textContent = T.restart;
     $("wood").textContent = T.wood(2);
-    $("end").hidden = true; $("start").hidden = false;
+    $("end").hidden = $("pause").hidden = true; $("start").hidden = false;
     Object.assign(Scene, { visitor: null, second: null, frost: false, scare: 0, dawn: 0, ajar: 0 });
   }
   window.claude?.use?.("sample").then(s => { if (s) { ask = s; $("aiRow").hidden = false; } }).catch(() => {});
@@ -198,7 +207,7 @@
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
     heat(0); controls(false);
-    $("start").hidden = $("end").hidden = true;
+    $("start").hidden = $("end").hidden = true; $("pause").hidden = false;
     if ($("ai").checked && ask && !useAI) add(T.aiFail, "note");
     add(T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
     if (keep.death[n]) add(T.whisper(keep.death[n]), "note");
@@ -518,14 +527,14 @@
     Feedback.rec(`== ${heading} ==`);
     truths();
     $("share").textContent = T.share; $("hint").hidden = true;
-    $("notebook").hidden = true;
+    $("notebook").hidden = $("pause").hidden = true;
     $("end").hidden = false; $("end").scrollTop = 0;
     $("again").focus({ preventScroll: true });
   }
   async function die(heading, text, memory) {
     if (g.over) return;
     const me = run;
-    g.over = true; controls(false); $("wood").disabled = true;
+    g.over = true; controls(false); $("wood").disabled = $("pause").hidden = true;
     keep.death[g.night] = memory; store();
     document.activeElement?.blur();
     $("notebook").hidden = $("feedback").hidden = true;
@@ -554,7 +563,7 @@
   async function dawn(me) {
     // Refusing everyone is not a way through.
     if (g.humans && !g.welcomed) return die(...T.alone);
-    g.over = true; Object.assign(Scene, { visitor: null, second: null }); $("chips").replaceChildren(); $("tabs").hidden = true;
+    g.over = $("pause").hidden = true; Object.assign(Scene, { visitor: null, second: null }); $("chips").replaceChildren(); $("tabs").hidden = true;
     add(T.rooster, "note");
     for (let i = 0; i <= 60; i++) { if (me !== run) return; Scene.dawn = i / 60; await wait(40); }
     const lost = g.frozen.length - keep.frozen.length;
@@ -577,7 +586,80 @@
     show(...T.endings[end], T.found(found), T.toStart);
   }
 
+  // ---------- pause ----------
+  function pause() {
+    if (!g || g.over || paused) return;
+    paused = new Promise(r => { unpause = r; });
+    Scene.paused = true; Sound.pause(); Feedback.rec("[pause]");
+    $("leave").textContent = T.leave;
+    $("paused").hidden = false;
+    $("resume").focus({ preventScroll: true });
+  }
+  function closePause() {
+    paused = null; Scene.paused = false;
+    $("paused").hidden = true;
+  }
+  function resume() {
+    closePause(); unpause();
+    Sound.start(); Feedback.rec("[resume]");
+  }
+  // Back to the title. The night is not saved, so it starts over next time.
+  function leave() {
+    if ($("leave").textContent !== T.leaveSure) { $("leave").textContent = T.leaveSure; return; }
+    run++; g.over = true;
+    closePause(); Feedback.rec("[leave]");
+    $("notebook").hidden = true;
+    title();
+  }
+
+  // ---------- settings ----------
+  let newer = false;   // a newer version than this one is on the server
+  function updateRow(note) {
+    $("update").textContent = newer ? T.updateFound : T.update;
+    $("updateNote").textContent = [T.version(Feedback.VERSION), note].filter(Boolean).join(". ");
+  }
+  const updateReady = () => paused ? T.updateReadyNight : T.updateReady;
+  function settings() {
+    updateRow(newer && updateReady());
+    $("settings").hidden = false; $("settings").scrollTop = 0;
+    $("settingsClose").focus({ preventScroll: true });
+  }
+  function closeSettings() {
+    $("settings").hidden = true;
+    $(paused ? "pausedSettings" : "startSettings").focus({ preventScroll: true });
+  }
+  // The version on the server is read out of feedback.js, where VERSION is written.
+  async function update() {
+    if (newer) return location.reload();
+    $("update").disabled = true; updateRow(T.updateCheck);
+    let note;
+    try {
+      const r = await fetch("feedback.js", { cache: "no-store" });
+      const there = r.ok && (await r.text()).match(/VERSION = "([^"]+)"/)?.[1];
+      if (!there) throw new Error("no version");
+      newer = there !== Feedback.VERSION;
+      note = newer ? updateReady() : T.updateNone;
+    } catch { note = T.updateFailed; }
+    $("update").disabled = false; updateRow(note);
+  }
+
   // ---------- events ----------
+  $("pause").onclick = pause;
+  $("resume").onclick = resume;
+  $("leave").onclick = leave;
+  $("startSettings").onclick = $("pausedSettings").onclick = settings;
+  $("settingsClose").onclick = closeSettings;
+  $("update").onclick = update;
+  // Inside claude.ai the page is served whole and has no server of its own to ask.
+  $("update").hidden = !!window.claude;
+  // A call or another app must not cost the player the fire.
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !$("feedback").hidden) return;
+    if (!$("settings").hidden) closeSettings();
+    else if (paused) resume();
+    else pause();
+  });
   for (const b of $("langs").children) b.onclick = () => {
     setLang(b.value);
     try { localStorage.setItem(LANG_KEY, b.value); } catch {}
@@ -631,7 +713,7 @@
   }
   // The fire burns only while the player can act: not in the notebook, not while an answer is awaited.
   setInterval(() => {
-    if (!g || g.over || document.hidden || !$("notebook").hidden || !$("feedback").hidden) return;
+    if (!g || g.over || paused || document.hidden || !$("notebook").hidden || !$("feedback").hidden) return;
     if (Math.random() < .5) Sound.crackle();
     if (!g.busy) heat(-FIRE_PER_SECOND / 2);
   }, 500);

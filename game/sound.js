@@ -68,6 +68,8 @@ const Sound = (() => {
   const ready = fn => (...a) => { if (ac && ac.state === "running") fn(...a); };
   return {
     start, set,
+    // start() brings the sound back.
+    pause: () => { ac?.suspend(); },
     knock: ready(() => { const t = ac.currentTime; tone("sine", 130, 48, .9, t, .22); hiss("lowpass", 700, 1, .5, t, .09); }),
     crackle: ready(() => hiss("highpass", 1800 + Math.random() * 2500, 1, .05 + Math.random() * .08, ac.currentTime, .03)),
     murmur: ready(p => tone("triangle", p * (.92 + Math.random() * .16), p * .85, .07, ac.currentTime, .08)),

@@ -209,7 +209,7 @@ const Scene = (() => {
   let last = 0;
   function frame(ms) {
     requestAnimationFrame(frame);
-    if (!W || document.hidden) return;
+    if (!W || document.hidden || s.paused) return;
     const t = ms / 1000, dt = Math.min(.05, t - last); last = t;
     s.near += (s.target - s.near) * Math.min(1, dt * 1.6);
     s.shake *= Math.exp(-dt * 11);
