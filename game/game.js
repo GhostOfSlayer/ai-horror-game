@@ -204,6 +204,7 @@
       $("play").disabled = false;
     }
     const me = ++run, n = keep.night, night = NIGHTS[n];
+    Analytics.once(`night-${n + 1}`);
     g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, flashed: false, over: false, busy: true,
       said: [], met: [], saved: [...keep.saved], frozen: [...keep.frozen], handed: keep.handed, sieved: false };
     Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, tilt: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 });
@@ -561,6 +562,7 @@
   }
   let brag = "";
   async function share() {
+    Analytics.send("share");
     const text = `${brag} ${LINK}`, button = $("share");
     if (navigator.share) {
       try { return await navigator.share({ text }); } catch (e) { if (e.name === "AbortError") return; }
@@ -576,6 +578,7 @@
     for (let i = 0; i <= 60; i++) { if (me !== run) return; Scene.dawn = i / 60; await wait(40); }
     const lost = g.frozen.length - keep.frozen.length;
     commit(); keep.night = g.night + 1; store();
+    Analytics.once(`dawn-${g.night + 1}`);
     // The best line to steal is a long one that the player wrote.
     const line = [...g.said].sort((a, b) => b.length - a.length)[0];
     brag = T.bragDawn(g.night + 1);
@@ -588,6 +591,7 @@
     const saved = new Set(g.saved).size, frozen = g.frozen.length;
     const end = !open ? "chimney" : !frozen && !g.handed ? "grandma" : saved > frozen ? "keeper" : "empty";
     keep.done = [...new Set([...keep.done, end])];
+    Analytics.once(`ending-${end}`);
     const found = keep.done.length;
     keep = { ...fresh(), done: keep.done }; store();
     brag = T.bragEnd(found);
@@ -796,6 +800,7 @@
   $("share").onclick = share;
   $("volume").value = prefs.volume * 100; $("calm").checked = prefs.calm; $("buzz").checked = prefs.buzz;
   $("buzzRow").hidden = !navigator.vibrate;
+  $("privacy").hidden = !Analytics.on || !!window.claude;
   const textSize = () => document.documentElement.style.setProperty("--fs", prefs.text);
   $("textSize").value = prefs.text; textSize();
   $("opts").oninput = () => {

@@ -112,6 +112,7 @@
       <button id="backupOpen" type="button" class="wide" data-t="backup">Μεταφορά προόδου</button>
       <button id="update" type="button" class="wide">Έλεγχος για ενημέρωση</button>
       <p id="updateNote" class="small" role="status"></p>
+      <p id="privacy" class="small" data-t="privacy" hidden></p>
       <button id="settingsClose" type="button" class="main" data-t="back">Πίσω</button>
     </div>
   </section>
@@ -168,6 +169,7 @@
 <script src="sound.js"></script>
 <script src="scene.js"></script>
 <script src="nights.js"></script>
+<script src="analytics.js"></script>
 <script src="game.js"></script>
 <!-- Not inside claude.ai, which serves the game its own way. -->
 <script>if (!window.claude && "serviceWorker" in navigator && location.protocol === "https:" || location.hostname === "localhost") navigator.serviceWorker?.register("sw.js").catch(() => {});</script>
