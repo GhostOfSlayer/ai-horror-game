@@ -126,6 +126,40 @@ const Scene = (() => {
   // when sent away. The wrong smile shows only once the game itself has given the false one away.
   const mood = v => s.unmasked === v ? "wrong" : s.fire < .3 || v.choice === "away" ? "scared" : "calm";
 
+  // The long coat and boots under each portrait, as wide as its shoulders (a part of the picture's size).
+  const WIDTH = { stathis: .298, lenio: .33, vaso: .355, giorgis: .35, antonis: .33, marina: .33, fotis: .33, elpida: .3, grandma: .312 };
+  function body(id, S, floor) {
+    const a = S * WIDTH[id], top = S * .1, shoulder = S * .34, hem = floor - box.h * .09, r = rnd(id.length * 97 + id.charCodeAt(0));
+    if (hem <= S * .5) return;
+    // Boots first, so the hem falls over them.
+    c.fillStyle = "#120c0a";
+    for (const m of [-1, 1]) {
+      c.beginPath(); c.roundRect(m * a * .42 - a * .2, hem - 6, a * .4, floor - hem + 4, 5); c.fill();
+      c.beginPath(); c.ellipse(m * a * .46, floor - 4, a * .28, 7, 0, 0, 7); c.fill();
+    }
+    const cloth = c.createLinearGradient(0, S * .47, 0, hem);
+    cloth.addColorStop(0, "#0b0d0d"); cloth.addColorStop(1, "#1d1512");
+    c.fillStyle = cloth;
+    c.beginPath(); c.moveTo(-a * .96, shoulder); c.quadraticCurveTo(-a * .8, top, 0, top); c.quadraticCurveTo(a * .8, top, a * .96, shoulder);
+    c.bezierCurveTo(a * .98, hem * .5, a * .84, hem * .65, a * 1.04, hem);
+    c.quadraticCurveTo(a * .5, hem + 7, 0, hem - 2);
+    c.quadraticCurveTo(-a * .5, hem + 7, -a * 1.04, hem);
+    c.bezierCurveTo(-a * .84, hem * .65, -a * .98, hem * .5, -a * .96, shoulder);
+    c.fill();
+    // Folds, and the opening down the front.
+    c.lineCap = "round";
+    for (const [x, from, color, width] of [[-.6, .55, "#050606", 3], [.55, .6, "#050606", 3], [.04, .48, "#040505", 2], [-.3, .72, "#8a5a4030", 2], [.34, .68, "#8a5a4030", 2]]) {
+      c.strokeStyle = color; c.lineWidth = width;
+      c.beginPath(); c.moveTo(a * x * .7, hem * from); c.quadraticCurveTo(a * x * 1.05, hem * (from + 1) / 2, a * x * .95, hem - 2); c.stroke();
+    }
+    // Snow caught in the cloth, thicker near the ground.
+    c.fillStyle = "#c9d2d266";
+    for (let i = 0; i < 26; i++) {
+      const y = hem - (hem - S * .5) * r() ** 2, x = (r() * 2 - 1) * a * .85;
+      c.beginPath(); c.arc(x, y, .5 + r() * 1.1, 0, 7); c.fill();
+    }
+  }
+
   function figure(t, v, dx, scale) {
     const w = box.win, k = s.near, move = calm.matches ? 0 : 1;
     const size = w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale;
@@ -139,8 +173,8 @@ const Scene = (() => {
       const S = u * (v.id === "lenio" ? 1.95 : 1.75), chin = w.h * (v.id === "lenio" ? .76 : .72);
       c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + chin);
       c.rotate(v.tilt || 0);
-      // The rest of the coat, seen when the door opens: the picture's last rows drawn on downwards, so the widths match.
-      c.drawImage(img, 0, img.naturalHeight - 3, img.naturalWidth, 2, -S / 2, S * .472, S, box.h);
+      // Seen when the door opens. The threshold is where the door ends.
+      body(v.id, S, box.y + box.h - w.y - chin);
       c.drawImage(img, -S / 2, -S * .528, S, S);
       // Added once more, faintly: the light of the room on the face. Dark cloth stays dark.
       c.globalCompositeOperation = "lighter"; c.globalAlpha *= .35;
