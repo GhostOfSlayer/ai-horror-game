@@ -85,7 +85,7 @@
     $("restart").hidden = !keep.night && !keep.done.length;
     $("restart").textContent = T.restart;
     $("wood").textContent = T.wood(2);
-    $("end").hidden = $("pause").hidden = true; $("start").hidden = false;
+    $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false;
     Object.assign(Scene, { visitor: null, second: null, frost: false, scare: 0, dawn: 0, ajar: 0 });
   }
   window.claude?.use?.("sample").then(s => { if (s) { ask = s; $("aiRow").hidden = false; } }).catch(() => {});
@@ -211,7 +211,7 @@
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
     heat(0); controls(false);
-    $("start").hidden = $("end").hidden = true; $("pause").hidden = false;
+    $("start").hidden = $("end").hidden = true; $("pause").hidden = $("fire").hidden = false;
     if ($("ai").checked && ask && !useAI) add(T.aiFail, "note");
     add(T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
     if (keep.death[n]) add(T.whisper(keep.death[n]), "note");

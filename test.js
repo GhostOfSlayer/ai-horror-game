@@ -88,6 +88,7 @@ async function death(browser) {
 
 async function switching(browser) {
   const page = await open(browser, "switch", { width: 360, height: 640 }, false, "el");
+  if (await page.isVisible("#fire")) problems.push("switch: the fire shows behind the title");
   await page.click("#langs button[value=en]");
   const en = await page.innerText("#start");
   await page.reload();
@@ -110,6 +111,7 @@ async function pausing(browser) {
     check(JSON.stringify(await state()) === JSON.stringify(before), what);
   };
   await page.click("#play"); await page.click("#shut");
+  check(await page.isVisible("#fire"), "no fire during the night");
   await page.click("#pause");
   await still("the visitor came while paused");
   await page.click("#resume"); await ready(page);
