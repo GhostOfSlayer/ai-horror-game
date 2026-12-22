@@ -142,6 +142,9 @@ const Scene = (() => {
       // The rest of the coat, seen when the door opens: the picture's last rows drawn on downwards, so the widths match.
       c.drawImage(img, 0, img.naturalHeight - 3, img.naturalWidth, 2, -S / 2, S * .472, S, box.h);
       c.drawImage(img, -S / 2, -S * .528, S, S);
+      // Added once more, faintly: the light of the room on the face. Dark cloth stays dark.
+      c.globalCompositeOperation = "lighter"; c.globalAlpha *= .35;
+      c.drawImage(img, -S / 2, -S * .528, S, S);
       c.restore();
       return;
     }

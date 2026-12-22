@@ -438,9 +438,12 @@
       }
       await speak(T.nameHurts, v, me);
       if (me !== run) return;
-      Sound.scratch(); Scene.target = 0; v.choice = "away"; Scene.unmasked = v;
+      Sound.scratch(); v.choice = "away"; Scene.unmasked = v;
       add(T.nameWorks, "note");
-      await wait(2000);
+      await wait(1000);
+      if (me !== run || g.over) return;
+      Scene.target = 0;
+      await wait(1000);
       return me === run && next(me);
     }
     if (NIGHTS[g.night].mute) {
@@ -565,6 +568,9 @@
       await wait(900);
       Scene.ajar = 0; Sound.knock();
     } else {
+      // They stay a moment before fading, so that their face can be seen.
+      await wait(1000);
+      if (me !== run || g.over) return;
       Scene.target = 0;
       await wait(700);
       if (me !== run || g.over) return;
