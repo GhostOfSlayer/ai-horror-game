@@ -232,6 +232,40 @@ async function sizing(browser) {
   await page.close();
 }
 
+// The language changes from the settings too, and endings are erased only when asked for by name.
+async function settingsExtras(browser) {
+  const check = (ok, what) => { if (!ok) problems.push("extras: " + what); };
+  const page = await open(browser, "extras", { width: 360, height: 640 });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("dodeka-nychtes")));
+  const lang = () => page.evaluate(() => document.documentElement.lang);
+  await page.evaluate(() => localStorage.setItem("dodeka-nychtes", JSON.stringify({ night: 3, done: ["keeper"] })));
+  await page.reload();
+  await page.click("#startSettings");
+  await page.click("#langRow button[value=en]");
+  check(await lang() === "en" && (await page.innerText("#settingsTitle")) === "Settings" && (await saved()).night === 3, "language from the title");
+  await page.click("#settingsClose");
+  await page.click("#play"); await page.click("#shut");
+  await page.click("#pause"); await page.click("#pausedSettings");
+  check(!await page.isVisible("#wipe"), "erasing offered during a night");
+  await page.click("#langRow button[value=el]");
+  check(await lang() === "en" && await page.isVisible("#langNote"), "changed during a night without asking");
+  await page.screenshot({ path: "/tmp/w/settings-lang.png" });
+  await page.click("#langRow button[value=el]");
+  check(await lang() === "el" && !await page.isVisible("#paused") && (await saved()).night === 3, "language during a night");
+  await page.click("#settingsClose");
+  check(await page.isVisible("#start"), "not back on the title");
+  await page.click("#restart"); await page.click("#restart");
+  check((await saved()).night === 0 && String((await saved()).done) === "keeper", "start over lost the endings");
+  await page.click("#startSettings"); await page.click("#wipe");
+  check(String((await saved()).done) === "keeper", "erased on the first tap");
+  await page.click("#wipe");
+  check(!(await saved()).done.length && !await page.isVisible("#wipe"), "endings were not erased");
+  await page.click("#settingsClose");
+  check(!await page.isVisible("#restart"), "start over still offered");
+  console.log("extras: checked");
+  await page.close();
+}
+
 // A night is counted once, nothing personal travels, and the note is shown.
 async function counting(browser) {
   const check = (ok, what) => { if (!ok) problems.push("count: " + what); };
@@ -355,6 +389,7 @@ function words() {
     pausing(browser),
     sizing(browser),
     counting(browser),
+    settingsExtras(browser),
     updating(browser),
     moving(browser)
   ]);

@@ -24,7 +24,7 @@ Christmas, at your grandmother's house, high in the mountains. The snow has clos
 2. **Ask.** Grandma's notebook tells you how to unmask them.
 3. **Decide.** Open or send them away, before the fire dies.
 
-Twelve nights, four endings, progress saved on your phone. Pick your language on the first screen.
+Twelve nights, four endings, progress saved on your phone. Pick your language on the first screen or in Settings.
 
 🎧 Best with headphones, in a dark room. Contains sudden scares.
 
@@ -46,6 +46,20 @@ Twelve nights, four endings, progress saved on your phone. Pick your language on
 - Σκηνικό φτιαγμένο με κώδικα και πορτρέτα των επισκεπτών φτιαγμένα με AI (Google Flow)
 
 🎧 Παίζεται καλύτερα με ακουστικά, σε σκοτεινό δωμάτιο. Έχει ξαφνικά τρομάγματα.
+
+## Credits · Συντελεστές
+
+- **Game, story and claw recordings · Παιχνίδι, ιστορία και ήχοι από νύχια:** [GhostOfSlayer](https://github.com/GhostOfSlayer)
+- **Portraits · Πορτρέτα:** AI (Google Flow)
+- **Laugh · Γέλιο:** ["Evil Laughter"](https://opengameart.org/content/evil-laughter) by qubodup, CC0
+- **Bell · Καμπανάκι:** ["100 CC0 SFX"](https://opengameart.org/content/100-cc0-sfx) by rubberduck, CC0
+- **Fonts · Γραμματοσειρές:** GFS Didot, Literata (Google Fonts)
+
+## License · Άδεια
+
+The code is MIT. The story, text and art are all rights reserved, with a note about the AI portraits. See [LICENSE](LICENSE).
+
+Ο κώδικας είναι MIT. Η ιστορία, τα κείμενα και τα γραφικά έχουν όλα τα δικαιώματα κατοχυρωμένα, με μια επιφύλαξη για τα πορτρέτα από AI. Δες το [LICENSE](LICENSE).
 
 ---
 
