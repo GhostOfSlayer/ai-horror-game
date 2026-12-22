@@ -553,8 +553,10 @@
     const rest = e.type === "pair" ? g.list.filter(x => x !== target && !x.choice) : [];
     const waiting = open ? null : rest[0];
     const others = waiting ? [] : rest;
+    // While the other one of a pair is still at the door, nothing may tell who this one was: it would tell
+    // who the other is. They leave without a sound, and the morning says who they were.
     // From here on the game gives this one away, so the face may do the same.
-    if (target.fake) Scene.unmasked = target;
+    if (target.fake && !waiting) Scene.unmasked = target;
     if (open) {
       Sound.creak();
       for (let i = 0; i <= 20; i++) { if (me !== run) return; Scene.ajar = i / 20; await wait(45); }
@@ -581,12 +583,15 @@
       else { Scene.target = 0; await wait(700); }
       if (me !== run || g.over) return;
       if (e.type === "phone") add(target.fake ? T.lineWasReal(target.name) : T.hangUp, "note");
-      if (target.fake) { Sound.scratch(); Scene.shake = .8; add(T.claws, "note"); await wait(1100); Sound.laugh(); }
+      if (waiting) {}
+      else if (target.fake) { Sound.scratch(); Scene.shake = .8; add(T.claws, "note"); await wait(1100); Sound.laugh(); }
       else if (target.id === "grandma") { add(T.soulAway, "note"); heat(-FROZEN_COST); if (g.over) return; }
       else { add(T.steps, "note"); }
-      if (!target.fake && target.id !== "grandma") others.push(target);
+      if (!waiting && !target.fake && target.id !== "grandma") others.push(target);
+      // With the pair decided, the cold takes the one who was sent away first, if they were human.
+      if (!waiting && e.type === "pair") others.push(...g.list.filter(x => x !== target && x.choice === "away" && !x.fake));
       // Frequent scares stop working, so at most one a night, and not every night.
-      if (target.fake && !g.flashed && g.night >= 1 && (NIGHTS[g.night].frost || Math.random() < .35)) {
+      if (!waiting && target.fake && !g.flashed && g.night >= 1 && (NIGHTS[g.night].frost || Math.random() < .35)) {
         await flash(me);
         if (me !== run || g.over) return;
       }
