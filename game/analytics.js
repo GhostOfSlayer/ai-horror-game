@@ -2,7 +2,7 @@
 // the player wrote. A count is one image request that carries only a name such as "dawn-3".
 // CODE is this game's own GoatCounter site.
 const Analytics = (() => {
-  const CODE = "ostafota", ONCE_KEY = "dodeka-metrisi";
+  const CODE = "ostafota-game", ONCE_KEY = "dodeka-metrisi";
   // Never from a file or a test machine, without internet, inside claude.ai, or with Do Not Track.
   const allowed = ({ code = CODE, protocol, hostname, online, dnt, claude }) =>
     !!code && /^https?:$/.test(protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$|\.test$/.test(hostname) &&

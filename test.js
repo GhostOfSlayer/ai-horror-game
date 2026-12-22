@@ -239,7 +239,7 @@ async function counting(browser) {
   const page = await open(browser, "count", { width: 360, height: 640 });
   await page.route("**/*.goatcounter.com/**", r => { sent.push(new URL(r.request().url())); r.fulfill({ contentType: "image/gif", body: "" }); });
   // The test address ends in .test, which is never counted, so that rule is lifted here.
-  await page.route("**/analytics.js", r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(dir + "analytics.js", "utf8").replace('"ostafota"', '"probe"').replace("|\\.test$", "") }));
+  await page.route("**/analytics.js", r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(dir + "analytics.js", "utf8").replace('"ostafota-game"', '"probe"').replace("|\\.test$", "") }));
   await page.reload();
   await page.click("#startSettings");
   check(await page.isVisible("#privacy"), "no privacy note");
