@@ -493,6 +493,7 @@ const T = {
   gave: name => `${name} looked at you all the way up the chimney. Never cried out.`, gaveBook: "You throw the notebook into the chimney fire. You hear paper tearing, very high up.",
   refused: "You say no. The chimney blows with all its strength on the fire.",
   opened: "You opened", openedText: the => `It was not ${the}. You knew when it smiled.`, openedMemory: who => `Last time you opened, because it looked like ${who}.`,
+  stillThere: name => `${name} is still waiting at the door.`,
   entered: name => `${name} came in. Human. Brought a log for the fire.`, claws: "Nails on the wood. Then a laugh, moving away.", steps: "Footsteps in the snow. Slow. Then nothing.", colder: "The fire sinks, as if it felt the cold too.",
   isFake: "kallikantzaros. ", isHuman: "human. ", didOpenFake: "You opened.", didSave: "Came in and was saved.", didOutFake: "Rightly put out.", didOutHuman: "Was put out in the snow.", didAwayFake: "You were right not to open.", didAwayHuman: "Stayed out in the snow.",
   again: "Replay the night", nextNight: "Next night", toStart: "Back to the start",
