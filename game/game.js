@@ -66,6 +66,9 @@
   // The grandmother's own name may be spoken by the player without cost.
   const playerSaysThree = t => saysThree(plain(t).replace(T.herName, ""));
 
+  // After the first two nights nobody can be talked into counting, so it no longer tells anyone apart.
+  const countingOver = text => g.night >= 2 && COMMON[0][0].test(plain(text));
+
   // A ready-made answer. Each topic remembers its last line, so that lines rotate over the nights.
   function readyReply(v, text) {
     const t = plain(text), side = v.fake ? 1 : 0;
@@ -75,6 +78,7 @@
     const i = COMMON.findIndex(l => l[0].test(t));
     const list = i < 0 ? SHRUG[side] : COMMON[i][side + 1 + (i === 0 && g.night % 2 ? 2 : 0)];
     // Counting: everyone refuses the first time, and only a second ask with the same person tells them apart.
+    if (countingOver(text)) return list[0];
     if (i === 0) { v.counted = (v.counted || 0) + 1; return list[Math.min(v.counted, list.length) - 1]; }
     const key = `${T.code}/${i}/${side}`;
     const turn = heard.turns[key] || 0;
@@ -350,7 +354,7 @@
       await wait(900);
       return saysThree(text) ? T.chimneyShush : T.chimneyEcho(pick(keep.lines.length ? keep.lines : [text]));
     }
-    if (!useAI) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
+    if (!useAI || countingOver(text)) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
     const extra = [
       NIGHTS[g.night].carols ? T.aiCarols(v.sings) : "",
