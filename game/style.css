@@ -71,14 +71,34 @@ summary{min-height:44px;cursor:pointer}
 #feedback button{display:block;width:100%;margin-bottom:12px}
 textarea{display:block;width:100%;font:16px/1.4 Literata,Georgia,serif;color:var(--ink);background:#0c0504;border:1px solid var(--line);border-radius:4px;padding:8px 12px;margin:4px 0 14px}
 #fbReport{font-size:13px}
-#end>div,.paper>div{padding-top:60px}
+#start>div,#end>div,.paper>div{padding-top:60px}
 #hint{flex:none;font-size:14px;line-height:1.35;text-align:left;background:#3a1c12;border-color:var(--ember);color:var(--ink)}
 .opt{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
 .opt input[type=checkbox]{min-height:0;width:22px;height:22px;flex:none;accent-color:var(--ember)}
 .opt input[type=range]{flex:1;accent-color:var(--ember)}
 #opts{margin-bottom:10px}
 #share{display:block;width:100%;margin-bottom:12px}
-@media(max-height:520px){#scene{flex-basis:28%}#chips{display:none}}
+/* Short screens, such as the browser inside Instagram: less door, more talk. */
+@media(max-height:700px) and (orientation:portrait){
+  #scene{flex-basis:35%}
+  #talk{gap:7px;padding-top:8px}
+  #hint{font-size:13px;padding:5px 10px}
+}
+@media(max-height:600px) and (orientation:portrait){
+  #scene{flex-basis:31%}
+  #talk button,#talk input{min-height:40px}
+}
+@media(max-height:520px){#scene{flex-basis:28%}}
+/* A phone on its side: door on the left, talk on the right, with the questions still there. */
+@media(max-height:520px) and (orientation:landscape){
+  #game{flex-direction:row}
+  #scene{flex:1 1 42%}
+  #talk{flex:1 1 58%;gap:6px;padding-top:8px}
+  #talk button,#talk input{min-height:40px}
+  #hint{font-size:13px;padding:4px 10px}
+  #fire{flex-wrap:wrap;gap:6px}
+  #fireBar{flex-basis:60%}
+}
 @media(min-width:800px){
   #game{flex-direction:row}
   #scene{flex:1 1 56%}
