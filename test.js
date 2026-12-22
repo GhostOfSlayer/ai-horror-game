@@ -212,6 +212,26 @@ async function moving(browser) {
   await page.close();
 }
 
+// The chosen text size is applied and kept, and nothing spills off a small phone at the largest.
+async function sizing(browser) {
+  const page = await open(browser, "size", { width: 360, height: 560 });
+  const check = (ok, what) => { if (!ok) problems.push("size: " + what); };
+  const px = () => page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+  await page.click("#install");
+  check(await page.isVisible("#installNote"), "no install instructions");
+  const normal = await px();
+  await page.click("#startSettings"); await page.selectOption("#textSize", "1.3");
+  check(Math.abs(await px() - normal * 1.3) < .1, "text did not grow");
+  await page.screenshot({ path: "/tmp/w/big-settings.png" });
+  await page.reload();
+  check(Math.abs(await px() - normal * 1.3) < .1, "size was not kept");
+  await page.click("#play"); await page.click("#shut"); await ready(page);
+  await page.screenshot({ path: "/tmp/w/big-night.png" });
+  check(await page.evaluate(() => document.getElementById("open").getBoundingClientRect().bottom <= innerHeight && document.getElementById("log").clientHeight >= 90), "no room left to read at the largest size");
+  console.log("size: checked");
+  await page.close();
+}
+
 function words() {
   const vm = require("vm"), box = {};
   vm.createContext(box);
@@ -244,6 +264,7 @@ function words() {
     death(browser),
     switching(browser),
     pausing(browser),
+    sizing(browser),
     updating(browser),
     moving(browser)
   ]);

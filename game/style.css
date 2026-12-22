@@ -2,11 +2,11 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Literata,Georgia,serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(17px*var(--fs,1))/1.5 Literata,Georgia,serif;overflow:hidden}
 h1,h2{font-family:"GFS Didot",Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 16px;text-wrap:balance}
 h1{font-size:clamp(42px,12vw,60px)}
 h2{font-size:34px}
-h3{font-size:19px;margin:24px 0 4px}
+h3{font-size:calc(19px*var(--fs,1));margin:24px 0 4px}
 p{margin:0 0 14px}
 button,input{font:inherit;color:inherit;min-height:46px;border-radius:4px;touch-action:manipulation}
 button{background:var(--wood);border:1px solid var(--line);padding:8px 14px;cursor:pointer}
@@ -14,27 +14,27 @@ button:active{transform:translateY(1px)}
 button:disabled,input:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--snow);outline-offset:2px}
 .main{display:block;width:100%;background:var(--ember);border-color:var(--ember);color:#1b0805;font-weight:600;margin:0 0 12px}
-.small{font-size:14px;color:var(--dim)}
+.small{font-size:calc(14px*var(--fs,1));color:var(--dim)}
 
 #game{position:relative;height:100%;display:flex;flex-direction:column}
 #scene{position:relative;flex:0 0 46%;overflow:hidden}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
-#fire{position:absolute;inset:auto 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px;font-size:15px;text-shadow:0 1px 3px #000,0 0 6px #000}
+#fire{position:absolute;inset:auto 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px;font-size:calc(15px*var(--fs,1));text-shadow:0 1px 3px #000,0 0 6px #000}
 #fireBar{flex:1;height:8px;background:#0009;border-radius:4px;overflow:hidden}
 #fireBar i{display:block;height:100%;width:100%;background:var(--ember)}
 #fire.low #fireLabel{color:var(--ember)}
-#wood{font-size:15px;min-height:44px}
+#wood{font-size:calc(15px*var(--fs,1));min-height:44px}
 
 #talk{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 #log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 #log p{margin:0 0 9px;overflow-wrap:anywhere}
 #log .me{text-align:right;color:var(--dim);padding-left:15%}
-#log .them{font-size:19px;line-height:1.4;padding-right:8%}
-#log .note{font-style:italic;color:var(--snow);font-size:15px}
+#log .them{font-size:calc(19px*var(--fs,1));line-height:1.4;padding-right:8%}
+#log .note{font-style:italic;color:var(--snow);font-size:calc(15px*var(--fs,1))}
 #chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
-#chips button{flex:none;font-size:15px;min-height:44px;background:none}
+#chips button{flex:none;font-size:calc(15px*var(--fs,1));min-height:44px;background:none}
 #ask{display:flex;gap:8px}
-#line{flex:1;font-size:16px;background:#0c0504;border:1px solid var(--line);padding:8px 12px}
+#line{flex:1;font-size:calc(16px*var(--fs,1));background:#0c0504;border:1px solid var(--line);padding:8px 12px}
 #line::placeholder{color:#a98b79}
 #acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #acts button{padding-inline:4px}
@@ -55,30 +55,30 @@ dd{margin:0}
 #echo{font-style:italic;color:var(--snow)}
 
 #tabs{display:flex;gap:8px}
-#tabs button{flex:1;font-size:15px}
+#tabs button{flex:1;font-size:calc(15px*var(--fs,1))}
 #tabs [aria-pressed=true]{border-color:var(--ember);background:#5a2a1a}
-#sieve{font-size:15px;min-height:44px}
+#sieve{font-size:calc(15px*var(--fs,1));min-height:44px}
 #restart{display:block;width:100%;margin-bottom:12px}
-#aiRow{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin-bottom:14px}
+#aiRow{display:flex;gap:10px;align-items:flex-start;font-size:calc(15px*var(--fs,1));margin-bottom:14px}
 #aiRow input{min-height:0;width:22px;height:22px;flex:none;accent-color:var(--ember)}
 summary{min-height:44px;cursor:pointer}
 #langs{display:flex;gap:8px;margin-bottom:14px}
-#langs button{font-size:15px}
+#langs button{font-size:calc(15px*var(--fs,1))}
 #langs [aria-pressed=true]{border-color:var(--ember);background:#5a2a1a}
-#fbOpen{position:absolute;z-index:3;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));font-size:14px;min-height:40px;padding:4px 12px;background:#170b0acc}
+#fbOpen{position:absolute;z-index:3;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));font-size:calc(14px*var(--fs,1));min-height:40px;padding:4px 12px;background:#170b0acc}
 #feedback{z-index:4;background:var(--bg)}
 #feedback>div{margin-block:auto}
 #feedback button{display:block;width:100%;margin-bottom:12px}
-textarea{display:block;width:100%;font:16px/1.4 Literata,Georgia,serif;color:var(--ink);background:#0c0504;border:1px solid var(--line);border-radius:4px;padding:8px 12px;margin:4px 0 14px}
-#fbReport{font-size:13px}
+textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georgia,serif;color:var(--ink);background:#0c0504;border:1px solid var(--line);border-radius:4px;padding:8px 12px;margin:4px 0 14px}
+#fbReport{font-size:calc(13px*var(--fs,1))}
 #start>div,#end>div,.paper>div{padding-top:60px}
-#hint{flex:none;font-size:14px;line-height:1.35;text-align:left;background:#3a1c12;border-color:var(--ember);color:var(--ink)}
-.opt{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+#hint{flex:none;font-size:calc(14px*var(--fs,1));line-height:1.35;text-align:left;background:#3a1c12;border-color:var(--ember);color:var(--ink)}
+.opt{display:flex;gap:10px;align-items:center;min-height:44px;font-size:calc(15px*var(--fs,1))}
 .opt input[type=checkbox]{min-height:0;width:22px;height:22px;flex:none;accent-color:var(--ember)}
 .opt input[type=range]{flex:1;accent-color:var(--ember)}
 #opts{margin-bottom:10px}
 .wide{display:block;width:100%;margin-bottom:12px}
-#pause{position:absolute;top:max(8px,env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));font-size:14px;min-height:40px;padding:4px 12px;background:#170b0acc}
+#pause{position:absolute;top:max(8px,env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));font-size:calc(14px*var(--fs,1));min-height:40px;padding:4px 12px;background:#170b0acc}
 .menu{z-index:3;background:var(--bg)}
 .menu>div{margin-block:auto;padding-top:60px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -86,17 +86,19 @@ textarea{display:block;width:100%;font:16px/1.4 Literata,Georgia,serif;color:var
 #howto{z-index:3}
 #howList{margin:0 0 22px;padding:0;list-style:none}
 #howList li{padding:10px 0;border-top:1px solid #2a151040}
-#howList b{display:block;font-size:19px}
+#howList b{display:block;font-size:calc(19px*var(--fs,1))}
 #backup p:empty{display:none}
 #importNote{color:var(--snow)}
-#importCode{font-size:16px;overflow-wrap:anywhere}
+#importCode{font-size:calc(16px*var(--fs,1));overflow-wrap:anywhere}
 #importLoad.sure{border-color:var(--ember);background:#5a2a1a}
+.opt select{flex:1;min-height:44px;font:inherit;color:inherit;background:#0c0504;border:1px solid var(--line);border-radius:4px;padding:0 8px}
+#installNote{font-size:calc(14px*var(--fs,1));color:var(--dim)}
 #share{display:block;width:100%;margin-bottom:12px}
 /* Short screens, such as the browser inside Instagram: less door, more talk. */
 @media(max-height:700px) and (orientation:portrait){
   #scene{flex-basis:35%}
   #talk{gap:7px;padding-top:8px}
-  #hint{font-size:13px;padding:5px 10px}
+  #hint{font-size:calc(13px*var(--fs,1));padding:5px 10px}
 }
 @media(max-height:600px) and (orientation:portrait){
   #scene{flex-basis:31%}
@@ -109,7 +111,7 @@ textarea{display:block;width:100%;font:16px/1.4 Literata,Georgia,serif;color:var
   #scene{flex:1 1 42%}
   #talk{flex:1 1 58%;gap:6px;padding-top:8px}
   #talk button,#talk input{min-height:40px}
-  #hint{font-size:13px;padding:4px 10px}
+  #hint{font-size:calc(13px*var(--fs,1));padding:4px 10px}
   #fire{flex-wrap:wrap;gap:6px}
   #fireBar{flex-basis:60%}
 }
