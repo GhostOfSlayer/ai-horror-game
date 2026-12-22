@@ -276,6 +276,8 @@ function words() {
       for (const l of p.lines) if (L.saysThree(l[1]) && !l.slice(1).every((x, i) => i % 2 || L.saysThree(x))) problems.push(`${code}: a later answer of ${p.name} drops the word: ${l[1]}`);
       if (!p.asks.some(q => L.saysThree(p.lines.find(l => l[0].test(L.plain(q)))?.[1] || ""))) problems.push(`${code}: no question of ${p.name} forces the word`);
     }
+    const spoken = new Set([...L.PEOPLE.flatMap(p => p.lines.flatMap(l => l.slice(1))), ...L.COMMON.flatMap(c => c.slice(1).flat()), ...L.SHRUG.flat(), L.T.sieveHuman]);
+    for (const [from, to] of Object.entries(L.INSIDE)) if (!spoken.has(from) || L.saysThree(from) !== L.saysThree(to)) problems.push(`${code}: bad line for inside the house: ${from}`);
     if (L.NIGHT_TEXT.length !== NIGHTS.length || L.MORNING.length !== NIGHTS.length) problems.push(code + ": nights without text");
     const missing = Object.keys(LANG.el.T).filter(k => !(k in L.T));
     if (missing.length) problems.push(`${code}: missing texts ${missing}`);
