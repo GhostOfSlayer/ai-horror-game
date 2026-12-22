@@ -295,7 +295,8 @@
       const bad = Math.random() < .5;
       add(T.ring, "note");
       add(T.phoneRule(person(e.id).name), "note");
-      return [speaker(person(e.id), bad, T.door), speaker(person(e.id), !bad, T.phone)];
+      // Whoever rings speaks from a house, so not with the words of someone at the door.
+      return [speaker(person(e.id), bad, T.door), { ...speaker(person(e.id), !bad, T.phone), hello: T.phoneHello(person(e.id).name) }];
     }
     if (e.type === "return") {
       // Never someone who knocks on their own account tonight: three of the same neighbour reads as a bug.
@@ -310,7 +311,8 @@
       for (const p of shuffle(PEOPLE)) if (guests.length < 3 && !guests.includes(p)) guests.push(p);
       const bad = Math.floor(Math.random() * 3);
       add(T.insideIntro, "note");
-      return guests.map((p, i) => ({ ...speaker(p, i === bad), hello: pick(T.insideHello) }));
+      const hellos = shuffle(T.insideHello);   // no two say the same
+      return guests.map((p, i) => ({ ...speaker(p, i === bad), hello: hellos[i] }));
     }
     if (e.type === "grandma") return [speaker(GRANDMA, chance(.5))];
     if (e.type === "chimney") {
