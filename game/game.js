@@ -110,7 +110,7 @@
   // Some of a neighbour's questions force the word and some do not. The notebook tells which.
   function chips() {
     const v = current(), used = new Set(v.history.filter(h => h.me).map(h => h.text));
-    v.order ||= [...shuffle(v.asks || []), T.count, NIGHTS[g.night].carols ? T.carolsAsk : T.hourAsk];
+    v.order ||= [...shuffle(v.asks || []), ...(NIGHTS[g.night].mute ? [] : [T.count]), NIGHTS[g.night].carols ? T.carolsAsk : T.hourAsk];
     $("chips").replaceChildren(...v.order.filter(t => t === T.count || !used.has(t)).map(t => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = t;
@@ -298,14 +298,18 @@
     }
     if (me !== run || g.over) return;
     g.met.push(...g.list);
+    // A warning before the last neighbour who can still be let in tonight. It says nothing about who they are.
+    const lastDoor = g.events.findLastIndex(x => x.type !== "grandma" && x.type !== "chimney");
+    if (g.n - 1 === lastDoor && g.events.length > 1 && !g.welcomed) add(T.lonely, "note");
     g.busy = false; tabs(); chips(); controls(true);
     hint(["ask", "fire", "humans"][g.n - 1]);
   }
 
   // Night of the mute: the answer is knocks. A fake cannot even knock three times.
   async function knocks(v, text, me) {
-    const t = plain(text), count = T.countRe.test(t);
-    const hit = count ? [null, 5] : (v.num || []).find(x => x[0].test(t));
+    // Asking them to count gets one knock: only what the notebook tells about them gives them away.
+    const t = plain(text);
+    const hit = (v.num || []).find(x => x[0].test(t));
     if (!hit) { await knock(1, me); return T.oneKnock; }
     const n = v.fake && hit[1] >= 3 ? 2 : hit[1];
     await knock(n, me);
