@@ -131,7 +131,7 @@ const Scene = (() => {
     const size = w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale;
     const shiver = move * (v.shivers ? Math.sin(t * 34) * .7 : 0);
     c.save();
-    c.globalAlpha = Math.min(1, k * 1.4);
+    c.globalAlpha = Math.min(1, k * 1.4) * (1 - (v.faded || 0));
     const u = size, img = faces[v.id]?.[mood(v)];
     if (img?.complete && img.naturalWidth) {
       // Placed by the chin, so every head sits at the same height in the window.

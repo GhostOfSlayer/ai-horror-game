@@ -182,7 +182,7 @@
     }));
   }
   function tabs() {
-    $("tabs").hidden = g.list.length < 2;
+    $("tabs").hidden = g.list.filter(v => !v.faded).length < 2;
     $("tabs").replaceChildren(...g.list.map((v, i) => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = v.tab || v.name;
@@ -493,8 +493,9 @@
     await wait(900);
     if (me !== run) return;
     if (v.self) add(T.sieveSelf, "note");
-    else if (NIGHTS[g.night].mute) { if (v.fake) Sound.scratch(); else await knock(1, me); add(v.fake ? T.sieveMuteFake : T.sieveMuteHuman, "note"); }
-    else if (v.fake) { Sound.scratch(); await speak(T.sieveFake, v, me); }
+    // A false one stops to count the holes, so no claws here: on the mute night the knocks come two by two.
+    else if (NIGHTS[g.night].mute) { await knock(v.fake ? 2 : 1, me); if (v.fake) { await wait(300); await knock(2, me); } add(v.fake ? T.sieveMuteFake : T.sieveMuteHuman, "note"); }
+    else if (v.fake) await speak(T.sieveFake, v, me);
     else await speak(v.id === "grandma" ? T.soulSieve : inside(T.sieveHuman), v, me);
     if (me !== run || g.over) return;
     g.busy = false; controls(true);
@@ -545,8 +546,11 @@
 
     target.choice = open ? "open" : "away";
     if (!target.fake && target.id !== "grandma") { g.humans++; if (open) g.welcomed++; }
-    // At a pair, whoever is not let in stays outside.
-    const others = e.type === "pair" ? g.list.filter(x => x !== target) : [];
+    // At a pair, sending one away leaves the other at the door, still to be decided. Once one is let in,
+    // whoever is left stays outside.
+    const rest = e.type === "pair" ? g.list.filter(x => x !== target && !x.choice) : [];
+    const waiting = open ? null : rest[0];
+    const others = waiting ? [] : rest;
     // From here on the game gives this one away, so the face may do the same.
     if (target.fake) Scene.unmasked = target;
     if (open) {
@@ -571,8 +575,8 @@
       // They stay a moment before fading, so that their face can be seen.
       await wait(1000);
       if (me !== run || g.over) return;
-      Scene.target = 0;
-      await wait(700);
+      if (waiting) for (let i = 1; i <= 14; i++) { if (me !== run) return; target.faded = i / 14; await wait(50); }
+      else { Scene.target = 0; await wait(700); }
       if (me !== run || g.over) return;
       if (e.type === "phone") add(target.fake ? T.lineWasReal(target.name) : T.hangUp, "note");
       if (target.fake) { Sound.scratch(); Scene.shake = .8; add(T.claws, "note"); await wait(1100); Sound.laugh(); }
@@ -592,6 +596,14 @@
         if (!g.frozen.includes(x.id)) g.frozen.push(x.id);
         if (e.type !== "phone" || x === target) { heat(-FROZEN_COST); add(T.colder, "note"); }
       }
+    }
+    if (waiting) {
+      await wait(600);
+      if (me !== run || g.over) return;
+      g.sel = g.list.indexOf(waiting);
+      add(T.stillThere(waiting.name), "note");
+      g.busy = false; tabs(); chips(); controls(true);
+      return;
     }
     await wait(1700);
     if (me === run && !g.over) next(me);
