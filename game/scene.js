@@ -119,7 +119,7 @@ const Scene = (() => {
   function figure(t, v, dx, scale) {
     const w = box.win, k = s.near, move = calm.matches ? 0 : 1;
     const size = w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale;
-    const shiver = move * (v.fake ? 0 : Math.sin(t * 34) * .7);
+    const shiver = move * (v.shivers ? Math.sin(t * 34) * .7 : 0);
     c.save();
     c.globalAlpha = Math.min(1, k * 1.4);
     c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + w.h * 1.04);
