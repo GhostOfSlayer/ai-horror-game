@@ -8,52 +8,52 @@ const saysThree = s => /\b(three|third|thirds|thirdly|thrice|threefold|threesome
 const PEOPLE = [
   { id: "stathis", name: "Stathis", the: "Stathis", pitch: 85,
     who: "Stathis the shepherd, about sixty, heavy voice, few words",
-    note: "A shepherd. Three sons, all away at sea. Third house past the spring. His dog is called Mourgos.",
+    note: "A shepherd. Three sons, all away at sea. Third house past the spring. Has had his dog, Mourgos, since it was a pup. He is sixty-two.",
     more: ["Stathis again. Forgive me, the sheep broke loose and I got shut out.", "Don't be afraid, it's the shepherd. My lantern died by the spring."],
     asks: ["Tell me about your children.", "Where do you live?", "What happened to Mourgos?", "How old are you?"], num: [[/\bsons?\b|child/, 3], [/\bdog\b|mourgos/, 1]],
     hello: "Open up, for the love of God. It's Stathis. I lost my dog in the snow and I can't feel my hands.",
     lines: [
       [/\bsons?\b|\bboys?\b|child|family/, "Three sons I've got. All at sea. Not even for Christmas did they come home.", "Sons I have, thank... I have them. At sea. One, and another, and another. Open up now."],
       [/live|house|home|spring/, "Third house past the spring. Where you've been coming since you were small.", "Past the spring. You pass the first, you pass the second, and there I am. You know the house."],
-      [/\bdog\b|mourgos/, "Mourgos, yes. I heard him crying down by the stream, and then nothing.", "The dog... left. He looked at me and left. He was looking at me strangely tonight."],
-      [/how old|\bage\b|born/, "Sixty two. And tonight I feel every one.", "Many. More than your grandmother could remember."]
+      [/\bdog\b|mourgos/],
+      [/how old|\bage\b|born/]
     ] },
   { id: "lenio", name: "Lenio", the: "Lenio", pitch: 260,
     who: "Lenio, the baker's daughter, a child, talks fast and frightened",
-    note: "The baker's daughter. Turns thirteen at Epiphany. Has three little brothers and sisters. Afraid of geese.",
+    note: "The baker's daughter. Turns thirteen at Epiphany. Has three little brothers and sisters. Afraid of geese. They live above the bakery.",
     more: ["It's me, Lenio. I brought bread from the oven. It froze on the way.", "I'm whispering because it can hear me. It's Lenio. Open quickly."],
     asks: ["How are your brothers and sisters?", "How old are you?", "What are you afraid of?", "Where do you live?"], num: [[/brother|sister|sibling/, 3]],
     hello: "Is anyone there? It's Lenio, the baker's girl. I'm lost. Please, something is following me.",
     lines: [
       [/brother|sister|sibling|family|little ones/, "Three, all smaller than me. They'll be crying that I'm not back.", "I have little ones, yes. They're sleeping. They're sleeping very deeply tonight."],
       [/how old|\bage\b|birthday/, "Twelve. I turn thirteen at Epiphany.", "Twelve. At Epiphany I turn... I turn the next one. Why do you ask such things?"],
-      [/geese|goose|afraid|scared/, "Geese, don't laugh. But tonight I'm afraid of what's walking behind me.", "I'm not afraid of anything. I mean, I am. I'm very afraid. Open."],
-      [/live|house|home|baker|\bdad\b|father|\bmum\b|mother/, "Above the bakery. Dad will be looking for me, please.", "At the bakery. Where it's warm. You're warm too, I can see it from here."]
+      [/geese|goose|afraid|scared/],
+      [/live|house|home|baker|\bdad\b|father|\bmum\b|mother/]
     ] },
   { id: "vaso", name: "Auntie Vaso", the: "Auntie Vaso", pitch: 170,
     who: "Auntie Vaso the midwife, an old woman, calm and sweet spoken",
-    note: "The midwife. Thirty years delivering the village's babies. Has three cats. Limps on the left.",
+    note: "The midwife. Thirty years delivering the village's babies. Has three cats. Limps on the left. Lives next to the church.",
     more: ["It's Vaso, my little bird. I went out after the cat and lost my own house in the fog.", "Are you awake? It's Auntie Vaso. My stove went out."],
     asks: ["Who is feeding your cats?", "How many years have you been a midwife?", "What happened to your leg?", "Where do you live?"], num: [[/\bcats?\b/, 3]],
     hello: "Good evening, my little bird. It's Auntie Vaso. I slipped on your steps and my leg won't hold me.",
     lines: [
       [/\bcats?\b|animal|\bpets?\b/, "Three cats, my bird, and who'll feed them if I stay out here?", "I had cats. A white one, a black one... and the other. They don't care to be near me any more."],
       [/midwife|work|birth|deliver/, "Thirty years a midwife. I brought you into this world myself.", "Years and years, my bird, who counts them. I was the first to hold you. You smelled lovely."],
-      [/\bleg\b|limp|foot|hurt|step/, "The left one, the bad one. It's caught the cold and won't obey.", "The leg, yes. The one. It doesn't step like yours."],
+      [/\bleg\b|limp|foot|hurt|step/],
       [/how old|\bage\b/, "Seventy eight, and I don't want my next birthday on your steps.", "A lady isn't asked that, my bird."],
-      [/live|house|home/, "Next to the church, where else. It's a long way on a leg like this.", "Below. Where it's quiet."]
+      [/live|house|home/]
     ] },
   { id: "giorgis", name: "Father Giorgis", the: "Father Giorgis", pitch: 95,
     who: "Father Giorgis, the village priest, about seventy, speaks slowly and clearly",
-    note: "The priest. Rings the bell three times every evening. Lost his glasses in the summer.",
+    note: "The priest. Rings the bell three times every evening. Lost his glasses in the summer. Sleeps in a cell behind the altar.",
     more: ["My child, it's the priest. I went to read over a sick man and can't find my way back."],
     asks: ["Did you ring the bell tonight?", "Where are your glasses?", "Say a prayer.", "Where do you live?"], num: [[/bell|ring/, 3]],
     hello: "God bless you, child. It's Father Giorgis. The lamp in the church went out and I can't see the road.",
     lines: [
       [/bell|\bring\b|rang/, "Three times, every evening. Tonight the rope froze and I rang none.", "I ring it as much as needed, child. Tonight nobody rang it. What lovely quiet."],
-      [/glasses|spectacles/, "Lost since summer. I felt my way here.", "I don't need them any more. I see perfectly well in the dark."],
+      [/glasses|spectacles/],
       [/church|lamp|pray|god|cross/, "Come, say the Lord's Prayer with me, if you're frightened.", "Leave all that now. Nobody is listening at this hour."],
-      [/live|house|home/, "In the cell behind the altar. It leaks, but it has a stove.", "Where I always lived. Underneath."]
+      [/live|house|home/]
     ] },
   { id: "antonis", name: "Antonis", the: "Antonis", pitch: 120,
     who: "Antonis the postman, about forty, chatty, jokes when he is scared",
@@ -64,101 +64,102 @@ const PEOPLE = [
     lines: [
       [/village|round|route/, "Thirteen villages, and I got stuck in yours. Lucky you.", "Lots. Twelve and a bit. Who counts villages in cold like this?"],
       [/letter|parcel|envelope|post/, "A letter for Triantafyllia. I didn't know what to do with it. I'm sorry for your loss.", "I have a letter with your name on it. It says to let me in."],
-      [/moped|\bbend\b|yellow|bike/, "The yellow one, yes. I left it under the snow.", "The moped is sleeping. So is the man who rode it."],
-      [/tooth|teeth|mouth|smile|laugh/, "One's missing, and the whole district makes fun of it.", "I have all my teeth. And the new ones."]
+      [/moped|\bbend\b|yellow|bike/],
+      [/tooth|teeth|mouth|smile|laugh/]
     ] },
   { id: "marina", name: "Marina", the: "Marina", pitch: 205,
     who: "Marina the schoolteacher, thirty five, cool headed, speaks precisely",
-    note: "The schoolteacher. Has thirty pupils from all the villages. Writes with her left hand.",
+    note: "The schoolteacher. Has thirty pupils from all the villages. Writes with her left hand. Lives above the school, with the blue shutter.",
     more: ["It's Marina. Sorry about the hour. I heard a child crying and came out."],
     asks: ["Tell me about your class.", "Which hand do you write with?", "Who broke your window?", "Where do you live?"], num: [],
     hello: "It's Marina, from the school. My window broke and something got in. I'm not going back there alone.",
     lines: [
       [/class|pupil|school|student/, "I have thirty pupils. Tell me they're all at home tonight.", "A full classroom. Every year one goes missing. Nobody asks."],
-      [/\bhand\b|write/, "The left. And I can't feel that one any more.", "Whichever you like. You choose."],
+      [/\bhand\b|write/],
       [/window|broke|got in/, "It was low and fast. It smelled of burnt wool.", "Nothing got in. Something got out."],
       [/how old|\bage\b/, "Thirty five. Why, are you going to mark me?", "Too old for you to be testing me."],
-      [/live|house|home/, "Above the school. You know it, the blue shutter.", "At the school. I like it when it's empty."]
+      [/live|house|home/]
     ] },
   { id: "fotis", name: "Fotis", the: "Fotis", pitch: 110,
     who: "Fotis, the player's brother, about thirty, stubborn, they have quarrelled",
-    note: "Your brother. You haven't spoken in three years. He broke his arm on the mulberry tree as a boy.",
+    note: "Your brother. You haven't spoken in three years, over a field with a pear tree. He broke his arm on the mulberry tree as a boy.",
     more: ["It's Fotis. I won't ask for much. A corner till morning."],
     asks: ["Do you remember when we last spoke?", "How did you break your arm?", "Did you come about the field?", "How is Mum?"], num: [[/spoke|speak|talk|how long/, 3]],
     hello: "It's me. Fotis. I know we're not speaking, but I walked all the way up to find you.",
     lines: [
       [/spoke|speak|talk|how long/, "Three years. Three whole years, over a field.", "Long. Very long. But I was listening to you every night."],
-      [/\barm\b|mulberry|broke/, "I fell off the mulberry, and you told Mum the wind pushed me.", "I fell. It made a lovely sound. Do you remember it?"],
-      [/field|quarrel|sorry/, "Keep the field. I came to say sorry.", "I don't want the field. I only want the house. And what's in it."],
+      [/\barm\b|mulberry|broke/],
+      [/field|quarrel|sorry/],
       [/\bmum\b|\bmom\b|mother|\bdad\b|family/, "Mum cries every holiday we're not at the same table.", "Mum asks about you. She told me to bring you down."],
       [/live|house|home/, "In the city, second floor, the same place you used to be.", "Here. I always lived here."]
     ] },
   { id: "elpida", name: "Elpida", the: "Elpida", pitch: 150,
     who: "Elpida, the snowplough driver, fifties, blunt and practical",
-    note: "Drives the snowplough, number thirteen. Working her third night in a row, three in all. Whistles when she's scared.",
+    note: "Drives the snowplough, number thirteen. Working her third night in a row, three in all. Whistles when she's scared. Her road is closed at the bridge.",
     more: ["Elpida here. The machine cut out on its own, with the lights still on."],
     asks: ["How many nights have you been working?", "What machine do you drive?", "Why do you whistle?", "Has the road opened?"], num: [[/nights|shift|work/, 3]],
     hello: "It's Elpida, from the snowplough. It's stuck at the bridge. Something is sitting on the cab.",
     lines: [
       [/machine|plough|plow|number|drive/, "Number thirteen. Unlucky, they say, and tonight I believe them.", "Rust ate the number. Ask me something else."],
       [/nights|shift|work/, "Three nights straight. I can't tell if I'm seeing or dreaming.", "Since the first night. I never get tired."],
-      [/whistl|afraid|scared/, "I whistled the whole way. And something whistled back.", "It was a nice tune. I learned it at once."],
-      [/road|bridge|snowed/, "Closed till Epiphany. Nobody comes up, nobody goes down.", "The road is open. Come out and I'll show you."]
+      [/whistl|afraid|scared/],
+      [/road|bridge|snowed/]
     ] }
 ];
 
 // Later visits: a third greeting, then two more answers for each topic (human, kallikantzaros, human, kallikantzaros).
+// A topic without answers here is a fact of the notebook: see FACTS.
 const LATER = {
   stathis: ["Me, Stathis. I was rounding up the animals till now and the blizzard caught me. Let me in a while.", [
     ["The eldest rang yesterday. Of the three, he's the only one who remembers.", "The children? They're fine. All of them. Don't remind me tonight.", "Three strapping lads, and not one to hold my lantern.", "My boys are away. Open up so I'm not away too."],
     ["Take the road from the spring, third door. The one with the green railing.", "Below the spring. Or above it. In this snow it all looks the same.", "Same as ever, the third one. My stove will have died.", "Where the chimney's smoking. Well, they all smoke."],
-    ["I've had Mourgos since he was a pup. If you hear him scratching, let him in.", "The dog's fine. He doesn't bark any more.", "He came back on his own, the rascal. Only he's still shaking.", "Dogs don't know me tonight. Strange animals."],
-    ["Turned sixty-two in August. Don't keep me standing.", "Old. Old enough for you to show respect.", "Sixty-two, child, and knees of a hundred.", "I don't count those things. Open up."],
+    [],
+    [],
   ]],
   lenio: ["Me again. Dad missed me on the road and it got dark. Let me in, I'll be quiet.", [
     ["The littlest won't sleep without a story. All three are waiting for me.", "The little ones? They're not crying at all. Not one.", "They're fighting over who gets the lucky coin. Three of them, one coin.", "I've got brothers and sisters. They're hungry too."],
     ["Next year it's the big school. I turn thirteen at Epiphany.", "Old enough to be out, aren't I?", "Still twelve. Mum says nearly thirteen.", "Same as I was yesterday. It doesn't change."],
-    ["A goose chased me all the way to the square once. But listen behind me now, please.", "Geese? No. They're tasty.", "I wasn't scared of the dark. Not till tonight.", "I'm a bit scared of you, not opening."],
-    ["Right above the bakery. It smells of bread till morning.", "Close. I live very close to you.", "You know, the door with the little bell. Dad'll be out with the torch.", "I've forgotten the way. Let me stay here."],
+    [],
+    [],
   ]],
   vaso: ["It's Vaso. I've just come from a birth and I can't see a thing for the snow.", [
     ["Puss, the Captain and old Blackie. Three, and not one will drink unless I pour it.", "The cats puff up when they see me. Ungrateful things.", "I left three saucers full, but they'll have frozen.", "They've all left the house. They'll find somewhere."],
     ["Thirty years with that bag in my hand. Some I delivered by day, you by night.", "I know how people come into the world. And how they leave.", "Since I was a girl. It made thirty years on Saint Dimitri's day.", "I've caught many babies. Soft, warm."],
-    ["Fell on the ice last year and it never set right. All I want is a chair.", "It doesn't hurt. Nothing hurts any more.", "Dragging today. In this weather every bone remembers.", "Which leg? Ah. That one."],
+    [],
     ["I'll be seventy-nine come Saint Basil's. If it finds me alive.", "I'm old. People pity old women.", "Your grandma's age and two more, my little bird.", "I left my years on the road."],
-    ["Beside the church, with the flowerpots. The snow will have buried them by now.", "Where do I live? Wherever they'll have me.", "The low house with the kitchen light. I left it on.", "There's no light there. That's why I came to yours."],
+    [],
   ]],
   giorgis: ["It's only the priest, don't be alarmed. I went to see who was ringing the bell and got lost.", [
     ["Three strokes every evening, so the village knows I'm alive.", "The bell is very noisy. Better silent.", "Three times, as the priest before me taught me.", "Let the bell sleep tonight. Let everyone sleep."],
-    ["Somewhere behind the altar. I've been reading from memory since July.", "What would I do with them? I can see all of you from here.", "Don't ask. Yesterday I blessed a stove.", "I can see the crack in the door. I can see your eye."],
+    [],
     ["I wasted three matches on that church lamp. The wind isn't joking.", "The church is cold. You have a fireplace.", "I'll say a blessing for the house, if you let me sit.", "No blessings tonight. My head hurts."],
-    ["Behind the church, one room and that's all.", "Near the graves. Quiet neighbours.", "In the cell. The door doesn't lock, come whenever you like.", "I live a little bit everywhere."],
+    [],
   ]],
   antonis: ["Antonis! No letter, no parcel, just one frozen man. Will you sign for him?", [
     ["Thirteen villages and a goat that's been after me since the seventh.", "The round's over. This is the last stop.", "Thirteen as a rule. Today I did twelve, yours is half done.", "I went everywhere. Everyone opened to me."],
-    ["I had a card for Triantafyllia, from Germany. It's turned to porridge.", "I've got something for you. Open up and sign.", "Only a bill, still in Triantafyllia's name. Lucky it got soaked.", "A letter from your grandma. She wants me inside."],
-    ["The moped swallowed some snow and said that's it.", "What moped? I go round on foot now.", "I've covered it with a bag, poor thing.", "It broke. It can't carry me any more."],
-    ["I left that tooth in a walnut. It's why I whistle so well.", "I've grown new ones. Lots.", "Let me in and I'll tell you how I lost it. It's a good one.", "Don't look at my mouth."],
+    ["I had a card for Triantafyllia, from Germany. It's turned to porridge.", "I've got something for you. Open up and sign.", "Only a bill, still in Triantafyllia's name. Lucky it got soaked.", "A letter from your grandma. She wants me inside.", "I've got letters, all of them soaked. In the warm I'll find yours.", "I opened your letter. It smelled of your hand."],
+    [],
+    [],
   ]],
   marina: ["It's the teacher. I was going to the school for firewood and something came after me.", [
     ["Thirty, with the two new ones from the upper village. I know every one.", "The children are asleep. I went by and looked.", "Thirty this year. Fewer last year.", "Lots of pupils. Small, tender."],
-    ["Left-handed. There's always a smudge down the side of my hand.", "I'm not writing tonight.", "With my left. My own teacher used to tie it down.", "With the good hand. Whichever that is."],
+    [],
     ["It broke from the outside, not the inside. I'm certain.", "I broke the window. I mean, I found it broken.", "I heard claws on the desks. I didn't turn to look.", "Everything's quiet at the school now."],
     ["Thirty-five in March. Will there be a test as well?", "As old as I need to be.", "Thirty-five, and tonight I feel five.", "Old. Well, not that old."],
-    ["The room over the classroom. The wind comes in from everywhere now.", "Under the teacher's desk. I'm joking.", "At the school. But I'm not going back tonight.", "I'll stay here, if you don't mind."],
+    [],
   ]],
   fotis: ["Me again. I had nowhere to go and, however I turned it over, I came here.", [
     ["Since Saint John's feast, three years back. I remember because it rained.", "What does it matter? We're talking now.", "Three years I pretended I didn't care. I couldn't keep it up.", "We talked yesterday. In your sleep."],
-    ["The branch gave and down I went. It still aches when the weather turns.", "My arm's fine. Both of them.", "You ran to fetch grandma. I don't forget that.", "It broke, it stuck back. Any old way."],
-    ["We were fools. Two rocks and a pear tree, that's all it was.", "I've all the fields I want out there. White ones.", "Open up and let's talk like people.", "The field's yours. The door's mine."],
+    [],
+    [],
     ["She keeps your photo by the icons. Don't tell her I told you.", "Mother doesn't cry any more. She's quiet now.", "She gave me sweet biscuits for you. They're crumbs now.", "Mother's asleep. Deep."],
     ["In town, behind the station. Two buses and then on foot.", "Town? Ah, yes. The town.", "I live alone now. It's very quiet and I can't stand it.", "Wherever they open to me."],
   ]],
   elpida: ["Elpida. I left the machine at the bend. Something was banging the metal from underneath.", [
     ["The plough? Number thirteen. Its engine's older than I am.", "A machine. Big, with a blade.", "It says thirteen on the side in red paint. I painted it myself.", "I never looked at what it says."],
     ["Haven't shut my eyes since the day before yesterday. Third shift in a row.", "I only work nights.", "Three nights on coffee from a flask. Now that's gone too.", "As long as it's dark, I've got work."],
-    ["I've done it since I was little, to hear something of my own.", "Whistling? Listen. Isn't it pretty?", "Can't now, my lips have stuck.", "You whistle. Let's see who comes."],
-    ["I got as far as the bridge. Not a step further, even with chains.", "I cleared it all. Anyone who likes can come.", "If the morning's clear I'll have it open by noon.", "What do you want a road for? Nobody's leaving."],
+    [],
+    [],
   ]],
 };
 for (const p of PEOPLE) {
@@ -178,8 +179,8 @@ const COMMON = [
   [/who are you|your name|who is it/, ["I told you my name. Don't you know my voice any more?"], ["I told you my name. Didn't I do the voice well?"]],
   [/what time|midnight/, ["Nearly two, it must be. No soul is out at this hour.", "Two and a bit. My watch stopped from the cold."], ["Past two. No soul is out at this hour.", "Late. It's nearly our time."]],
   [/feet|hoo(f|ves)|goat|tail|face|show me/, ["Show you what, in the dark? I'm a person and I'm freezing."], ["Don't look down. Look me in the eyes."]],
-  [/kall?ikan|monster|demon|are you human/, ["Cross yourself. Triantafyllia told you those tales to get you to sleep."], ["Your grandmother told those tales. She didn't like me either."]],
-  [/grandm|granny/, ["A good woman, Triantafyllia. She'd never leave me in the snow."], ["Your grandmother never opened to me. You're a kinder person."]],
+  [/kall?ikan|monster|demon|are you human/, ["Cross yourself. Triantafyllia told you those tales to get you to sleep.", "Cross yourself and take a good look at me. Do I seem like one?"], ["Your grandmother told those tales. She didn't like me either."]],
+  [/grandm|granny/, ["A good woman, Triantafyllia. She'd never leave me in the snow.", "Your grandmother? I remember her by the hearth, with that notebook on her knees."], ["Your grandmother never opened to me. You're a kinder person."]],
   [/fire|warm|hearth/, ["Just a bit of fire. So my hands can thaw.", "Don't let it go out, whatever you decide about me."], ["That's a big fire. Won't you let it burn down a little?", "Is it keeping you warm, or keeping you hidden?"]],
   [/what do you want|why|what are you doing|this hour|came/, ["I've nowhere else to go. Yours is the only house with a light.", "If I knew another door to knock on, I'd knock on it.", "Triantafyllia always opened on nights like this. That's why I came."], ["I saw the light. I always look for where the light is.", "You called me. Don't you remember?", "Your grandmother owes me a door."]],
   [/carol|sing|song|verse/, ["Kings from the East came... with gifts they came. With gifts. Now open."], ["Kings from the East came... with gifts they came. With gifts. Now open."]],
@@ -208,10 +209,10 @@ function prompt(v, history, overheard, extra = "") {
 - Call the player's grandmother only "your grandmother", never by her name.
 ${overheard.length ? `- You were eavesdropping earlier. The player said to someone else: ${JSON.stringify(overheard.slice(-4))}. You may, rarely, throw some of it back.` : ""}`
     : `SECRET: you are a real human being, frozen and frightened.
-- You tell the truth. If the answer contains three, thirteen or thirty, say it normally, as a word.
+- You tell the truth. ${v.shaken ? "Fear has you flustered: avoid every number and never say three, thirteen or thirty." : "If the answer contains three, thirteen or thirty, say it normally, as a word."}
 - If asked the time, do not say it is three.
 - If asked to count, the first time you get annoyed and refuse. The second time you count normally.
-- The player's grandmother was called Triantafyllia. She died in the autumn. If she comes up, use her name.`;
+- The player's grandmother was called Triantafyllia. She died in the autumn. ${v.names ? "If she comes up, use her name." : "Do not say her name, say “your grandmother”."}`;
   return `You are playing a role in a horror game. Christmas night, snow, a Greek mountain village. You stand outside a closed door and want to be let in. The player is inside.
 You are: ${v.who}.
 Facts about this person: ${v.note}
@@ -227,32 +228,126 @@ YOU:`;
 const NIGHT_TEXT = [
   { date: "25 December", title: "The door", page: "My child, from Christmas to Epiphany the kallikantzaroi come up and borrow the neighbours' voices. They cannot say “three”. Not third, not thirteen, not thirty. Ask something whose answer holds it, but don't say it yourself. And if you open to nobody, the fire will not last the night." },
   { date: "26 December", title: "The sieve", page: "Hang the sieve on the door. A person will call you mad. The other kind will stop to count the holes and never finish. Once a night, because while it hangs there the house freezes." },
-  { date: "27 December", title: "Two at the door", page: "Sometimes they come two together. One will tell you not to trust the other. Talk to both. The door only fits one." },
-  { date: "28 December", title: "The telephone", page: "The telephone still works. If you hear on the line the one who is standing at the door, one of the two is lying." },
-  { date: "29 December", title: "The one you left", page: "What you left outside comes back. Sometimes what you let in comes back too." },
+  { date: "27 December", title: "Two at the door", page: "Sometimes they come two together. One will tell you not to trust the other. Talk to both. The door only fits one. And if you do not hear “three”, don't be hasty: fear can take a person's tongue too. Ask what I have written beside their name. The false one will get something wrong." },
+  { date: "28 December", title: "The telephone", page: "The telephone still works. If you hear on the line the one who is standing at the door, one of the two is lying. And take care: every night they listen to what you ask, and learn the right answer. Ask something you haven't asked before." },
+  { date: "29 December", title: "The one you left", page: "What you left outside comes back. Sometimes what you let in comes back too. When you add wood, watch who comes nearer the light and who draws back. It is no proof, but it tells you something." },
   { date: "30 December", title: "Ice on the glass", page: "Tonight the glass will freeze over. No matter. Eyes are easily fooled, but their mouths are not." },
   { date: "31 December", title: "The carols", page: "In our village the carol goes: “Three kings from the East came, with three gifts they came.” Make them sing it. Whoever sings the numbers too is a person. Whoever drops them may only be frozen stiff, so ask something of their own as well." },
   { date: "1 January", title: "Inside", page: "Someone went out for wood and came back. It was not the same one who came back. Find who, and put them out. Put out the wrong one and you are left alone with it." },
   { date: "2 January", title: "The mute", page: "One whose voice has frozen will answer by knocking on the door. Count the knocks. Even with a hand they cannot say it." },
-  { date: "3 January", title: "Triantafyllia", page: "My name is Triantafyllia. In our tongue “trianta” is thirty: hear my name and you'll see why they cannot say it. Those who know me use it. If you see me at the door, it is not me." },
+  { date: "3 January", title: "Triantafyllia", page: "My name is Triantafyllia. In our tongue “trianta” is thirty: hear my name and you'll see why they cannot say it. Tonight you will hear my voice at the door. It may be me, because on nights like these souls come home too. It may not. I drank my coffee from the blue cup with the cracked handle. And you held my sleeve to fall asleep." },
   { date: "4 January", title: "The chimney", page: "At the end it will ask you for something. It will say one person is enough to fill it. Have the fire strong when you say no." },
   { date: "5 January", title: "You", page: "The eve of Epiphany. Tonight someone you know very well will knock. I can't tell you whether to open. I did." }
 ];
 
 const GRANDMA = {
-  id: "grandma", name: "Grandma", the: "your grandmother", fake: true, pitch: 190,
+  id: "grandma", name: "Grandma", the: "your grandmother", pitch: 190,
   who: "the player's grandmother, sweet, knows everything about the child",
-  note: "Your grandmother. She died in the autumn.", asks: ["What is your name?", "When did you die?", "Do you remember when I was little?"], num: [],
+  note: "Your grandmother. She died in the autumn.", asks: ["What is your name?", "How did you get me to sleep?", "Which cup is yours?", "When did you die?"], num: [],
   hello: "Let me in, my child. I got cold where you all put me. It's your grandma.",
+  // Pattern, what both can say, what only the false one lets slip.
   lines: [
-    [/name|called/, "", "You've called me Grandma since you could talk. Isn't that enough?"],
-    [/die|dead|funeral|grave/, "", "That's what they told you. Look at me. Do I look dead?"],
-    [/little|remember|child/, "", "You slept with the light on and held my sleeve. Open, and let me hold yours."],
-    [/notebook/, "", "What I wrote in there, I wrote before I knew how cold it is outside."],
-    [/grandm|granny/, "", "Yes, your grandma. Who else would come at this hour? Open up."],
-    [/what do you want|why|what are you doing|this hour|came/, "", "I came to see my house. And my child. Open up."]
+    [/name|called/, "You've called me Grandma since you could talk. Isn't that enough?", "Any name you like. You choose."],
+    [/sleep|sleeve|little|remember/],
+    [/\bcup\b|\bmug\b|coffee/],
+    [/die|dead|funeral|grave/, "In the autumn. It didn't hurt, I only got cold.", "That's what they told you. Look at me. Do I look dead?"],
+    [/notebook/, "What I wrote in there, I wrote before I knew how cold it is outside.", "Burn that notebook. Paper makes such a warm fire."],
+    [/grandm|granny/, "Yes, your grandma. Who else would come at this hour?", "Your grandma. Isn't that who you want?"],
+    [/what do you want|why|what are you doing|this hour|came/, "I came to see my house. And my child.", "To come in. All these years I've smelled this house from outside."]
   ]
 };
+
+// What the notebook says of each neighbour and can be checked: topic number, answers that agree with it, answers that do not.
+// No line here holds the word, because the false ones say the right answers too.
+const FACTS = {
+  stathis: {
+    2: { right: ["I've had Mourgos since he was a pup. I heard him crying down by the stream, and then nothing.", "Had him from a pup, Mourgos. First time he hasn't come back."],
+      wrong: ["I found Mourgos on the road last year, full grown. He's still not used to me.", "Mourgos? He was old when they gave him to me. I never saw him small."] },
+    3: { right: ["Sixty two. And tonight I feel every one.", "Sixty-two, child, and knees of a hundred."],
+      wrong: ["I'm past seventy. Don't wear me out.", "Fifty five. It's the mountain sun that aged me."] },
+  },
+  lenio: {
+    2: { right: ["Geese, don't laugh. One chased me all the way to the square once.", "Geese. I wasn't scared of the dark, not till tonight."],
+      wrong: ["Dogs. The geese I feed myself every morning.", "Cats, the way they stare at night. I like geese."] },
+    3: { right: ["Above the bakery. It smells of bread till morning.", "Above the bakery, the door with the little bell."],
+      wrong: ["Next to the school. The bakery is a long way from our house.", "Behind the square. Only Dad goes to the bakery."] },
+  },
+  vaso: {
+    2: { right: ["The left one, the bad one. It's caught the cold and won't obey.", "It's the left. I fell on the ice last year and it never set right."],
+      wrong: ["The right one, my little bird. That's the one that always troubles me.", "My right knee. The other still holds me up."] },
+    4: { right: ["Next to the church, with the flowerpots. It's a long way on a leg like this.", "Next to the church, the low house. I left the light on."],
+      wrong: ["Down by the spring, my little bird. I walked up from there.", "Across from the school. I hear the children every morning."] },
+  },
+  giorgis: {
+    1: { right: ["Lost since the summer. I felt my way here.", "I've been hunting for them since summer. Yesterday I blessed a stove."],
+      wrong: ["In my pocket. The snow fogged them, so I took them off.", "They broke the other day, on the church steps."] },
+    3: { right: ["In the cell behind the altar. It leaks, but it has a stove.", "Behind the altar, one cell and that's all."],
+      wrong: ["In my father's house, beside the bakery. I only go to the church for the service.", "Over the coffee shop. It's noisy, but it's warm."] },
+  },
+  antonis: {
+    2: { right: ["The yellow one, yes. I left it under the snow.", "It swallowed some snow and died. I'll find it though, it's yellow."],
+      wrong: ["The red one? It died at the bend. You can see it for miles against the snow.", "I leaned it on a fir tree. It's green, you can't tell it from the branches."] },
+    3: { right: ["One's missing, and the whole district makes fun of it.", "I left it in a walnut. I've whistled nicely through the gap ever since."],
+      wrong: ["I have all my teeth. And the new ones.", "Nothing happened to any tooth. They're all sound."] },
+  },
+  marina: {
+    1: { right: ["With my left. My own teacher used to tie it down.", "The left. There's always a smudge on that palm."],
+      wrong: ["With my right, like everyone. What does it matter now?", "The right. My left can't draw a straight line."] },
+    4: { right: ["Above the school, with the blue shutter.", "Over the classroom. The blue shutter bangs all night."],
+      wrong: ["Above the school, the one with the red shutter.", "In a room next to the church. Nobody lives at the school."] },
+  },
+  fotis: {
+    1: { right: ["I fell off the mulberry, and you told Mum the wind pushed me.", "The mulberry branch gave and down I went. You ran to fetch grandma."],
+      wrong: ["I slipped on the steps at home. You were asleep.", "Stathis's donkey threw me. We both cried."] },
+    2: { right: ["Keep the field, and the pear tree with it. I came to say sorry.", "Two rocks and a pear tree, that's all it was, and we fell out over it."],
+      wrong: ["I don't want the vineyard any more. Keep it.", "Not for the olives. Keep the field, and keep its olive trees."] },
+  },
+  elpida: {
+    2: { right: ["I whistle when I'm scared, to hear something of my own.", "Out of fear. I whistled the whole way."],
+      wrong: ["I whistle when I'm happy. When I'm scared I don't make a sound.", "To stay awake at the wheel. I'm never scared."] },
+    3: { right: ["Closed, from the bridge on. Not even with chains.", "I got stuck at the bridge. Nothing passes beyond it."],
+      wrong: ["I cleared the bridge. It's blocked higher up, at the mill.", "The road is open all the way to town. I've just driven it."] },
+  },
+  grandma: {
+    1: { right: ["You held my sleeve until sleep took you.", "With my sleeve in your fist. Many nights I slept in the chair too."],
+      wrong: ["I sang to you, and you held my braid.", "Hugging the cat. You didn't want me near."] },
+    2: { right: ["The blue one, with the cracked handle. Don't throw it out.", "The blue one. You cracked the handle, and I never told on you."],
+      wrong: ["The white one, with the little flowers. Is it still on the shelf?", "The red one you gave me. I never drank from any other."] },
+  },
+};
+// Said instead of the word by a frightened person and by a kallikantzaros alike, so that silence alone proves nothing.
+const DODGE = {
+  stathis: {
+    0: ["The children? They're fine. All of them. Don't remind me tonight.", "They're all far off, at sea. I can't talk about them now."],
+    1: ["Past the spring. You've been coming since you were small, don't you remember?", "Down from the spring. In this snow it all looks the same to me."],
+  },
+  lenio: {
+    0: ["Don't ask me about the little ones, I'll cry.", "The little ones are asleep. I want to be with them."],
+    1: ["Old enough. That's what Dad says.", "Twelve. Why are you asking me that now?"],
+  },
+  vaso: {
+    0: ["My cats... I don't even know if they got indoors. Don't upset me.", "They'll be hungry, poor things. I don't want to think about it."],
+    1: ["Since I was a girl, my little bird. Who can remember years in cold like this.", "Years and years. I was the first to hold you, too."],
+  },
+  giorgis: {
+    0: ["The rope froze, my child. Don't ask me about the bell tonight.", "I ring it every evening, as much as needed. Tonight I couldn't."],
+  },
+  antonis: {
+    0: ["Lots of villages. Don't make me remember them, my brain's frozen.", "I went where I could. Yours was the last."],
+  },
+  marina: {
+    0: ["I'm afraid for the children. I don't want to talk about the class now.", "A full class this year. I only want to know they're all at home."],
+    3: ["Too old for you to be testing me.", "Is that what you want to ask? As old as I look."],
+  },
+  fotis: {
+    0: ["A long time. Don't make me count it, I'm ashamed.", "Far too long. Don't you remember?"],
+  },
+  elpida: {
+    0: ["The snowplough, the same as always. I've no head for numbers.", "A big one, with a blade. It's stuck, that's all I know."],
+    1: ["I've lost count. I haven't shut my eyes.", "Many nights. I can't tell any more if I'm seeing or dreaming."],
+  },
+};
+for (const p of [...PEOPLE, GRANDMA]) Object.assign(p, { facts: FACTS[p.id], dodges: DODGE[p.id] || {} });
 
 const MORNING = [
   "Dawn. The notebook on the table has a page that was blank yesterday.",
@@ -275,18 +370,8 @@ const INSIDE = {
     "Sons I have, thank... I have them. At sea. One, and another, and another. Don't ask any more.",
   "My boys are away. Open up so I'm not away too.":
     "My boys are away. Sit by me so I'm not away too.",
-  "I don't count those things. Open up.":
-    "I don't count those things. Put a log on.",
-  "I'm not afraid of anything. I mean, I am. I'm very afraid. Open.":
-    "I'm not afraid of anything. I mean, I am. I'm very afraid. Come close.",
-  "Geese, don't laugh. But tonight I'm afraid of what's walking behind me.":
-    "Geese, don't laugh. But tonight I'm afraid of whoever's sitting with us.",
-  "A goose chased me all the way to the square once. But listen behind me now, please.":
-    "A goose chased me all the way to the square once. But watch the others now, please.",
   "Old enough to be out, aren't I?":
     "Old enough to stay up, aren't I?",
-  "I'm a bit scared of you, not opening.":
-    "I'm a bit scared of you, looking at me like that.",
   "Three cats, my bird, and who'll feed them if I stay out here?":
     "Three cats, my bird, and who'll feed them if you put me out there?",
   "Seventy eight, and I don't want my next birthday on your steps.":
@@ -299,10 +384,6 @@ const INSIDE = {
     "I've got something for you. Come close and sign.",
   "A letter from your grandma. She wants me inside.":
     "A letter from your grandma. She wants me to stay inside.",
-  "Let me in and I'll tell you how I lost it. It's a good one.":
-    "Let me sit and I'll tell you how I lost it. It's a good one.",
-  "Open up and let's talk like people.":
-    "Sit down and let's talk like people.",
   "Wherever they open to me.":
     "Wherever they keep me.",
   "I'm freezing out here and you want sums? Open up.":
@@ -397,6 +478,12 @@ const T = {
   aiReturned: "The player already knows you from another night.", aiPrefix: /^YOU:\s*/,
   wordOut: "The word left your mouth. The fire bent to catch it.", nameHurts: "Don't... don't call me that.",
   nameWorks: "You said her name. Whatever was at the door bows, shrinks, and runs off on all fours.",
+  soulName: "That is my name. Now I know you read the notebook.", nameCost: "Her name hides the word. The fire bent to catch it.",
+  soulSieve: "Higher, my child. That's where I used to hang it.",
+  soulIn: "Nobody came in. But the fire rose, and the cushion on her chair sank.", soulAway: "There were no footsteps. Only someone straightening the doormat before they left.",
+  isSoul: "it really was her. ", didSoulIn: "She sat in her place.", didSoulAway: "You left her outside.",
+  fireNear: "The fire flares up. The shadow at the glass comes closer to the light.", fireBack: "The fire flares up. The shadow at the glass takes a step back.",
+  hearthNear: the => `The fire flares up. ${the} leans closer to it.`, hearthBack: the => `The fire flares up. ${the} pulls the chair further back.`,
   silentNow: "It has gone quiet. It is waiting for you to decide.", flash: "The one you turned away threw itself at the glass before leaving. It did not get in. Only the shape of its hand is left in the frost.",
   sieveHang: "You hang the sieve on the door.", sieveSelf: "You look at it from outside. You smile. You do not count.",
   sieveFake: "One... two... one... two... one... two... Take it out of my sight!", sieveHuman: "A sieve? I'm freezing and you're hanging up sieves?",
@@ -431,7 +518,8 @@ const T = {
   how: "How to play",
   howto: [
     ["Listen", "Someone knocks and says who they are. It may be a neighbour, or a kallikantzaros with the neighbour's voice."],
-    ["Ask", "You have three questions for each visitor. A kallikantzaros cannot say “three”. Ask something whose answer holds it. The notebook says what we know about everyone."],
+    ["Ask", "You have three questions for each visitor. A kallikantzaros cannot say “three”. Ask something whose answer holds it."],
+    ["Compare", "From night 3 fear makes people stumble too. Then ask what the notebook says about each of them. A kallikantzaros gets at least one thing wrong, but it learns whatever you ask often."],
     ["Don't say it yourself", "If you type the word, the fire drops sharply."],
     ["Decide", "Tap “Open” or “Send away” twice. Open to a kallikantzaros and you lose. Open to no human at all and you won't last the night."],
     ["Keep the fire", "It sinks with time, with every question and when you leave a person outside. Add wood before it goes out. Every person you let in brings a log."],
