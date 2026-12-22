@@ -133,7 +133,7 @@
     $("restart").textContent = T.restart;
     $("wood").textContent = T.wood(2);
     $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false;
-    Object.assign(Scene, { visitor: null, second: null, frost: false, scare: 0, dawn: 0, ajar: 0 });
+    Object.assign(Scene, { visitor: null, second: null, frost: false, scare: 0, dawn: 0, ajar: 0, unmasked: null });
   }
   window.claude?.use?.("sample").then(s => { if (s) { ask = s; $("aiRow").hidden = false; } }).catch(() => {});
 
@@ -257,7 +257,7 @@
     Analytics.once(`night-${n + 1}`);
     g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, flashed: false, over: false, busy: true,
       said: [], met: [], saved: [...keep.saved], frozen: [...keep.frozen], handed: keep.handed, sieved: false };
-    Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 });
+    Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
@@ -438,7 +438,7 @@
       }
       await speak(T.nameHurts, v, me);
       if (me !== run) return;
-      Sound.scratch(); Scene.target = 0; v.choice = "away";
+      Sound.scratch(); Scene.target = 0; v.choice = "away"; Scene.unmasked = v;
       add(T.nameWorks, "note");
       await wait(2000);
       return me === run && next(me);
@@ -544,6 +544,8 @@
     if (!target.fake && target.id !== "grandma") { g.humans++; if (open) g.welcomed++; }
     // At a pair, whoever is not let in stays outside.
     const others = e.type === "pair" ? g.list.filter(x => x !== target) : [];
+    // From here on the game gives this one away, so the face may do the same.
+    if (target.fake) Scene.unmasked = target;
     if (open) {
       Sound.creak();
       for (let i = 0; i <= 20; i++) { if (me !== run) return; Scene.ajar = i / 20; await wait(45); }

@@ -2,7 +2,12 @@
 const Scene = (() => {
   const cv = document.getElementById("view"), c = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null };
+  // The portraits, one for each neighbour and mood. Until one has loaded, the hooded shape stands in for it.
+  const load = name => { const i = new Image(); i.src = `faces/${name}.webp`; return i; };
+  const PEOPLE_FACES = ["stathis", "lenio", "vaso", "giorgis", "antonis", "marina", "fotis", "elpida", "grandma"];
+  const faces = Object.fromEntries(PEOPLE_FACES.map(id => [id, { calm: load(`${id}-calm`), scared: load(`${id}-scared`), wrong: load(`${id}-wrong`) }]));
+  const beast = load("kallikantzaros");
   let W = 0, H = 0, room, door, box;
   const flakes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: .05 + Math.random() * .1, r: .6 + Math.random() * 1.5 }));
   const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -82,7 +87,7 @@ const Scene = (() => {
     g.fillStyle = "#8a4c2f"; g.fillRect(w.x - p, w.y - p, w.w + p * 2, 2);
     g.clearRect(w.x, w.y, w.w, w.h);
     g.fillStyle = "#2b130c";
-    g.fillRect(w.x + w.w / 2 - 3, w.y, 6, w.h); g.fillRect(w.x, w.y + w.h * .55, w.w, 6);
+    g.fillRect(w.x, w.y + w.h * .8, w.w, 6);   // one low bar, so the faces can be read
   }
 
   function drawNight(t) {
@@ -115,15 +120,32 @@ const Scene = (() => {
     c.globalAlpha = 1;
   }
 
-  // The same hooded shape for everyone; only size and small movements differ.
+  // The mood never tells who is false: everyone is calm, and everyone looks afraid when the fire runs low or
+  // when sent away. The wrong smile shows only once the game itself has given the false one away.
+  const mood = v => s.unmasked === v ? "wrong" : s.fire < .3 || v.choice === "away" ? "scared" : "calm";
+
   function figure(t, v, dx, scale) {
     const w = box.win, k = s.near, move = calm.matches ? 0 : 1;
     const size = w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale;
     const shiver = move * (v.shivers ? Math.sin(t * 34) * .7 : 0);
     c.save();
     c.globalAlpha = Math.min(1, k * 1.4);
+    const u = size, img = faces[v.id]?.[mood(v)];
+    if (img?.complete && img.naturalWidth) {
+      // Placed by the chin, so every head sits at the same height in the window.
+      // The child is shorter than the rest, but close enough to the glass to be seen.
+      const S = u * (v.id === "lenio" ? 1.95 : 1.75), chin = w.h * (v.id === "lenio" ? .76 : .72);
+      c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + chin);
+      c.fillStyle = "#0b0d0d";
+      c.beginPath(); c.moveTo(-S * .24, S * .45); c.lineTo(S * .24, S * .45);   // the rest of the coat, seen when the door opens
+      c.lineTo(S * .3, box.h); c.lineTo(-S * .3, box.h); c.fill();
+      c.rotate(v.tilt || 0);
+      c.drawImage(img, -S / 2, -S * .528, S, S);
+      c.restore();
+      return;
+    }
+    // Your own voice has no portrait: a hooded shape.
     c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + w.h * 1.04);
-    const u = size;
     c.fillStyle = "#0b0d0d";
     c.beginPath(); c.moveTo(-u * .52, u * .2); c.bezierCurveTo(-u * .5, -u * .35, -u * .25, -u * .42, 0, -u * .45);
     c.bezierCurveTo(u * .25, -u * .42, u * .5, -u * .35, u * .52, u * .2); c.fill();
@@ -143,44 +165,13 @@ const Scene = (() => {
     c.restore();
   }
 
+  // The kallikantzaros, rushing at the glass: it grows until its face fills the screen.
   function face(k) {
-    const r = rnd(9), u = Math.min(W, H * 1.2) * (.25 + k * .95), x = W / 2, y = H * .5;
     c.fillStyle = "#050202"; c.fillRect(0, 0, W, H);
-    c.save(); c.translate(x, y);
-    c.fillStyle = "#1d0f0c";
-    for (const m of [-1, 1]) {
-      c.beginPath(); c.moveTo(m * u * .3, -u * .12); c.quadraticCurveTo(m * u * .8, -u * .5, m * u * .68, u * .02); c.quadraticCurveTo(m * u * .5, u * .02, m * u * .3, u * .1); c.fill();
-      c.fillStyle = "#3c2a20";
-      c.beginPath(); c.moveTo(m * u * .14, -u * .36); c.quadraticCurveTo(m * u * .3, -u * .75, m * u * .1, -u * .9); c.quadraticCurveTo(m * u * .14, -u * .62, m * u * .02, -u * .38); c.fill();
-      c.fillStyle = "#1d0f0c";
-    }
-    c.beginPath(); c.ellipse(0, 0, u * .4, u * .52, 0, 0, 7); c.fill();
-    c.lineWidth = Math.max(1, u * .007);
-    for (let i = 0; i < 230; i++) {
-      const a = r() * 6.28, q = .74 + r() * .3, hx = Math.cos(a) * u * .4 * q, hy = Math.sin(a) * u * .52 * q;
-      c.strokeStyle = r() > .6 ? "#5a3526" : "#120706";
-      c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx * (1.15 + r() * .2), hy * 1.15 + u * .06); c.stroke();
-    }
-    c.fillStyle = "#4e2c21";
-    c.beginPath(); c.ellipse(0, -u * .03, u * .27, u * .3, 0, 0, 7); c.fill();
-    for (const m of [-1, 1]) {
-      c.fillStyle = "#080202"; c.beginPath(); c.ellipse(m * u * .13, -u * .12, u * .1, u * .085, m * .3, 0, 7); c.fill();
-      c.fillStyle = "#ff3b14"; c.beginPath(); c.arc(m * u * .125, -u * .115, u * .042, 0, 7); c.fill();
-      c.fillStyle = "#fff0c8"; c.beginPath(); c.ellipse(m * u * .125, -u * .115, u * .03, u * .007, 0, 0, 7); c.fill();
-      c.strokeStyle = "#1a0a07"; c.lineWidth = u * .035;
-      c.beginPath(); c.moveTo(m * u * .03, -u * .17); c.lineTo(m * u * .25, -u * .25); c.stroke();
-    }
-    c.fillStyle = "#120504"; c.beginPath(); c.ellipse(-u * .03, u * .03, u * .02, u * .03, .4, 0, 7); c.ellipse(u * .03, u * .03, u * .02, u * .03, -.4, 0, 7); c.fill();
-    const mh = u * (.05 + k * .15);
-    c.fillStyle = "#1c0303"; c.beginPath(); c.ellipse(0, u * .22, u * .25, mh, 0, 0, 7); c.fill();
-    c.fillStyle = "#d8c79b";
-    for (let i = -5; i <= 5; i++) {
-      const tx = i * u * .042, edge = Math.sqrt(1 - (tx / (u * .25)) ** 2) * mh;
-      for (const m of [-1, 1]) {
-        c.beginPath(); c.moveTo(tx - u * .02, u * .22 + m * edge); c.lineTo(tx + u * .02, u * .22 + m * edge); c.lineTo(tx + u * .004 * i, u * .22 + m * edge * (.25 + r() * .3)); c.fill();
-      }
-    }
-    c.restore();
+    if (!beast.complete || !beast.naturalWidth) return;
+    // Where the face is in the picture, as parts of its width and height.
+    const fx = .51, fy = .38, h = Math.min(W, H * 1.2) * (1.3 + k * 1.3), w = h * beast.naturalWidth / beast.naturalHeight;
+    c.drawImage(beast, W / 2 - w * fx, H * .5 - h * fy, w, h);
   }
 
   function light(t) {
