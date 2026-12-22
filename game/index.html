@@ -59,6 +59,8 @@
         <button id="startHow" type="button" data-t="how">Πώς παίζεται</button>
         <button id="startSettings" type="button" data-t="settings">Ρυθμίσεις</button>
       </div>
+      <button id="install" type="button" class="wide" data-t="install" hidden>Εγκατάσταση στο κινητό</button>
+      <p id="installNote" role="status" hidden></p>
       <p class="small" data-t="small">Βάλε ακουστικά. Έχει απότομο τρόμαγμα. Η πρόοδος σώζεται κάθε πρωί.</p>
     </div>
   </section>
@@ -104,6 +106,7 @@
       <div id="opts">
         <label class="opt"><span data-t="volume">Ένταση ήχου</span> <input id="volume" type="range" min="0" max="100" step="5"></label>
         <label class="opt"><input id="calm" type="checkbox"> <span data-t="calm">Πιο ήπιο τρόμαγμα</span></label>
+        <label class="opt"><span data-t="textSize">Μέγεθος γραμμάτων</span> <select id="textSize"><option value="1" data-t="textNormal">Κανονικά</option><option value="1.15" data-t="textBig">Μεγάλα</option><option value="1.3" data-t="textHuge">Πολύ μεγάλα</option></select></label>
         <label class="opt" id="buzzRow"><input id="buzz" type="checkbox"> <span data-t="buzz">Δόνηση στα χτυπήματα</span></label>
       </div>
       <button id="backupOpen" type="button" class="wide" data-t="backup">Μεταφορά προόδου</button>

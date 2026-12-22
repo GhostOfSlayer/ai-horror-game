@@ -46,7 +46,7 @@
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(keep)); } catch {} };
 
   const LINK = "https://ghostofslayer.github.io/ai-horror-game/", PREF_KEY = "dodeka-rythmiseis";
-  let prefs = { volume: 1, calm: false, buzz: true };
+  let prefs = { volume: 1, calm: false, buzz: true, text: 1 };
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREF_KEY)) }; } catch {}
   const scare = x => { if (!prefs.calm) Scene.scare = x; };
   const person = id => PEOPLE.find(p => p.id === id);
@@ -771,6 +771,22 @@
     else if (paused) resume();
     else pause();
   });
+  // ---------- installing on the phone ----------
+  // Some browsers hand over their own install window. For the rest the button says where to look.
+  let offer = null;
+  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  $("install").hidden = !!(installed || window.claude);
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); offer = e; $("installNote").hidden = true; });
+  addEventListener("appinstalled", () => { $("install").hidden = $("installNote").hidden = true; });
+  $("install").onclick = async () => {
+    Feedback.rec("[install]");
+    if (offer) { const o = offer; offer = null; o.prompt(); return; }
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    $("installNote").dataset.t = ios ? "installIos" : "installOther";
+    $("installNote").textContent = T[$("installNote").dataset.t];
+    $("installNote").hidden = false;
+    $("installNote").scrollIntoView({ block: "nearest" });
+  };
   for (const b of $("langs").children) b.onclick = () => {
     setLang(b.value);
     try { localStorage.setItem(LANG_KEY, b.value); } catch {}
@@ -780,8 +796,11 @@
   $("share").onclick = share;
   $("volume").value = prefs.volume * 100; $("calm").checked = prefs.calm; $("buzz").checked = prefs.buzz;
   $("buzzRow").hidden = !navigator.vibrate;
+  const textSize = () => document.documentElement.style.setProperty("--fs", prefs.text);
+  $("textSize").value = prefs.text; textSize();
   $("opts").oninput = () => {
-    prefs = { volume: $("volume").value / 100, calm: $("calm").checked, buzz: $("buzz").checked };
+    prefs = { volume: $("volume").value / 100, calm: $("calm").checked, buzz: $("buzz").checked, text: +$("textSize").value };
+    textSize();
     Sound.set(prefs.volume, prefs.calm);
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
   };
