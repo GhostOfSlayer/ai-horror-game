@@ -61,7 +61,8 @@
   try { heard = { ...heard, ...JSON.parse(localStorage.getItem(HEARD_KEY)) }; } catch {}
   const remember = () => { try { localStorage.setItem(HEARD_KEY, JSON.stringify(heard)); } catch {} };
   const visitsOf = id => heard.seen[id] || 0;
-  const speaker = (p, fake, tab) => ({ ...p, fake, tab, visit: visitsOf(p.id), asked: 0, history: [], knows: true });
+  const speaker = (p, fake, tab) => ({ ...p, fake, tab, visit: visitsOf(p.id), asked: 0, history: [], knows: true,
+    sings: !fake && Math.random() < .5 });   // on the night of the carols, not every person gets the whole verse out
   // The grandmother's own name may be spoken by the player without cost.
   const playerSaysThree = t => saysThree(plain(t).replace(T.herName, ""));
 
@@ -70,6 +71,7 @@
     const t = plain(text), side = v.fake ? 1 : 0;
     const own = v.lines.find(l => l[0].test(t));
     if (own) return own[1 + 2 * (v.visit % ((own.length - 1) / 2)) + side];
+    if (NIGHTS[g.night].carols && t === plain(T.carolsAsk)) return v.sings ? T.carolTrue : T.carolFake;
     const i = COMMON.findIndex(l => l[0].test(t));
     const list = i < 0 ? SHRUG[side] : COMMON[i][side + 1 + (i === 0 && g.night % 2 ? 2 : 0)];
     // Counting: everyone refuses the first time, and only a second ask with the same person tells them apart.
@@ -79,6 +81,8 @@
     heard.turns[key] = turn + 1; remember();
     return list[turn % list.length];
   }
+
+  const swallow = (text, words) => text.replace(words, w => playerSaysThree(w) ? "" : w);
 
   // ---------- title screen ----------
   function title() {
@@ -305,7 +309,7 @@
     for (const who of g.list) {
       if (me !== run || g.over) return;
       let hello = who.hello;
-      if (night.carols && e.type === "one") hello = who.fake ? T.carolFake : T.carolTrue;
+      if (night.carols && e.type === "one") hello = who.sings ? T.carolTrue : T.carolFake;
       if (night.mute) hello = null;
       if (e.type === "pair") {
         hello = who.hello;
@@ -349,7 +353,7 @@
     if (!useAI) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
     const extra = [
-      NIGHTS[g.night].carols ? T.aiCarols(v.fake) : "",
+      NIGHTS[g.night].carols ? T.aiCarols(v.sings) : "",
       v.rival ? T.aiRival(v.rival.the, v.fake) : "",
       g.events[g.n - 1].type === "return" ? T.aiReturned : "",
       indoors() ? T.aiInside : ""
@@ -774,14 +778,34 @@
   // Inside claude.ai the page is served whole and has no server of its own to ask.
   $("update").hidden = !!window.claude;
   // A call or another app must not cost the player the fire.
-  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-  addEventListener("keydown", e => {
-    if (e.key !== "Escape" || !$("feedback").hidden) return;
-    if (!$("howto").hidden) closeHowto();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { pause(); Sound.pause(); }
+    else if (!paused) Sound.resume();
+  });
+  // Closes whatever is on top, or pauses the night. False when there is nothing to step back from.
+  function back() {
+    if (!$("feedback").hidden) $("fbClose").click();
+    else if (!$("howto").hidden) closeHowto();
     else if (!$("backup").hidden) closeBackup();
     else if (!$("settings").hidden) closeSettings();
     else if (paused) resume();
+    else if (!g || g.over) return false;
+    else if (!$("notebook").hidden) $("shut").click();
     else pause();
+    return true;
+  }
+  addEventListener("keydown", e => { if (e.key === "Escape" && $("feedback").hidden) back(); });
+  // The phone's back button would leave the game. While there is something to step back from,
+  // one extra history entry catches it. It is added after a tap, or browsers ignore it.
+  let guarded = !!history.state?.guard;
+  const guard = () => {
+    const busy = (g && !g.over) || ["feedback", "howto", "backup", "settings"].some(id => !$(id).hidden);
+    if (busy && !guarded) { history.pushState({ guard: true }, ""); guarded = true; }
+  };
+  addEventListener("click", guard);
+  addEventListener("popstate", () => {
+    guarded = false;
+    if (back()) guard(); else history.back();
   });
   // ---------- installing on the phone ----------
   // Some browsers hand over their own install window. For the rest the button says where to look.
@@ -825,7 +849,7 @@
   };
   $("ask").onsubmit = e => {
     e.preventDefault();
-    const t = $("line").value;
+    const t = g && g.night >= 8 ? swallow($("line").value, /[\p{L}\p{N}]+/gu) : $("line").value;
     if (!t.trim() || !g || g.busy) return;
     $("line").value = "";
     question(t);
@@ -833,7 +857,8 @@
   // From the ninth night the word slips away from the player as they type it.
   $("line").oninput = () => {
     if (!g || g.night < 8) return;
-    const next = $("line").value.replace(T.vanish, "$1");
+    // A word is taken once it is finished, so that a longer one (her name) is not cut while being typed.
+    const next = swallow($("line").value, /[\p{L}\p{N}]+(?=[^\p{L}\p{N}])|\p{N}*3\p{N}*/gu);
     if (next !== $("line").value) $("line").value = next;
   };
   $("sieve").onclick = sieve;
