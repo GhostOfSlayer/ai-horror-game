@@ -515,6 +515,8 @@ const T = {
   install: "Install on your phone", installIos: "In Safari tap “Share”, then “Add to Home Screen”.",
   installOther: "Open the browser menu (⋮) and tap “Install app” or “Add to Home screen”. If you opened the link inside another app, open it in your browser first.",
   privacy: "Privacy: we count anonymously, through GoatCounter, that the game was opened, which night you reached, which endings you found, installs and shares. No cookies, no name, nothing you type. As with any web page, the service sees your browser type and country. Nothing is sent without internet or with “Do Not Track” on.",
+  language: "Language", langSure: "Tap again for English. The night starts over, your progress stays.",
+  wipe: "Erase progress and endings", wipeSure: "Sure? The endings are lost too",
   settings: "Settings", volume: "Sound volume", calm: "Gentler scares", buzz: "Vibrate on knocks",
   share: "Share", copied: "Copied",
   how: "How to play",

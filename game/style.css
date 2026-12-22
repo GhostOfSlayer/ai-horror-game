@@ -64,9 +64,10 @@ dd{margin:0}
 #aiRow{display:flex;gap:10px;align-items:flex-start;font-size:calc(15px*var(--fs,1));margin-bottom:14px}
 #aiRow input{min-height:0;width:22px;height:22px;flex:none;accent-color:var(--ember)}
 summary{min-height:44px;cursor:pointer}
-#langs{display:flex;gap:8px;margin-bottom:14px}
-#langs button{font-size:calc(15px*var(--fs,1))}
-#langs [aria-pressed=true]{border-color:var(--ember);background:#5a2a1a}
+.langs{display:flex;gap:8px}
+#langs{margin-bottom:14px}
+.langs button{font-size:calc(15px*var(--fs,1))}
+.langs [aria-pressed=true]{border-color:var(--ember);background:#5a2a1a}
 #fbOpen{position:absolute;z-index:3;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));font-size:calc(14px*var(--fs,1));min-height:40px;padding:4px 12px;background:#170b0acc}
 #feedback{z-index:4;background:var(--bg)}
 #feedback>div{margin-block:auto}
@@ -75,7 +76,7 @@ textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georg
 #fbReport{font-size:calc(13px*var(--fs,1))}
 #start>div,#end>div,.paper>div{padding-top:60px}
 #hint{flex:none;font-size:calc(14px*var(--fs,1));line-height:1.35;text-align:left;background:#3a1c12;border-color:var(--ember);color:var(--ink)}
-.opt{display:flex;gap:10px;align-items:center;min-height:44px;font-size:calc(15px*var(--fs,1))}
+.opt{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:44px;font-size:calc(15px*var(--fs,1))}
 .opt input[type=checkbox]{min-height:0;width:22px;height:22px;flex:none;accent-color:var(--ember)}
 .opt input[type=range]{flex:1;accent-color:var(--ember)}
 #opts{margin-bottom:10px}
@@ -92,7 +93,7 @@ textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georg
 #backup p:empty{display:none}
 #importNote{color:var(--snow)}
 #importCode{font-size:calc(16px*var(--fs,1));overflow-wrap:anywhere}
-#importLoad.sure{border-color:var(--ember);background:#5a2a1a}
+#importLoad.sure,#wipe.sure{border-color:var(--ember);background:#5a2a1a}
 .opt select{flex:1;min-height:44px;font:inherit;color:inherit;background:#0c0504;border:1px solid var(--line);border-radius:4px;padding:0 8px}
 #installNote{font-size:calc(14px*var(--fs,1));color:var(--dim)}
 #share{display:block;width:100%;margin-bottom:12px}

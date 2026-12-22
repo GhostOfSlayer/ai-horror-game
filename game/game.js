@@ -21,7 +21,7 @@
     document.title = T.title;
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
     for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", T[el.dataset.label]);
-    for (const b of $("langs").children) b.setAttribute("aria-pressed", b.value === T.code);
+    for (const b of document.querySelectorAll(".langs button")) b.setAttribute("aria-pressed", b.value === T.code);
     $("howList").replaceChildren(...T.howto.map(([head, text]) => {
       const li = document.createElement("li"), b = document.createElement("b");
       b.textContent = head; li.append(b, text); return li;
@@ -747,7 +747,40 @@
   const updateReady = () => paused ? T.updateReadyNight : T.updateReady;
   function settings() {
     updateRow(newer && updateReady());
+    langRow();
+    wipeRow();
     $("settings").hidden = false; $("settings").scrollTop = 0;
+    $("settingsClose").focus({ preventScroll: true });
+  }
+  // In the middle of a night the other language needs a second tap, because the night starts over.
+  let other = null;   // the language that waits for it
+  function langRow() {
+    other = null; $("langNote").hidden = true;
+  }
+  function chooseLang(code) {
+    setLang(code);
+    try { localStorage.setItem(LANG_KEY, code); } catch {}
+  }
+  function switchLang(code) {
+    if (code === T.code) return langRow();
+    if (paused && other !== code) {
+      other = code;
+      $("langNote").textContent = LANG[code].T.langSure; $("langNote").hidden = false;
+      return;
+    }
+    if (paused) abandon();
+    chooseLang(code);
+    title();
+    langRow(); wipeRow(); updateRow(newer && updateReady());
+  }
+  // "Start over" keeps the endings that were found. This takes them too, and only from the title screen.
+  function wipeRow() {
+    $("wipe").hidden = !!paused || !keep.done.length;
+    $("wipe").textContent = T.wipe; $("wipe").classList.remove("sure");
+  }
+  function wipe() {
+    if ($("wipe").textContent !== T.wipeSure) { $("wipe").textContent = T.wipeSure; $("wipe").classList.add("sure"); return; }
+    keep = fresh(); store(); title(); wipeRow();
     $("settingsClose").focus({ preventScroll: true });
   }
   function closeSettings() {
@@ -912,11 +945,9 @@
     $("installNote").hidden = false;
     $("installNote").scrollIntoView({ block: "nearest" });
   };
-  for (const b of $("langs").children) b.onclick = () => {
-    setLang(b.value);
-    try { localStorage.setItem(LANG_KEY, b.value); } catch {}
-    title();
-  };
+  for (const b of $("langs").children) b.onclick = () => { chooseLang(b.value); title(); };
+  for (const b of $("langRow").querySelectorAll("button")) b.onclick = () => switchLang(b.value);
+  $("wipe").onclick = wipe;
   $("play").onclick = begin;
   $("share").onclick = share;
   $("volume").value = prefs.volume * 100; $("calm").checked = prefs.calm; $("buzz").checked = prefs.buzz;
