@@ -2,7 +2,8 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:calc(17px*var(--fs,1))/1.5 Literata,Georgia,serif;overflow:hidden}
+/* In Literata the accent of a Greek capital hangs over the space before it («είμαι.Έχασα»), so spaces are wider. */
+body{margin:0;word-spacing:.12em;background:var(--bg);color:var(--ink);font:calc(17px*var(--fs,1))/1.5 Literata,Georgia,serif;overflow:hidden}
 h1,h2{font-family:"GFS Didot",Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 16px;text-wrap:balance}
 h1{font-size:clamp(42px,12vw,60px)}
 h2{font-size:34px}

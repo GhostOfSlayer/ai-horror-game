@@ -455,6 +455,7 @@ const T = {
   fireOut: ["The fire went out", "Something slid down the chimney. In the dark you never saw what.", "Last time you let the fire go out."],
   ring: "The telephone rings. At the same moment, there is a knock at the door.", phoneRule: name => `Both ends say they are ${name}. Only one is telling the truth. Talk to both, but remember: only the door can be opened.`,
   openDoor: "Open the door", keepShut: "Keep it shut",
+  phoneHello: name => `It's ${name}, ringing from home. Whoever is knocking at your door, it isn't me.`,
   lineWasFake: "On the line, the same voice laughs and hangs up. The false one was on the telephone.",
   lineWasReal: name => `From the receiver: “You did well. I'm at home.” That was not ${name} at the door.`,
   door: "Door", phone: "Telephone",
