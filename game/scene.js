@@ -106,11 +106,6 @@ const Scene = (() => {
       if (s.second) { figure(t, s.visitor, -.23, .8); figure(t, s.second, .23, .8); }
       else figure(t, s.visitor, 0, 1);
     }
-    if (s.frost) {
-      const ice = c.createRadialGradient(w.x + w.w / 2, w.y + w.h / 2, 0, w.x + w.w / 2, w.y + w.h / 2, w.h * .75);
-      ice.addColorStop(0, "#c9dcd6ee"); ice.addColorStop(1, "#eef6f2");
-      c.fillStyle = ice; c.fillRect(w.x, w.y, w.w, w.h);
-    }
     c.fillStyle = "#eef4ef";
     for (const f of flakes) {
       const y = calm.matches ? f.y : (f.y + t * f.v) % 1, x = (f.x + (calm.matches ? 0 : Math.sin(t * .6 + f.y * 9) * .03) + 1) % 1;
@@ -118,6 +113,13 @@ const Scene = (() => {
       c.beginPath(); c.arc(b.x + x * b.w, b.y + y * b.h, f.r, 0, 7); c.fill();
     }
     c.globalAlpha = 1;
+  }
+
+  function frost() {
+    const w = box.win;
+    const ice = c.createRadialGradient(w.x + w.w / 2, w.y + w.h / 2, 0, w.x + w.w / 2, w.y + w.h / 2, w.h * .75);
+    ice.addColorStop(0, "#c9dcd6ee"); ice.addColorStop(1, "#eef6f2");
+    c.fillStyle = ice; c.fillRect(w.x, w.y, w.w, w.h);
   }
 
   // The mood never tells who is false: everyone is calm, and everyone looks afraid when the fire runs low or
@@ -136,10 +138,9 @@ const Scene = (() => {
       // The child is shorter than the rest, but close enough to the glass to be seen.
       const S = u * (v.id === "lenio" ? 1.95 : 1.75), chin = w.h * (v.id === "lenio" ? .76 : .72);
       c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + chin);
-      c.fillStyle = "#0b0d0d";
-      c.beginPath(); c.moveTo(-S * .24, S * .45); c.lineTo(S * .24, S * .45);   // the rest of the coat, seen when the door opens
-      c.lineTo(S * .3, box.h); c.lineTo(-S * .3, box.h); c.fill();
       c.rotate(v.tilt || 0);
+      // The rest of the coat, seen when the door opens: the picture's last rows drawn on downwards, so the widths match.
+      c.drawImage(img, 0, img.naturalHeight - 3, img.naturalWidth, 2, -S / 2, S * .472, S, box.h);
       c.drawImage(img, -S / 2, -S * .528, S, S);
       c.restore();
       return;
@@ -213,6 +214,7 @@ const Scene = (() => {
     // An opening door swings on its left hinge.
     c.save();
     c.translate(box.x + j, 0); c.scale(1 - s.ajar * .72, 1); c.translate(-box.x, 0);
+    if (s.frost) frost();   // the ice is on the glass, so it swings with the door
     c.drawImage(door, 0, 0, W, H);
     c.restore();
     c.drawImage(room, 0, 0, W, H);
