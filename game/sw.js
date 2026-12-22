@@ -12,7 +12,8 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   const own = url.origin === location.origin, font = /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  if (e.request.method !== "GET" || !(own || font)) return;
+  // The check for updates asks with "no-store": it must hear from the server, never from the copy kept here.
+  if (e.request.method !== "GET" || e.request.cache === "no-store" || !(own || font)) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {

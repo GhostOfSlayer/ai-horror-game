@@ -98,6 +98,72 @@ async function switching(browser) {
   await page.close();
 }
 
+// Pause stops the fire and the visitor, settings open from there, and leaving starts the night over.
+async function pausing(browser) {
+  const page = await open(browser, "pause", { width: 360, height: 640 });
+  const state = () => page.evaluate(() => ({ fire: peek().g.fire, n: peek().g.n, log: document.getElementById("log").innerText }));
+  const check = (ok, what) => { if (!ok) problems.push("pause: " + what); };
+  const still = async what => {
+    await page.waitForTimeout(100);   // whatever was already being said this instant
+    const before = await state();
+    await page.waitForTimeout(1500);
+    check(JSON.stringify(await state()) === JSON.stringify(before), what);
+  };
+  await page.click("#play"); await page.click("#shut");
+  await page.click("#pause");
+  await still("the visitor came while paused");
+  await page.click("#resume"); await ready(page);
+  await page.click("#pause");
+  await still("the fire burned while paused");
+  await page.screenshot({ path: "/tmp/w/pause.png" });
+  await page.click("#pausedSettings");
+  await page.fill("#volume", "40");
+  await page.screenshot({ path: "/tmp/w/settings.png" });
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem("dodeka-rythmiseis")).volume) === .4, "volume was not kept");
+  await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+  check(!await page.isVisible("#paused") && !await page.isVisible("#settings"), "Escape does not go back");
+  const fire = (await state()).fire;
+  await page.waitForTimeout(1200);
+  check((await state()).fire < fire, "the fire does not burn after the pause");
+  // Another app comes to the front.
+  await page.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); delete document.hidden; });
+  check(await page.isVisible("#paused"), "leaving the page does not pause");
+  await page.click("#resume");
+  // Leave in the middle of an answer: none of it may reach the next night.
+  await page.click("#chips button >> nth=0");
+  await page.click("#pause"); await twice(page, "leave");
+  check(await page.isVisible("#start") && !await page.isVisible("#pause"), "leaving does not reach the title");
+  await page.click("#play");
+  await page.waitForTimeout(800);
+  const fresh = await state();
+  check(fresh.n === 0 && fresh.fire === 80 && !fresh.log.includes("\n\n"), "the old night went on: " + JSON.stringify(fresh));
+  const title = await night(page, true);
+  check(/1/.test(title), "the night does not finish after leaving: " + title);
+  check(!await page.isVisible("#pause"), "pause is offered on the end screen");
+  console.log("pause: then", title);
+  await page.close();
+}
+
+async function updating(browser) {
+  const page = await open(browser, "update", { width: 360, height: 640 });
+  const check = (ok, what) => { if (!ok) problems.push("update: " + what); };
+  const press = async () => { await page.click("#update"); await page.waitForFunction(() => !document.getElementById("update").disabled); return page.innerText("#updateNote"); };
+  await page.click("#startSettings");
+  check(/20\d\d-/.test(await page.innerText("#updateNote")), "no version on screen");
+  check(/πιο νέα/.test(await press()), "same version not recognised");
+  await page.route("**/feedback.js", r => r.abort());
+  check(/internet/.test(await press()), "a failed check is not reported");
+  await page.unroute("**/feedback.js");
+  await page.route("**/feedback.js", r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(dir + "feedback.js", "utf8").replace(/VERSION = "[^"]+"/, 'VERSION = "2099-01-01a"') }));
+  check(/νέα έκδοση/.test(await press()), "newer version not found");
+  await page.screenshot({ path: "/tmp/w/update.png" });
+  await Promise.all([page.waitForEvent("load"), page.click("#update")]);
+  await page.click("#startSettings");
+  check((await page.innerText("#updateNote")).includes("2099-01-01a"), "the new version was not loaded");
+  console.log("update: checked");
+  await page.close();
+}
+
 function words() {
   const vm = require("vm"), box = {};
   vm.createContext(box);
@@ -128,7 +194,9 @@ function words() {
     campaign(browser, "english-ai-mock", { width: 390, height: 760 }, { lang: "en", mockAI: true }),
     campaign(browser, "with-losses", { width: 1100, height: 700 }, { lang: "el", from: 4, frozen: ["lenio", "antonis", "marina", "elpida", "fotis"] }),
     death(browser),
-    switching(browser)
+    switching(browser),
+    pausing(browser),
+    updating(browser)
   ]);
   await browser.close();
   console.log(problems.length ? problems.join("\n") : "no problems");

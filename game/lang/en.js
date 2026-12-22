@@ -322,6 +322,11 @@ const T = {
     keeper: ["The keeper", "You opened, and it really was you outside. You let yourself in and the kallikantzaroi left at Epiphany. You lost some people, but you saved more. In the morning the village is at your door: from next year you keep the fire, as your grandmother did."],
     empty: ["The empty village", "You opened, and it really was you outside. You are safe, and the kallikantzaroi left at Epiphany. But those you left in the snow or gave to the chimney outnumber those you saved. Nobody comes to find you. The village doors hang open."]
   },
+  pause: "Pause", pausedText: "The fire holds. Nobody is knocking.", resume: "Continue", back: "Back",
+  leave: "Title screen", leaveSure: "Sure? The night will start over",
+  version: v => `Version ${v}`, update: "Check for updates", updateCheck: "Checking...", updateNone: "You have the latest version.",
+  updateFound: "Load the new version", updateReady: "A new version is out. Your progress stays.", updateReadyNight: "A new version is out. Your progress stays, but tonight will start over.",
+  updateFailed: "The check did not work. See if you are online and try again.",
   settings: "Settings", volume: "Sound volume", calm: "Gentler scares", buzz: "Vibrate on knocks",
   share: "Share", copied: "Copied",
   bragDawn: n => `I made it through night ${n} of 12 in Until Epiphany. Would you open the door?`,
