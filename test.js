@@ -11,7 +11,7 @@ async function open(browser, name, viewport, mockAI, lang = "el") {
   // Served from a made-up web address: saved progress is not reliable across reloads on file://.
   await page.route("http://game.test/**", r => {
     const file = new URL(r.request().url()).pathname.slice(1);
-    const type = { js: "text/javascript", css: "text/css", html: "text/html; charset=utf-8" }[file.split(".").pop()];
+    const type = { js: "text/javascript", css: "text/css", html: "text/html; charset=utf-8", webp: "image/webp", mp3: "audio/mpeg" }[file.split(".").pop()];
     r.fulfill({ contentType: type, body: fs.readFileSync(dir + file) });
   });
   // Faster clock, and a hook that lets the test see who is fake.
