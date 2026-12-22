@@ -232,6 +232,36 @@ async function sizing(browser) {
   await page.close();
 }
 
+// A night is counted once, nothing personal travels, and the note is shown.
+async function counting(browser) {
+  const check = (ok, what) => { if (!ok) problems.push("count: " + what); };
+  const sent = [];
+  const page = await open(browser, "count", { width: 360, height: 640 });
+  await page.route("**/*.goatcounter.com/**", r => { sent.push(new URL(r.request().url())); r.fulfill({ contentType: "image/gif", body: "" }); });
+  // The test address ends in .test, which is never counted, so that rule is lifted here.
+  await page.route("**/analytics.js", r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(dir + "analytics.js", "utf8").replace('"ostafota-game"', '"probe"').replace("|\\.test$", "") }));
+  await page.reload();
+  await page.click("#startSettings");
+  check(await page.isVisible("#privacy"), "no privacy note");
+  await page.click("#settingsClose");
+  await page.click("#play");
+  await night(page, true);
+  await page.reload();
+  await page.click("#restart"); await page.click("#restart");
+  await page.click("#play");
+  await page.waitForTimeout(300);
+  const names = sent.map(u => u.searchParams.get("p"));
+  check(names.filter(n => n === "event-night-1").length === 1 && names.includes("event-dawn-1") && names.filter(n => n === "/").length === 2, "wrong counts: " + names);
+  check(sent.every(u => [...u.searchParams.keys()].every(k => "pte".includes(k))), "more than a name was sent");
+  const rules = await page.evaluate(() => {
+    const ok = { code: "x", protocol: "https:", hostname: "a.github.io", online: true };
+    return [ok, { ...ok, code: "" }, { ...ok, dnt: "1" }, { ...ok, online: false }, { ...ok, claude: true }, { ...ok, protocol: "file:" }].map(Analytics.allowed);
+  });
+  check(String(rules) === "true,false,false,false,false,false", "rules: " + rules);
+  console.log("count: checked");
+  await page.close();
+}
+
 function words() {
   const vm = require("vm"), box = {};
   vm.createContext(box);
@@ -265,6 +295,7 @@ function words() {
     switching(browser),
     pausing(browser),
     sizing(browser),
+    counting(browser),
     updating(browser),
     moving(browser)
   ]);
