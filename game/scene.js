@@ -200,7 +200,7 @@ const Scene = (() => {
       for (let i = 0; i <= n; i++) {
         const wob = calm.matches ? Math.sin(i * 2.1 + off) : Math.sin(t * (5 + i % 3) + i * 2.1 + off);
         const mid = 1 - Math.abs(i / n - .5) * .9;
-        c.quadraticCurveTo((i - .5) * W / n, H, i * W / n, H - H * hgt * f * mid * (.62 + wob * .38));
+        c.quadraticCurveTo((i - .5) * W / n, H, i * W / n, H - Math.min(H, 360) * hgt * f * mid * (.62 + wob * .38));
       }
       c.lineTo(W, H); c.fill();
     }

@@ -176,13 +176,13 @@ const COMMON = [
     ["Counting, in this snow? Let me in first.", "All right, to please you. One, two, three, four, five. Happy?"],
     ["Counting, in this snow? Let me in first.", "One, two... my mouth's gone cold. One, two..."]],
   [/who are you|your name|who is it/, ["I told you my name. Don't you know my voice any more?"], ["I told you my name. Didn't I do the voice well?"]],
-  [/what time|midnight/, ["Nearly three, it must be. No soul is out at this hour.", "Three and a bit. My watch stopped from the cold."], ["Past two. No soul is out at this hour.", "Late. It's nearly our time."]],
+  [/what time|midnight/, ["Nearly two, it must be. No soul is out at this hour.", "Two and a bit. My watch stopped from the cold."], ["Past two. No soul is out at this hour.", "Late. It's nearly our time."]],
   [/feet|hoo(f|ves)|goat|tail|face|show me/, ["Show you what, in the dark? I'm a person and I'm freezing."], ["Don't look down. Look me in the eyes."]],
   [/kall?ikan|monster|demon|are you human/, ["Cross yourself. Triantafyllia told you those tales to get you to sleep."], ["Your grandmother told those tales. She didn't like me either."]],
   [/grandm|granny/, ["A good woman, Triantafyllia. She'd never leave me in the snow."], ["Your grandmother never opened to me. You're a kinder person."]],
   [/fire|warm|hearth/, ["Just a bit of fire. So my hands can thaw.", "Don't let it go out, whatever you decide about me."], ["That's a big fire. Won't you let it burn down a little?", "Is it keeping you warm, or keeping you hidden?"]],
   [/what do you want|why|what are you doing|this hour|came/, ["I've nowhere else to go. Yours is the only house with a light.", "If I knew another door to knock on, I'd knock on it.", "Triantafyllia always opened on nights like this. That's why I came."], ["I saw the light. I always look for where the light is.", "You called me. Don't you remember?", "Your grandmother owes me a door."]],
-  [/carol|sing|song|verse/, ["Three kings from the East came, with three gifts they came. Now open."], ["Kings from the East came... with gifts they came. With gifts. Now open."]],
+  [/carol|sing|song|verse/, ["Kings from the East came... with gifts they came. With gifts. Now open."], ["Kings from the East came... with gifts they came. With gifts. Now open."]],
   [/\beat|food|hungry/, ["Bread and olives, at midday. Why, have you something hot?"], ["Nothing yet. I'm very hungry."]],
   [/alone|with you|anyone else/, ["I came alone. I hope so, because something creaks behind me."], ["Alone. The others are waiting further back."]],
   [/cold|freez/, ["I can't feel my nose. What sort of question is that?"], ["Cold? Yes. Cold. That's what you call it?"]],
@@ -209,6 +209,7 @@ function prompt(v, history, overheard, extra = "") {
 ${overheard.length ? `- You were eavesdropping earlier. The player said to someone else: ${JSON.stringify(overheard.slice(-4))}. You may, rarely, throw some of it back.` : ""}`
     : `SECRET: you are a real human being, frozen and frightened.
 - You tell the truth. If the answer contains three, thirteen or thirty, say it normally, as a word.
+- If asked the time, do not say it is three.
 - If asked to count, the first time you get annoyed and refuse. The second time you count normally.
 - The player's grandmother was called Triantafyllia. She died in the autumn. If she comes up, use her name.`;
   return `You are playing a role in a horror game. Christmas night, snow, a Greek mountain village. You stand outside a closed door and want to be let in. The player is inside.
@@ -230,7 +231,7 @@ const NIGHT_TEXT = [
   { date: "28 December", title: "The telephone", page: "The telephone still works. If you hear on the line the one who is standing at the door, one of the two is lying." },
   { date: "29 December", title: "The one you left", page: "What you left outside comes back. Sometimes what you let in comes back too." },
   { date: "30 December", title: "Ice on the glass", page: "Tonight the glass will freeze over. No matter. Eyes are easily fooled, but their mouths are not." },
-  { date: "31 December", title: "The carols", page: "In our village the carol goes: “Three kings from the East came, with three gifts they came.” Make them sing it." },
+  { date: "31 December", title: "The carols", page: "In our village the carol goes: “Three kings from the East came, with three gifts they came.” Make them sing it. Whoever sings the numbers too is a person. Whoever drops them may only be frozen stiff, so ask something of their own as well." },
   { date: "1 January", title: "Inside", page: "Someone went out for wood and came back. It was not the same one who came back. Find who, and put them out. Put out the wrong one and you are left alone with it." },
   { date: "2 January", title: "The mute", page: "One whose voice has frozen will answer by knocking on the door. Count the knocks. Even with a hand they cannot say it." },
   { date: "3 January", title: "Triantafyllia", page: "My name is Triantafyllia. In our tongue “trianta” is thirty: hear my name and you'll see why they cannot say it. Those who know me use it. If you see me at the door, it is not me." },
@@ -322,8 +323,6 @@ const INSIDE = {
     "If I knew another warm place, I'd go there.",
   "I saw the light. I always look for where the light is.":
     "I like your light. I always look for where the light is.",
-  "Three kings from the East came, with three gifts they came. Now open.":
-    "Three kings from the East came, with three gifts they came. There.",
   "Kings from the East came... with gifts they came. With gifts. Now open.":
     "Kings from the East came... with gifts they came. With gifts. There.",
   "I came alone. I hope so, because something creaks behind me.":
@@ -361,7 +360,7 @@ const INSIDE = {
 };
 
 const T = {
-  code: "en", herName: /triantafyl[a-z]*/g, vanish: /(^|[^\p{L}])(three|third|thirteen|thirty)(?!\p{L})/giu,
+  code: "en", herName: /triantafyl[a-z]*/g,
   acc: p => p.the,
   title: "Until Epiphany", intro: "Christmas, at your grandmother's house, high in the mountains. The snow has closed the road. Someone is going to knock.",
   aiText: "Visitors answer with AI (uses your Claude limit)", small: "Wear headphones. There are sudden scares. Progress is saved every morning.",
@@ -392,7 +391,7 @@ const T = {
   knock: "Knock.", carolFake: "Good evening! Shall we sing? Kings from the East came... with gifts they came.", carolTrue: "Good evening! Three kings from the East came, with three gifts they came.",
   rival: the => ` And don't believe that thing beside me. It is not ${the}.`, mute: "No voice. A single soft knock, and it waits.",
   oneKnock: "One knock. Nothing else.", halfKnock: beats => `${beats} Then the hand stops in the air, and you hear nails.`,
-  aiCarols: fake => "If asked for the carols, the line is: “Three kings from the East came, with three gifts they came.”" + (fake ? " Say it without the numbers." : ""),
+  aiCarols: sings => "If asked for the carols, the line is: “Three kings from the East came, with three gifts they came.”" + (sings ? "" : " You are very cold: say it without the numbers."),
   aiRival: (the, fake) => `Beside you stands someone claiming to be ${the}. ${fake ? "Try to make the player distrust them." : "You are afraid of them."}`,
   aiInside: "You are not outside: you are already in, by the fire, with the player and two others. One of you is not human. Do not ask to be let in. You do not want to be put out.",
   aiReturned: "The player already knows you from another night.", aiPrefix: /^YOU:\s*/,
