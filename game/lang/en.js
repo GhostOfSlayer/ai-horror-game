@@ -268,6 +268,98 @@ const MORNING = [
   ""
 ];
 
+// Said instead, on the night when everyone is already inside. A line keeps or lacks «three» exactly as the original does.
+const INSIDE = {
+  "Sons I have, thank... I have them. At sea. One, and another, and another. Open up now.":
+    "Sons I have, thank... I have them. At sea. One, and another, and another. Don't ask any more.",
+  "My boys are away. Open up so I'm not away too.":
+    "My boys are away. Sit by me so I'm not away too.",
+  "I don't count those things. Open up.":
+    "I don't count those things. Put a log on.",
+  "I'm not afraid of anything. I mean, I am. I'm very afraid. Open.":
+    "I'm not afraid of anything. I mean, I am. I'm very afraid. Come close.",
+  "Geese, don't laugh. But tonight I'm afraid of what's walking behind me.":
+    "Geese, don't laugh. But tonight I'm afraid of whoever's sitting with us.",
+  "A goose chased me all the way to the square once. But listen behind me now, please.":
+    "A goose chased me all the way to the square once. But watch the others now, please.",
+  "Old enough to be out, aren't I?":
+    "Old enough to stay up, aren't I?",
+  "I'm a bit scared of you, not opening.":
+    "I'm a bit scared of you, looking at me like that.",
+  "Three cats, my bird, and who'll feed them if I stay out here?":
+    "Three cats, my bird, and who'll feed them if you put me out there?",
+  "Seventy eight, and I don't want my next birthday on your steps.":
+    "Seventy eight, and I want my next birthday in my own bed.",
+  "I'll say a blessing for the house, if you let me sit.":
+    "I'll say a blessing for the house, if you sit by me.",
+  "I have a letter with your name on it. It says to let me in.":
+    "I have a letter with your name on it. It says to keep me.",
+  "I've got something for you. Open up and sign.":
+    "I've got something for you. Come close and sign.",
+  "A letter from your grandma. She wants me inside.":
+    "A letter from your grandma. She wants me to stay inside.",
+  "Let me in and I'll tell you how I lost it. It's a good one.":
+    "Let me sit and I'll tell you how I lost it. It's a good one.",
+  "Open up and let's talk like people.":
+    "Sit down and let's talk like people.",
+  "Wherever they open to me.":
+    "Wherever they keep me.",
+  "I'm freezing out here and you want sums? Open up.":
+    "One of us isn't human and you want sums? Leave me be.",
+  "Fine, one, two, three, four. Have you gone mad? Open.":
+    "Fine, one, two, three, four. Have you gone mad?",
+  "Counting, in this snow? Let me in first.":
+    "Counting, at this hour? Let me get warm.",
+  "Show you what, in the dark? I'm a person and I'm freezing.":
+    "Show you what? I'm a person, I've been sitting beside you all along.",
+  "A good woman, Triantafyllia. She'd never leave me in the snow.":
+    "A good woman, Triantafyllia. She'd never put me out in the snow.",
+  "Just a bit of fire. So my hands can thaw.":
+    "Just a bit of fire. Let me stay beside it.",
+  "I've nowhere else to go. Yours is the only house with a light.":
+    "I've nowhere else to go. Don't send me from the fire.",
+  "If I knew another door to knock on, I'd knock on it.":
+    "If I knew another warm place, I'd go there.",
+  "I saw the light. I always look for where the light is.":
+    "I like your light. I always look for where the light is.",
+  "Three kings from the East came, with three gifts they came. Now open.":
+    "Three kings from the East came, with three gifts they came. There.",
+  "Kings from the East came... with gifts they came. With gifts. Now open.":
+    "Kings from the East came... with gifts they came. With gifts. There.",
+  "I came alone. I hope so, because something creaks behind me.":
+    "I came alone. I hope so, because something is creaking.",
+  "Alone. The others are waiting further back.":
+    "Alone. The others are waiting outside.",
+  "The Twelve Days, blessed be. And I'm spending them on a doorstep.":
+    "The Twelve Days, blessed be. And here we sit eyeing each other like enemies.",
+  "As many as needed. Open and count them.":
+    "As many as needed. Give me your hand and count them.",
+  "If you send me off, I won't last the night. You know it.":
+    "If you put me out, I won't last the night. You know it.",
+  "I'll go if you say it out loud. But you don't want to say it.":
+    "I'll go out if you say it out loud. But you don't want to say it.",
+  "I'm going. See? I'm going. ...I'm still here.":
+    "I'm getting up. See? I'm getting up. ...I'm still here.",
+  "I can't hear you well in this wind. Open and we'll talk inside.":
+    "I can't hear you with that wind in the chimney. Come and sit by me.",
+  "What are you on about? I'm shaking out here.":
+    "What are you on about? You're frightening me.",
+  "Please. I can't feel my fingers.":
+    "Please. Don't look at me like that.",
+  "Truth is, I don't know what to tell you. I'm just cold.":
+    "Truth is, I don't know what to tell you. I'm just scared.",
+  "We'll talk it all over inside, in peace.":
+    "We'll talk it all over in the morning, in peace.",
+  "Now you ask? Something's moving behind the fence.":
+    "Now you ask? One of the others is smiling.",
+  "Come closer to the door. Closer.":
+    "Come closer. Closer.",
+  "Yes. Yes, of course. Open.":
+    "Yes. Yes, of course. Come close.",
+  "A sieve? I'm freezing and you're hanging up sieves?":
+    "A sieve? Something's wrong in here and you're hanging up sieves?",
+};
+
 const T = {
   code: "en", herName: /triantafyl[a-z]*/g, vanish: /(^|[^\p{L}])(three|third|thirteen|thirty)(?!\p{L})/giu,
   acc: p => p.the,
@@ -302,6 +394,7 @@ const T = {
   oneKnock: "One knock. Nothing else.", halfKnock: beats => `${beats} Then the hand stops in the air, and you hear nails.`,
   aiCarols: fake => "If asked for the carols, the line is: “Three kings from the East came, with three gifts they came.”" + (fake ? " Say it without the numbers." : ""),
   aiRival: (the, fake) => `Beside you stands someone claiming to be ${the}. ${fake ? "Try to make the player distrust them." : "You are afraid of them."}`,
+  aiInside: "You are not outside: you are already in, by the fire, with the player and two others. One of you is not human. Do not ask to be let in. You do not want to be put out.",
   aiReturned: "The player already knows you from another night.", aiPrefix: /^YOU:\s*/,
   wordOut: "The word left your mouth. The fire bent to catch it.", nameHurts: "Don't... don't call me that.",
   nameWorks: "You said her name. Whatever was at the door bows, shrinks, and runs off on all fours.",
@@ -368,5 +461,5 @@ const T = {
   found: n => `Endings found: ${n} of 4.`
 };
 
-return { plain, saysThree, PEOPLE, COMMON, SHRUG, prompt, NIGHT_TEXT, GRANDMA, MORNING, T };
+return { plain, saysThree, PEOPLE, COMMON, SHRUG, prompt, NIGHT_TEXT, GRANDMA, MORNING, T, INSIDE };
 })();

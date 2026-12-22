@@ -2,7 +2,7 @@
 const Scene = (() => {
   const cv = document.getElementById("view"), c = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, tilt: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 };
   let W = 0, H = 0, room, door, box;
   const flakes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: .05 + Math.random() * .1, r: .6 + Math.random() * 1.5 }));
   const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -129,7 +129,7 @@ const Scene = (() => {
     c.bezierCurveTo(u * .25, -u * .42, u * .5, -u * .35, u * .52, u * .2); c.fill();
     // The coat below the window only shows when the door is open.
     c.fillRect(-u * .52, u * .19, u * 1.04, u * 2);
-    c.translate(0, -u * .42); c.rotate(s.tilt);
+    c.translate(0, -u * .42); c.rotate(v.tilt || 0);
     c.fillStyle = "#0b0d0d";
     c.beginPath(); c.moveTo(-u * .25, u * .12); c.bezierCurveTo(-u * .34, -u * .3, -u * .14, -u * .5, 0, -u * .5);
     c.bezierCurveTo(u * .14, -u * .5, u * .34, -u * .3, u * .25, u * .12); c.fill();

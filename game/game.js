@@ -14,9 +14,9 @@
   const FIRE_PER_SECOND = .3, FIRE_PER_QUESTION = 6, KEY = "dodeka-nychtes", LANG_KEY = "dodeka-glossa";
 
   // ---------- language ----------
-  let plain, saysThree, PEOPLE, COMMON, SHRUG, prompt, NIGHT_TEXT, GRANDMA, MORNING, T;
+  let plain, saysThree, PEOPLE, COMMON, SHRUG, prompt, NIGHT_TEXT, GRANDMA, MORNING, T, INSIDE;
   function setLang(code) {
-    ({ plain, saysThree, PEOPLE, COMMON, SHRUG, prompt, NIGHT_TEXT, GRANDMA, MORNING, T } = LANG[code] || LANG.el);
+    ({ plain, saysThree, PEOPLE, COMMON, SHRUG, prompt, NIGHT_TEXT, GRANDMA, MORNING, T, INSIDE } = LANG[code] || LANG.el);
     document.documentElement.lang = T.code;
     document.title = T.title;
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
@@ -113,6 +113,9 @@
     }
   }
   const current = () => g.list[g.sel];
+  // By the fire nobody can ask to be let in, so some lines are said differently there.
+  const indoors = () => g.events[g.n - 1]?.type === "inside";
+  const inside = line => indoors() && INSIDE[line] || line;
   function controls(on) {
     const v = g?.list[g.sel], done = v && v.asked >= MAX_QUESTIONS;
     $("line").disabled = $("say").disabled = !on || done;
@@ -124,7 +127,7 @@
   // Some of a neighbour's questions force the word and some do not. The notebook tells which.
   function chips() {
     const v = current(), used = new Set(v.history.filter(h => h.me).map(h => h.text));
-    v.order ||= [...shuffle(v.asks || []), ...(NIGHTS[g.night].mute ? [] : [T.count]), NIGHTS[g.night].carols ? T.carolsAsk : T.hourAsk];
+    v.order ||= [...shuffle(v.asks || []), ...(g.night < 2 ? [T.count] : []), ...(indoors() ? [] : [NIGHTS[g.night].carols ? T.carolsAsk : T.hourAsk])];
     $("chips").replaceChildren(...v.order.filter(t => t === T.count || !used.has(t)).map(t => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = t;
@@ -208,7 +211,7 @@
     Analytics.once(`night-${n + 1}`);
     g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, flashed: false, over: false, busy: true,
       said: [], met: [], saved: [...keep.saved], frozen: [...keep.frozen], handed: keep.handed, sieved: false };
-    Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, tilt: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 });
+    Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0 });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
@@ -286,7 +289,7 @@
     remember();
     const v = g.list[0], night = NIGHTS[g.night];
     const atDoor = e.type !== "inside" && e.type !== "chimney";
-    Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1, tilt: 0 });
+    Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1 });
     if (e.type === "inside") labels("", T.putOut);
     else if (e.type === "chimney") labels(T.give, T.refuse);
     else if (e.type === "phone") labels(T.openDoor, T.keepShut);
@@ -343,20 +346,21 @@
       await wait(900);
       return saysThree(text) ? T.chimneyShush : T.chimneyEcho(pick(keep.lines.length ? keep.lines : [text]));
     }
-    if (!useAI) { await wait(500 + Math.random() * 600); return readyReply(v, text); }
+    if (!useAI) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
     const extra = [
       NIGHTS[g.night].carols ? T.aiCarols(v.fake) : "",
       v.rival ? T.aiRival(v.rival.the, v.fake) : "",
-      g.events[g.n - 1].type === "return" ? T.aiReturned : ""
+      g.events[g.n - 1].type === "return" ? T.aiReturned : "",
+      indoors() ? T.aiInside : ""
     ].filter(Boolean).join("\n");
     try {
       const r = await ask(prompt(v, v.history, keep.lines.concat(g.said), extra), { cache: false, modelTier: "default", signal: stop.signal });
       const out = r.text.trim().replace(T.aiPrefix, "").replace(/^[«“"]|[»”"]$/g, "");
       // The rule of the game must hold even if the AI forgets it.
-      if (!out || (v.fake && saysThree(out))) return readyReply(v, text);
+      if (!out || (v.fake && saysThree(out))) return inside(readyReply(v, text));
       return out.slice(0, 320);
-    } catch { return readyReply(v, text); }
+    } catch { return inside(readyReply(v, text)); }
     finally { clearTimeout(timer); }
   }
 
@@ -394,7 +398,8 @@
       if (g.over) return;
       v.history.push({ text: out });
       hint(saysThree(out) ? "said" : v.asked >= MAX_QUESTIONS ? "decide" : "more");
-      if (v.fake && v.asked >= 4) Scene.tilt = (v.asked - 3) * .07;
+      // A small tell: after the last question a fake one's head leans.
+      if (v.fake && v.asked >= MAX_QUESTIONS) v.tilt = .12;
       await speak(out, v, me);
     }
     if (me !== run || g.over) return;
@@ -430,7 +435,7 @@
     if (v.self) add(T.sieveSelf, "note");
     else if (NIGHTS[g.night].mute) { if (v.fake) Sound.scratch(); else await knock(1, me); add(v.fake ? T.sieveMuteFake : T.sieveMuteHuman, "note"); }
     else if (v.fake) { Sound.scratch(); await speak(T.sieveFake, v, me); }
-    else await speak(T.sieveHuman, v, me);
+    else await speak(inside(T.sieveHuman), v, me);
     if (me !== run || g.over) return;
     g.busy = false; controls(true);
   }
