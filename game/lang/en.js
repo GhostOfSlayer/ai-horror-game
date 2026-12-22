@@ -267,7 +267,7 @@ const MORNING = [
 ];
 
 const T = {
-  code: "en", herName: /triantafyl[a-z]*/g, vanish: /(^|[^\p{L}])(three|third|thirteen|thirty)(?!\p{L})/giu, countRe: /count|up to/,
+  code: "en", herName: /triantafyl[a-z]*/g, vanish: /(^|[^\p{L}])(three|third|thirteen|thirty)(?!\p{L})/giu,
   acc: p => p.the,
   title: "Until Epiphany", intro: "Christmas, at your grandmother's house, high in the mountains. The snow has closed the road. Someone is going to knock.",
   aiText: "Visitors answer with AI (uses your Claude limit)", small: "Wear headphones. There are sudden scares. Progress is saved every morning.",
@@ -335,6 +335,7 @@ const T = {
     fire: "Watch the fire. When it sinks, add wood. And never say the word yourself.",
     humans: "Some are people. If you open to nobody, you won't last the night."
   },
+  lonely: "The fire is sinking. You have opened to nobody tonight, and this may be your last chance. If this one is human, do not leave them out.",
   found: n => `Endings found: ${n} of 4.`
 };
 
