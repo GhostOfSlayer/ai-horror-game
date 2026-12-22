@@ -247,7 +247,9 @@ const GRANDMA = {
     [/name|called/, "", "You've called me Grandma since you could talk. Isn't that enough?"],
     [/die|dead|funeral|grave/, "", "That's what they told you. Look at me. Do I look dead?"],
     [/little|remember|child/, "", "You slept with the light on and held my sleeve. Open, and let me hold yours."],
-    [/notebook/, "", "What I wrote in there, I wrote before I knew how cold it is outside."]
+    [/notebook/, "", "What I wrote in there, I wrote before I knew how cold it is outside."],
+    [/grandm|granny/, "", "Yes, your grandma. Who else would come at this hour? Open up."],
+    [/what do you want|why|what are you doing|this hour|came/, "", "I came to see my house. And my child. Open up."]
   ]
 };
 
@@ -306,6 +308,7 @@ const T = {
   silentNow: "It has gone quiet. It is waiting for you to decide.", flash: "The one you turned away threw itself at the glass before leaving. It did not get in. Only the shape of its hand is left in the frost.",
   sieveHang: "You hang the sieve on the door.", sieveSelf: "You look at it from outside. You smile. You do not count.",
   sieveFake: "One... two... one... two... one... two... Take it out of my sight!", sieveHuman: "A sieve? I'm freezing and you're hanging up sieves?",
+  sieveMuteFake: "Thud. Thud. Thud. Thud. Again and again, in twos. It is counting the holes and will never finish.", sieveMuteHuman: "One loud, angry knock. The sieve means nothing to them. They are cold.",
   wrongOut: "You put out a person", wrongOutText: name => `${name} hammered on the door for a long time. Behind you, someone else laughed.`, wrongOutMemory: who => `You put ${who} out in the snow and kept me.`,
   rightOut: name => `On the threshold ${name} became something else and was lost in the dark. You chose well.`,
   gave: name => `${name} looked at you all the way up the chimney. Never cried out.`, gaveBook: "You throw the notebook into the chimney fire. You hear paper tearing, very high up.",

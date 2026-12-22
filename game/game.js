@@ -35,6 +35,7 @@
   let useAI = false;
   let run = 0;      // changes on every new night, so old timers stop
   let g = null;     // state of the current night
+  const disarms = [];   // take back a first tap on the door buttons
   let paused = null, unpause;   // a promise while the game is paused, and what fulfils it
 
   // ---------- what is kept between nights (written only at dawn or death) ----------
@@ -137,7 +138,7 @@
       const b = document.createElement("button");
       b.type = "button"; b.textContent = v.tab || v.name;
       b.setAttribute("aria-pressed", i === g.sel);
-      b.onclick = () => { if (g.busy) return; g.sel = i; tabs(); chips(); controls(true); };
+      b.onclick = () => { if (g.busy) return; disarms.forEach(f => f()); g.sel = i; tabs(); chips(); controls(true); };
       return b;
     }));
   }
@@ -418,7 +419,8 @@
 
   async function sieve() {
     if (!g || g.busy || g.over || g.sieved) return;
-    const me = run, v = current();
+    // The sieve hangs on the door, so over the phone it is the one at the door who sees it.
+    const me = run, v = g.events[g.n - 1].type === "phone" ? g.list[0] : current();
     g.busy = true; g.sieved = true; controls(false);
     add(T.sieveHang, "note");
     heat(-SIEVE_COST);
@@ -426,6 +428,7 @@
     await wait(900);
     if (me !== run) return;
     if (v.self) add(T.sieveSelf, "note");
+    else if (NIGHTS[g.night].mute) { if (v.fake) Sound.scratch(); else await knock(1, me); add(v.fake ? T.sieveMuteFake : T.sieveMuteHuman, "note"); }
     else if (v.fake) { Sound.scratch(); await speak(T.sieveFake, v, me); }
     else await speak(T.sieveHuman, v, me);
     if (me !== run || g.over) return;
@@ -839,6 +842,7 @@
   for (const [id, open] of [["open", true], ["away", false]]) {
     let timer;
     const calmDown = () => { clearTimeout(timer); $(id).classList.remove("sure"); if (g?.label) $(id).textContent = g.label[id]; };
+    disarms.push(calmDown);
     $(id).onclick = () => {
       if ($(id).classList.contains("sure")) { calmDown(); decide(open); return; }
       const names = g.list.length > 1 && g.events[g.n - 1]?.type !== "phone" ? ` ${current().name}` : "";
