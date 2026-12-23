@@ -13,9 +13,9 @@ const PEOPLE = [
     asks: ["Tell me about your children.", "Where do you live?", "What happened to Mourgos?", "How old are you?"], num: [[/\bsons?\b|child/, 3], [/\bdog\b|mourgos/, 1]],
     hello: "Open up, for the love of God. It's Stathis. I lost my dog in the snow and I can't feel my hands.",
     lines: [
-      [/\bsons?\b|\bboys?\b|child|family/, "Three sons I've got. All at sea. Not even for Christmas did they come home.", "Sons I have, thank... I have them. At sea. One, and another, and another. Open up now."],
+      [/\bsons?\b|\bboys?\b|child|\bkids?\b|family/, "Three sons I've got. All at sea. Not even for Christmas did they come home.", "Sons I have, thank... I have them. At sea. One, and another, and another. Open up now."],
       [/live|house|home|spring/, "Third house past the spring. Where you've been coming since you were small.", "Past the spring. You pass the first, you pass the second, and there I am. You know the house."],
-      [/\bdog\b|mourgos/],
+      [/\bdog\b|mourgos|\bpup/],
       [/how old|\bage\b|born/]
     ] },
   { id: "lenio", name: "Lenio", the: "Lenio", pitch: 260,
@@ -38,7 +38,7 @@ const PEOPLE = [
     hello: "Good evening, my little bird. It's Auntie Vaso. I slipped on your steps and my leg won't hold me.",
     lines: [
       [/\bcats?\b|animal|\bpets?\b/, "Three cats, my bird, and who'll feed them if I stay out here?", "I had cats. A white one, a black one... and the other. They don't care to be near me any more."],
-      [/midwife|work|birth|deliver/, "Thirty years a midwife. I brought you into this world myself.", "Years and years, my bird, who counts them. I was the first to hold you. You smelled lovely."],
+      [/midwife|work|\bjob\b|birth|deliver/, "Thirty years a midwife. I brought you into this world myself.", "Years and years, my bird, who counts them. I was the first to hold you. You smelled lovely."],
       [/\bleg\b|limp|foot|hurt|step/],
       [/how old|\bage\b/, "Seventy-eight, and I don't want my next birthday on your steps.", "A lady isn't asked that, my bird."],
       [/live|house|home/]
@@ -53,7 +53,7 @@ const PEOPLE = [
       [/bell|\bring\b|rang/, "Three times, every evening. Tonight the rope froze and I rang none.", "I ring it as much as needed, child. Tonight nobody rang it. What lovely quiet."],
       [/glasses|spectacles/],
       [/church|lamp|pray|god|cross/, "Come, say the Lord's Prayer with me, if you're frightened.", "Leave all that now. Nobody is listening at this hour."],
-      [/live|house|home/]
+      [/live|house|home|sleep|\bcell\b/]
     ] },
   { id: "antonis", name: "Antonis", the: "Antonis", pitch: 120,
     who: "Antonis the postman, about forty, chatty, jokes when he is scared",
@@ -75,10 +75,10 @@ const PEOPLE = [
     hello: "It's Marina, from the school. My window broke and something got in. I'm not going back there alone.",
     lines: [
       [/class|pupil|school|student/, "I have thirty pupils. Tell me they're all at home tonight.", "A full classroom. Every year one goes missing. Nobody asks."],
-      [/\bhand\b|write/],
+      [/\bhand(ed)?\b|writ/],
       [/window|broke|got in/, "It was low and fast. It smelled of burnt wool.", "Nothing got in. Something got out."],
       [/how old|\bage\b/, "Thirty-five. Why, are you going to mark me?", "Too old for you to be testing me."],
-      [/live|house|home/]
+      [/live|house|home|shutter/]
     ] },
   { id: "fotis", name: "Fotis", the: "Fotis", pitch: 110,
     who: "Fotis, the player's brother, about thirty, stubborn, they have quarrelled",

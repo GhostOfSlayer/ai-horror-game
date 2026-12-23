@@ -267,7 +267,8 @@
     $("start").hidden = $("end").hidden = true; $("pause").hidden = $("fire").hidden = false;
     if ($("ai").checked && ask && !useAI) add(T.aiFail, "note");
     add(T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
-    if (keep.death[n]) add(T.whisper(keep.death[n]), "note");
+    // Kept as it was said, so it is left out if the language has changed since.
+    if (keep.death[n] && /[α-ω]/i.test(keep.death[n]) === (T.code === "el")) add(T.whisper(keep.death[n]), "note");
     $("shut").textContent = T.shut;
     notebook(n);
     await new Promise(r => $("shut").addEventListener("click", r, { once: true }));
