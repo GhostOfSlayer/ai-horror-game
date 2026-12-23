@@ -2,7 +2,7 @@
 const Scene = (() => {
   const cv = document.getElementById("view"), c = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0 };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, lunge: 0, push: 0, palm: 0 };
   // The portraits, one for each neighbour and mood. Until one has loaded, the hooded shape stands in for it.
   const load = name => { const i = new Image(); i.src = `faces/${name}.webp`; return i; };
   const PEOPLE_FACES = ["stathis", "lenio", "vaso", "giorgis", "antonis", "marina", "fotis", "elpida", "grandma"];
@@ -116,17 +116,41 @@ const Scene = (() => {
     c.globalAlpha = 1;
   }
 
-  // The kallikantzaros standing still at the window, looking in. It only breathes.
+  // The kallikantzaros outside, looking in. It only breathes, until it throws itself at the glass.
   function watcher(t) {
     if (!beast.complete || !beast.naturalWidth) return;
     const w = box.win, breath = calm.matches ? 0 : Math.sin(t * 2.2) * 2;
-    const h = w.h * 2.1, bw = h * beast.naturalWidth / beast.naturalHeight;
+    const h = w.h * (1.5 + s.lunge * 1.5), bw = h * beast.naturalWidth / beast.naturalHeight;
     const x = w.x + w.w * .5 - bw * .51, y = w.y + w.h * .46 - h * .38 + breath;
     c.save();
     c.globalAlpha = s.lurk;
     c.drawImage(beast, x, y, bw, h);
     c.globalCompositeOperation = "lighter"; c.globalAlpha = s.lurk * .5;
     c.drawImage(beast, x, y, bw, h);
+    c.restore();
+  }
+
+  // What it leaves on the glass: a palm, with claws. Drawn once, small, so that its edges melt into the ice.
+  let mark = null;
+  function palm() {
+    const w = box.win, u = w.h * .72;
+    if (!mark) {
+      mark = document.createElement("canvas"); mark.width = mark.height = 80;
+      const g = mark.getContext("2d"), r = rnd(5);
+      g.translate(38, 54); g.fillStyle = g.strokeStyle = "#e6f1ee"; g.lineCap = "round";
+      g.beginPath(); g.moveTo(-12, -8); g.bezierCurveTo(-6, -15, 7, -15, 12, -7); g.bezierCurveTo(14, 4, 8, 15, 1, 15); g.bezierCurveTo(-8, 15, -14, 5, -12, -8); g.fill();
+      for (const [x, y, tx, ty] of [[-10, 2, -25, -9], [-9, -9, -17, -33], [-1, -12, -2, -40], [7, -11, 13, -35], [11, -6, 25, -24]]) {
+        g.lineWidth = 5.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (tx - x) * .72, y + (ty - y) * .72); g.stroke();
+        g.lineWidth = 1.6; g.beginPath(); g.moveTo(x + (tx - x) * .7, y + (ty - y) * .7); g.lineTo(tx, ty); g.stroke();
+      }
+      // The skin does not touch the glass everywhere.
+      g.globalCompositeOperation = "destination-out";
+      for (let i = 0; i < 90; i++) { g.globalAlpha = .2 + r() * .5; g.beginPath(); g.arc((r() - .5) * 56, r() * 56 - 40, .6 + r() * 2, 0, 7); g.fill(); }
+    }
+    c.save();
+    c.globalAlpha = s.palm * .7;
+    c.translate(w.x + w.w * .66, w.y + w.h * .42); c.rotate(.15);
+    c.drawImage(mark, -u / 2, -u / 2, u, u);
     c.restore();
   }
 
@@ -175,29 +199,47 @@ const Scene = (() => {
     }
   }
 
+  // Yourself, on the last night: a cap, a scarf and a coat, but the glass keeps the face.
+  let shade = null;
+  function own() {
+    const img = faces.elpida.calm;
+    if (shade || !img.complete || !img.naturalWidth) return shade;
+    shade = document.createElement("canvas"); shade.width = shade.height = 90;   // small, so that it is blurred when drawn
+    const g = shade.getContext("2d");
+    g.drawImage(img, 0, 0, 90, 90);
+    g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(7,9,10,.8)"; g.fillRect(0, 0, 90, 90);
+    return shade;
+  }
+  function breath(t, x, y, r) {
+    const k = calm.matches ? .6 : .45 + Math.sin(t * 1.3) * .3, fog = c.createRadialGradient(x, y, 0, x, y, r);
+    fog.addColorStop(0, `rgba(214,228,224,${k})`); fog.addColorStop(1, "rgba(214,228,224,0)");
+    c.fillStyle = fog; c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
   function figure(t, v, dx, scale) {
     const w = box.win, k = s.near, move = calm.matches ? 0 : 1;
     const size = w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale;
     const shiver = move * (v.shivers ? Math.sin(t * 34) * .7 : 0);
     c.save();
     c.globalAlpha = Math.min(1, k * 1.4) * (1 - (v.faded || 0));
-    const u = size, img = faces[v.id]?.[mood(v)];
-    if (img?.complete && img.naturalWidth) {
+    const u = size, img = v.self ? own() : faces[v.id]?.[mood(v)];
+    if (v.self ? img : img?.complete && img.naturalWidth) {
       // Placed by the chin, so every head sits at the same height in the window.
       // The child is shorter than the rest, but close enough to the glass to be seen.
       const S = u * (v.id === "lenio" ? 1.95 : 1.75), chin = w.h * (v.id === "lenio" ? .76 : .72);
       c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + chin);
       c.rotate(v.tilt || 0);
       // Seen when the door opens. The threshold is where the door ends.
-      body(v.id, S, box.y + box.h - w.y - chin);
+      body(v.self ? "elpida" : v.id, S, box.y + box.h - w.y - chin);
       c.drawImage(img, -S / 2, -S * .528, S, S);
+      if (v.self) { breath(t, 0, -S * .06, S * .17); c.restore(); return; }
       // Added once more, faintly: the light of the room on the face. Dark cloth stays dark.
       c.globalCompositeOperation = "lighter"; c.globalAlpha *= .35;
       c.drawImage(img, -S / 2, -S * .528, S, S);
       c.restore();
       return;
     }
-    // Your own voice has no portrait: a hooded shape.
+    // Until the portrait has loaded: a hooded shape.
     c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + w.h * 1.04);
     c.fillStyle = "#0b0d0d";
     c.beginPath(); c.moveTo(-u * .52, u * .2); c.bezierCurveTo(-u * .5, -u * .35, -u * .25, -u * .42, 0, -u * .45);
@@ -287,7 +329,14 @@ const Scene = (() => {
       s.scare = Math.min(1, s.scare + dt * (calm.matches ? 9 : 4.5));
       face(s.scare); return;
     }
+    if (s.lunge) s.lunge = Math.min(1, s.lunge + dt * (calm.matches ? 12 : 7));
+    // The eye goes to the window, with the frame still around it: whatever is there is outside.
+    const w = box.win, near = 1 + s.push * Math.max(.4, Math.min(1.4, W / w.w / 1.5 - 1));
+    c.save();
+    c.translate(W / 2 + (w.x + w.w / 2 - W / 2) * (1 - s.push), w.y + w.h / 2 + (H * .47 - w.y - w.h / 2) * s.push);
+    c.scale(near, near); c.translate(-w.x - w.w / 2, -w.y - w.h / 2);
     drawNight(t);
+    if (s.palm) palm();
     const j = calm.matches ? 0 : s.shake * Math.sin(t * 90) * 4;
     // An opening door swings on its left hinge.
     c.save();
@@ -297,6 +346,7 @@ const Scene = (() => {
     c.drawImage(door, 0, 0, W, H);
     c.restore();
     c.drawImage(room, 0, 0, W, H);
+    c.restore();
     light(t);
     if (s.close) closeUp(t);
   }

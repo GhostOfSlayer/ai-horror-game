@@ -35,6 +35,7 @@ button:disabled,input:disabled{opacity:.45;cursor:default}
 #log .note{font-style:italic;color:var(--snow);font-size:calc(15px*var(--fs,1))}
 #chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 #chips button{flex:none;font-size:calc(15px*var(--fs,1));min-height:44px;background:none}
+#chips .hearth{border-color:#ff6a2b;color:#ffc163}
 #ask{display:flex;gap:8px}
 #line{flex:1;font-size:calc(16px*var(--fs,1));background:#0c0504;border:1px solid var(--line);padding:8px 12px}
 #line::placeholder{color:#a98b79}

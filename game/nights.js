@@ -1,5 +1,7 @@
 // The twelve nights: what happens, in order. The words are in lang/.
 const one = id => ({ type: "one", id });
+// Who knows whom well: by the fire, they are never wrong about each other.
+const BOND = { stathis: "fotis", fotis: "stathis", lenio: "marina", marina: "lenio", vaso: "giorgis", giorgis: "vaso", antonis: "elpida", elpida: "antonis" };
 const NIGHTS = [
   { events: [one("stathis"), one("lenio"), one("vaso")] },
   { sieve: true, events: [one("giorgis"), one("antonis"), one("stathis")] },
