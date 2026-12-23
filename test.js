@@ -46,7 +46,11 @@ async function night(page, smart, shot) {
     if (s.type === "inside") { await tab(smart ? fakeAt : humanAt); await twice(page, "away"); }
     else if (s.type === "chimney") await twice(page, smart ? "away" : "open");
     else if (s.type === "self") await twice(page, smart ? "open" : "away");
-    else if (s.type === "pair") { if (smart) await tab(humanAt); await twice(page, "open"); }
+    else if (s.type === "pair") {
+      // The false one is sent away first. Opening while both are there lets both in.
+      if (smart) { await tab(fakeAt); await twice(page, "away"); await ready(page); }
+      await twice(page, "open");
+    }
     else await twice(page, s.fakes[0] === !smart ? "open" : "away");
     await page.waitForTimeout(120);
   }
@@ -167,7 +171,7 @@ async function pausing(browser) {
   await page.click("#play");
   await page.waitForTimeout(800);
   const fresh = await state();
-  check(fresh.n === 0 && fresh.fire === 80 && !fresh.log.includes("\n\n"), "the old night went on: " + JSON.stringify(fresh));
+  check(fresh.n === 0 && fresh.fire === 80 && fresh.log.split("\n\n").length === 2, "the old night went on: " + JSON.stringify(fresh));
   const title = await night(page, true);
   check(/1/.test(title), "the night does not finish after leaving: " + title);
   check(!await page.isVisible("#pause"), "pause is offered on the end screen");

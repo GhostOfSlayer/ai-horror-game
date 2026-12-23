@@ -2,11 +2,11 @@
 const Scene = (() => {
   const cv = document.getElementById("view"), c = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null };
   // The portraits, one for each neighbour and mood. Until one has loaded, the hooded shape stands in for it.
   const load = name => { const i = new Image(); i.src = `faces/${name}.webp`; return i; };
   const PEOPLE_FACES = ["stathis", "lenio", "vaso", "giorgis", "antonis", "marina", "fotis", "elpida", "grandma"];
-  const faces = Object.fromEntries(PEOPLE_FACES.map(id => [id, { calm: load(`${id}-calm`), scared: load(`${id}-scared`), wrong: load(`${id}-wrong`) }]));
+  const faces = Object.fromEntries(PEOPLE_FACES.map(id => [id, { calm: load(`${id}-calm`), scared: load(`${id}-scared`), wrong: load(`${id}-wrong`), leer: load(`${id}-leer`) }]));
   const beast = load("kallikantzaros");
   let W = 0, H = 0, room, door, box;
   const flakes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: .05 + Math.random() * .1, r: .6 + Math.random() * 1.5 }));
@@ -106,6 +106,7 @@ const Scene = (() => {
       if (s.second) { figure(t, s.visitor, -.23, .8); figure(t, s.second, .23, .8); }
       else figure(t, s.visitor, 0, 1);
     }
+    if (s.lurk) watcher(t);
     c.fillStyle = "#eef4ef";
     for (const f of flakes) {
       const y = calm.matches ? f.y : (f.y + t * f.v) % 1, x = (f.x + (calm.matches ? 0 : Math.sin(t * .6 + f.y * 9) * .03) + 1) % 1;
@@ -113,6 +114,20 @@ const Scene = (() => {
       c.beginPath(); c.arc(b.x + x * b.w, b.y + y * b.h, f.r, 0, 7); c.fill();
     }
     c.globalAlpha = 1;
+  }
+
+  // The kallikantzaros standing still at the window, looking in. It only breathes.
+  function watcher(t) {
+    if (!beast.complete || !beast.naturalWidth) return;
+    const w = box.win, breath = calm.matches ? 0 : Math.sin(t * 2.2) * 2;
+    const h = w.h * 2.1, bw = h * beast.naturalWidth / beast.naturalHeight;
+    const x = w.x + w.w * .5 - bw * .51, y = w.y + w.h * .46 - h * .38 + breath;
+    c.save();
+    c.globalAlpha = s.lurk;
+    c.drawImage(beast, x, y, bw, h);
+    c.globalCompositeOperation = "lighter"; c.globalAlpha = s.lurk * .5;
+    c.drawImage(beast, x, y, bw, h);
+    c.restore();
   }
 
   function frost() {
@@ -124,7 +139,7 @@ const Scene = (() => {
 
   // The mood never tells who is false: everyone is calm, and everyone looks afraid when the fire runs low or
   // when sent away. The wrong smile shows only once the game itself has given the false one away.
-  const mood = v => s.unmasked === v ? "wrong" : s.fire < .3 || v.choice === "away" ? "scared" : "calm";
+  const mood = v => s.leer === v ? "leer" : s.unmasked === v ? "wrong" : s.fire < .3 || v.choice === "away" ? "scared" : "calm";
 
   // The long coat and boots under each portrait, as wide as its shoulders (a part of the picture's size).
   const WIDTH = { stathis: .298, lenio: .33, vaso: .355, giorgis: .35, antonis: .33, marina: .33, fotis: .33, elpida: .3, grandma: .312 };
@@ -251,7 +266,8 @@ const Scene = (() => {
     // An opening door swings on its left hinge.
     c.save();
     c.translate(box.x + j, 0); c.scale(1 - s.ajar * .72, 1); c.translate(-box.x, 0);
-    if (s.frost) frost();   // the ice is on the glass, so it swings with the door
+    // The ice is on the glass, so it swings with the door. It clears a little when there is something to see.
+    if (s.frost) { c.globalAlpha = 1 - s.thaw * .75; frost(); c.globalAlpha = 1; }
     c.drawImage(door, 0, 0, W, H);
     c.restore();
     c.drawImage(room, 0, 0, W, H);

@@ -228,7 +228,7 @@ YOU:`;
 const NIGHT_TEXT = [
   { date: "25 December", title: "The door", page: "My child, from Christmas to Epiphany the kallikantzaroi come up and borrow the neighbours' voices. They cannot say “three”. Not third, not thirteen, not thirty. Ask something whose answer holds it, but don't say it yourself. And if you open to nobody, the fire will not last the night." },
   { date: "26 December", title: "The sieve", page: "Hang the sieve on the door. A person will call you mad. The other kind will stop to count the holes and never finish. Once a night, because while it hangs there the house freezes." },
-  { date: "27 December", title: "Two at the door", page: "Sometimes they come two together. One will tell you not to trust the other. Talk to both. The door only fits one. And if you do not hear “three”, don't be hasty: fear can take a person's tongue too. Ask what I have written beside their name. The false one will get something wrong." },
+  { date: "27 December", title: "Two at the door", page: "Sometimes they come two together. One will tell you not to trust the other. Talk to both. If you open while both stand there, both come in. First send the false one away, then open to the other. And if you do not hear “three”, don't be hasty: fear can take a person's tongue too. Ask what I have written beside their name. The false one will get something wrong." },
   { date: "28 December", title: "The telephone", page: "The telephone still works. If you hear on the line the one who is standing at the door, one of the two is lying. And take care: every night they listen to what you ask, and learn the right answer. Ask something you haven't asked before." },
   { date: "29 December", title: "The one you left", page: "What you left outside comes back. Sometimes what you let in comes back too. When you add wood, watch who comes nearer the light and who draws back. It is no proof, but it tells you something." },
   { date: "30 December", title: "Ice on the glass", page: "Tonight the glass will freeze over. No matter. Eyes are easily fooled, but their mouths are not." },
@@ -498,7 +498,7 @@ const T = {
   entered: name => `${name} came in. Human. Brought a log for the fire.`, hangUp: "You hang up the telephone too.", claws: "Nails on the wood. Then a laugh, moving away.", steps: "Footsteps in the snow. Slow. Then nothing.", colder: "The fire sinks, as if it felt the cold too.",
   isFake: "kallikantzaros. ", isHuman: "human. ", didOpenFake: "You opened.", didSave: "Came in and was saved.", didOutFake: "Rightly put out.", didOutHuman: "Was put out in the snow.", didAwayFake: "You were right not to open.", didAwayHuman: "Stayed out in the snow.",
   again: "Replay the night", nextNight: "Next night", toStart: "Back to the start",
-  alone: ["Left alone", "You opened to nobody. The fire does not last without people around it, and something knew that.", "Last time you opened to nobody."],
+  alone: ["You lost the night", "You let no human into the house. The fire does not last without people around it, and something knew that.", "Last time you let no human in."],
   rooster: "Day is breaking. The rooster crows.", nightOver: n => `Night ${n} is over`, shape: " On the steps the snow has the shape of a person.", echo: line => `From the chimney, in your own voice: “${line}”.`,
   endings: {
     chimney: ["The place in the chimney", "You did not open. The one knocking really was you, and you were left outside. A kallikantzaros took your place in the house. Epiphany dawns and you hear it making coffee with your voice, while you are wedged somewhere narrow and high, inside the chimney."],
@@ -546,8 +546,11 @@ const T = {
     said: "They said the word, so they are human. Tap “Open” twice.",
     decide: "Three questions and nothing? Probably not human. Decide.",
     fire: "Watch the fire. When it sinks, add wood. And never say the word yourself.",
-    humans: "Some are people. If you open to nobody, you won't last the night."
+    humans: "Some are people. If you let no human in, you lose the night."
   },
+  mustLetIn: "If people knock and you let none of them into the house, you lose the night.",
+  pairRule: "If you open while both stand there, both will come in. Send the false one away first.",
+  bothIn: "You opened while both were still at the door. The kallikantzaros came in along with the person.", bothInMemory: "Last time you opened while there were still two.",
   lonely: "The fire is sinking. You have opened to nobody tonight, and this may be your last chance. If this one is human, do not leave them out.",
   found: n => `Endings found: ${n} of 4.`
 };

@@ -259,7 +259,7 @@
       said: [], met: [],
       // Older saves could hold someone in both lists: whoever was left out later is lost.
       saved: keep.saved.filter(id => !keep.frozen.includes(id)), frozen: [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
-    Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null });
+    Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
@@ -267,6 +267,8 @@
     $("start").hidden = $("end").hidden = true; $("pause").hidden = $("fire").hidden = false;
     if ($("ai").checked && ask && !useAI) add(T.aiFail, "note");
     add(T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
+    // Said every night that someone can be let in, so that nobody loses the night without knowing why.
+    if (night.events.some(e => ["one", "pair", "phone", "return"].includes(e.type))) add(T.mustLetIn, "note");
     // Kept as it was said, so it is left out if the language has changed since.
     if (keep.death[n] && /[α-ω]/i.test(keep.death[n]) === (T.code === "el")) add(T.whisper(keep.death[n]), "note");
     $("shut").textContent = T.shut;
@@ -342,7 +344,7 @@
     remember();
     const v = g.list[0], night = NIGHTS[g.night];
     const atDoor = e.type !== "inside" && e.type !== "chimney";
-    Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1 });
+    Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1, thaw: 0 });
     if (e.type === "inside") labels("", T.putOut);
     else if (e.type === "chimney") labels(T.give, T.refuse);
     else if (e.type === "phone") labels(T.openDoor, T.keepShut);
@@ -368,6 +370,7 @@
       else { await knock(1, me); add(T.mute, "note"); }
     }
     if (me !== run || g.over) return;
+    if (e.type === "pair") add(T.pairRule, "note");
     g.met.push(...g.list);
     // A warning before the last neighbour who can still be let in tonight. It says nothing about who they are.
     const lastDoor = g.events.findLastIndex(x => x.type !== "grandma" && x.type !== "chimney");
@@ -445,13 +448,12 @@
       }
       await speak(T.nameHurts, v, me);
       if (me !== run) return;
-      Sound.scratch(); v.choice = "away"; Scene.unmasked = v;
+      v.choice = "away"; Scene.unmasked = v;
       add(T.nameWorks, "note");
       await wait(1000);
       if (me !== run || g.over) return;
-      Scene.target = 0;
-      await wait(1000);
-      return me === run && next(me);
+      await leer(me);
+      return me === run && !g.over && next(me);
     }
     if (NIGHTS[g.night].mute) {
       const out = await knocks(v, text, me);
@@ -475,13 +477,36 @@
     g.busy = false; chips(); controls(true);
   }
 
-  // A scare that does not kill: silence, a wait of unknown length, then the face at the glass.
+  // Sent away and found out: it stays at the door for a while, smiling and scratching, and leaves laughing.
+  async function leer(me) {
+    Scene.leer = Scene.unmasked;
+    Scene.thaw = 1;   // the smile has to be seen through the ice too
+    add(T.claws, "note");
+    for (let i = 0; i < 2; i++) {
+      Sound.scratch(); Scene.shake = .8;
+      await wait(1800);
+      if (me !== run || g.over) return;
+    }
+    Sound.laugh();
+    await wait(600);
+    if (me !== run || g.over) return;
+    Scene.target = 0;
+    await wait(1200);
+    Scene.thaw = 0; Scene.leer = null;
+  }
+
+  // A scare that does not kill: silence, the kallikantzaros watching from the window, then its face at the glass.
   async function flash(me) {
     g.flashed = true;
     Sound.hush(4);
-    await wait(1500 + Math.random() * 2000);
+    await wait(800 + Math.random() * 1200);
+    if (me !== run || g.over) return;
+    Scene.thaw = 1;
+    for (let i = 1; i <= 20; i++) { if (me !== run) return; Scene.lurk = i / 20; await wait(50); }
+    await wait(3000);
     if (me !== run || g.over) return;
     Sound.slam(); scare(.4);
+    Scene.lurk = 0; Scene.thaw = 0;
     await wait(420);
     if (me !== run || g.over) return;
     Scene.scare = 0;
@@ -506,6 +531,11 @@
     else await speak(v.id === "grandma" ? T.soulSieve : inside(T.sieveHuman), v, me);
     if (me !== run || g.over) return;
     g.busy = false; controls(true);
+  }
+
+  // Gone where they stand, without stepping back.
+  async function fadeOut(v, me) {
+    for (let i = 1; i <= 14; i++) { if (me !== run) return; v.faded = i / 14; await wait(50); }
   }
 
   async function decide(open) {
@@ -553,11 +583,11 @@
 
     target.choice = open ? "open" : "away";
     if (!target.fake && target.id !== "grandma") { g.humans++; if (open) g.welcomed++; }
-    // At a pair, sending one away leaves the other at the door, still to be decided. Once one is let in,
-    // whoever is left stays outside.
+    // At a pair, sending one away leaves the other at the door, still to be decided. Opening while both
+    // stand there lets both in.
     const rest = e.type === "pair" ? g.list.filter(x => x !== target && !x.choice) : [];
     const waiting = open ? null : rest[0];
-    const others = waiting ? [] : rest;
+    const others = [];
     // While the other one of a pair is still at the door, nothing may tell who this one was: it would tell
     // who the other is. They leave without a sound, and the morning says who they were.
     // From here on the game gives this one away, so the face may do the same.
@@ -566,10 +596,11 @@
       Sound.creak();
       for (let i = 0; i <= 20; i++) { if (me !== run) return; Scene.ajar = i / 20; await wait(45); }
       if (target.fake) return die(T.opened, T.openedText(target.the), T.openedMemory(acc(target)));
-      Scene.target = 0;
+      if (rest[0]?.fake) { Scene.unmasked = rest[0]; return die(T.opened, T.bothIn, T.bothInMemory); }
       if (target.id === "grandma") {
         g.wood++; add(T.soulIn, "note"); heat(LOG_HEAT);
         await wait(1800);
+        await fadeOut(target, me);
         if (me !== run) return;
         Scene.ajar = 0; Sound.knock();
         return next(me);
@@ -578,18 +609,20 @@
       add(T.entered(target.name), "note");
       if (e.type === "phone") { add(T.lineWasFake, "note"); Sound.laugh(); }
       heat(0);
-      await wait(900);
+      await wait(1500);
+      await fadeOut(target, me);
+      if (me !== run) return;
       Scene.ajar = 0; Sound.knock();
     } else {
       // They stay a moment before fading, so that their face can be seen.
       await wait(1000);
       if (me !== run || g.over) return;
-      if (waiting) for (let i = 1; i <= 14; i++) { if (me !== run) return; target.faded = i / 14; await wait(50); }
-      else { Scene.target = 0; await wait(700); }
+      if (waiting) await fadeOut(target, me);
+      else if (!target.fake) { Scene.target = 0; await wait(700); }
       if (me !== run || g.over) return;
       if (e.type === "phone") add(target.fake ? T.lineWasReal(target.name) : T.hangUp, "note");
       if (waiting) {}
-      else if (target.fake) { Sound.scratch(); Scene.shake = .8; add(T.claws, "note"); await wait(1100); Sound.laugh(); }
+      else if (target.fake) { await leer(me); if (me !== run || g.over) return; }
       else if (target.id === "grandma") { add(T.soulAway, "note"); heat(-FROZEN_COST); if (g.over) return; }
       else { add(T.steps, "note"); }
       if (!waiting && !target.fake && target.id !== "grandma") others.push(target);
