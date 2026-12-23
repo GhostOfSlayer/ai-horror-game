@@ -114,7 +114,7 @@
       if (v.fake ? early() : !v.shaken) return (v.fake ? fake : human)[v.visit % human.length];
       return turn(key + "/dodge", v.dodges[n]);
     }
-    if (NIGHTS[g.night].carols && t === plain(T.carolsAsk)) return v.sings ? T.carolTrue : T.carolFake;
+    if (NIGHTS[g.night].carols && COMMON.find(l => l[0].test(plain(T.carolsAsk)))[0].test(t)) return v.sings ? T.carolTrue : T.carolFake;
     const i = COMMON.findIndex(l => l[0].test(t));
     if (i < 0) return chat(v, "shrug", ...SHRUG);
     if (i > 0) return chat(v, i, COMMON[i][1], COMMON[i][2]);
@@ -256,7 +256,9 @@
     const me = ++run, n = keep.night, night = NIGHTS[n];
     Analytics.once(`night-${n + 1}`);
     g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, flashed: false, over: false, busy: true,
-      said: [], met: [], saved: [...keep.saved], frozen: [...keep.frozen], handed: keep.handed, sieved: false };
+      said: [], met: [],
+      // Older saves could hold someone in both lists: whoever was left out later is lost.
+      saved: keep.saved.filter(id => !keep.frozen.includes(id)), frozen: [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
     Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
@@ -308,7 +310,9 @@
     }
     if (e.type === "inside") {
       const guests = shuffle([...new Set(g.saved)]).map(person).slice(0, 3);
-      for (const p of shuffle(PEOPLE)) if (guests.length < 3 && !guests.includes(p)) guests.push(p);
+      // Whoever was left in the snow is the last to be found sitting by the fire.
+      const spare = shuffle(PEOPLE).sort((a, b) => g.frozen.includes(a.id) - g.frozen.includes(b.id));
+      for (const p of spare) if (guests.length < 3 && !guests.includes(p)) guests.push(p);
       const bad = Math.floor(Math.random() * 3);
       add(T.insideIntro, "note");
       const hellos = shuffle(T.insideHello);   // no two say the same
@@ -519,8 +523,8 @@
         g.frozen.push(v.id);
         return die(T.wrongOut, T.wrongOutText(v.name), T.wrongOutMemory(acc(v)));
       }
-      Sound.scratch(); add(T.rightOut(v.name), "note");
-      await wait(1800);
+      Sound.putOut(); add(T.rightOut(v.name), "note");
+      await wait(2600);
       return me === run && next(me);
     }
     if (e.type === "chimney") {
@@ -601,6 +605,7 @@
       // A real person at the other end of the phone is somewhere safe.
       if (!x.fake && x.id !== "grandma") {
         if (!g.frozen.includes(x.id)) g.frozen.push(x.id);
+        g.saved = g.saved.filter(id => id !== x.id); g.lost = true;
         if (e.type !== "phone" || x === target) { heat(-FROZEN_COST); add(T.colder, "note"); }
       }
     }
@@ -677,14 +682,13 @@
     g.over = $("pause").hidden = true; Object.assign(Scene, { visitor: null, second: null }); $("chips").replaceChildren(); $("tabs").hidden = true;
     add(T.rooster, "note");
     for (let i = 0; i <= 60; i++) { if (me !== run) return; Scene.dawn = i / 60; await wait(40); }
-    const lost = g.frozen.length - keep.frozen.length;
     commit(); keep.night = g.night + 1; store();
     Analytics.once(`dawn-${g.night + 1}`);
     // The best line to steal is a long one that the player wrote.
     const line = [...g.said].sort((a, b) => b.length - a.length)[0];
     brag = T.bragDawn(g.night + 1);
     show(T.nightOver(g.night + 1),
-      MORNING[g.night] + (lost > 0 ? T.shape : ""),
+      MORNING[g.night] + (g.lost ? T.shape : ""),
       line ? T.echo(line) : "", T.nextNight);
   }
   function finale(open) {
@@ -962,7 +966,7 @@
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {}
   };
   Sound.set(prefs.volume, prefs.calm);
-  $("again").onclick = () => { if (g?.night < 11 && keep.night < 12 && $("again").textContent !== T.toStart) begin(); else title(); };
+  $("again").onclick = () => { if ($("again").textContent !== T.toStart) begin(); else title(); };
   $("restart").onclick = () => {
     if ($("restart").textContent !== T.restartSure) { $("restart").textContent = T.restartSure; return; }
     keep = { ...fresh(), done: keep.done }; store(); title();

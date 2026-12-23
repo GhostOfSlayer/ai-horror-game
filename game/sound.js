@@ -53,6 +53,30 @@ const Sound = (() => {
     o.connect(g).connect(out);
     o.start(at); o.stop(at + len);
   };
+  // Dry hinges: wood that sticks and slips, many times a second, heard through the body of the door.
+  const groan = (at, len, from, to, peak) => {
+    const o = ac.createOscillator(), wobble = ac.createOscillator(), depth = ac.createGain(), g = ac.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(from, at); o.frequency.linearRampToValueAtTime(to, at + len * .7); o.frequency.linearRampToValueAtTime(to * .8, at + len);
+    wobble.frequency.value = 5.3; depth.gain.value = from * .12; wobble.connect(depth).connect(o.frequency);
+    g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(peak, at + len * .3); g.gain.linearRampToValueAtTime(.0001, at + len);
+    for (const [freq, share] of [[520, 1], [1150, 1.2], [2300, .7]]) {
+      const f = ac.createBiquadFilter(), part = ac.createGain();
+      f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 9; part.gain.value = share;
+      o.connect(f).connect(part).connect(g);
+    }
+    g.connect(out);
+    for (const x of [o, wobble]) { x.start(at); x.stop(at + len); }
+  };
+  // Wind that rises and falls, unlike hiss, which strikes.
+  const swell = (at, len, from, to, q, peak) => {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise; f.type = "bandpass"; f.Q.value = q;
+    f.frequency.setValueAtTime(from, at); f.frequency.linearRampToValueAtTime(to, at + len * .45); f.frequency.linearRampToValueAtTime(from, at + len);
+    g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(peak, at + len * .4); g.gain.linearRampToValueAtTime(.0001, at + len);
+    s.connect(f).connect(g).connect(out);
+    s.start(at, Math.random() * (4 - len)); s.stop(at + len);
+  };
   function wind() {
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     const lfo = ac.createOscillator(), depth = ac.createGain();
@@ -113,7 +137,15 @@ const Sound = (() => {
         tone("sine", 1320, 1320, .22, t, .09); tone("sine", 1670, 1670, .16, t, .09); tone("triangle", 2640, 2640, .05, t, .05);
       }
     }),
-    creak: ready(() => tone("sawtooth", 95, 190, .08, ac.currentTime, 1.1)),
+    creak: ready(() => groan(ac.currentTime, .95, 40, 66, 1.3)),
+    // Someone is put out: the hinges groan, the wind comes in through the open door, and the door is pushed shut.
+    putOut: ready(() => {
+      const t = ac.currentTime;
+      groan(t, .95, 34, 58, 1.6); groan(t + 1.75, .4, 62, 40, 1.2);
+      swell(t + .25, 2, 420, 950, 1.2, .75);   // the wind itself
+      swell(t + .45, 1.7, 760, 1180, 14, .9);  // and its whistle in the gap
+      tone("sine", 120, 42, .8, t + 2.15, .3); hiss("lowpass", 600, 1, .6, t + 2.15, .14); hiss("bandpass", 2100, 3, .25, t + 2.24, .05);
+    }),
     // The wind stops. Silence is what makes the next sound land.
     hush: ready(sec => { const t = ac.currentTime; air.cancelScheduledValues(t); air.setTargetAtTime(.004, t, .08); air.setTargetAtTime(.16, t + sec, .8); }),
     slam: ready(() => { const t = ac.currentTime; const k = jolt(); tone("sine", 180, 40, k, t, .4); hiss("bandpass", 1500, .8, k, t, .3); for (const f of [440, 466]) tone("sawtooth", f, f * .8, .14 * k, t, .35); }),

@@ -40,7 +40,7 @@ const PEOPLE = [
       [/\bcats?\b|animal|\bpets?\b/, "Three cats, my bird, and who'll feed them if I stay out here?", "I had cats. A white one, a black one... and the other. They don't care to be near me any more."],
       [/midwife|work|birth|deliver/, "Thirty years a midwife. I brought you into this world myself.", "Years and years, my bird, who counts them. I was the first to hold you. You smelled lovely."],
       [/\bleg\b|limp|foot|hurt|step/],
-      [/how old|\bage\b/, "Seventy eight, and I don't want my next birthday on your steps.", "A lady isn't asked that, my bird."],
+      [/how old|\bage\b/, "Seventy-eight, and I don't want my next birthday on your steps.", "A lady isn't asked that, my bird."],
       [/live|house|home/]
     ] },
   { id: "giorgis", name: "Father Giorgis", the: "Father Giorgis", pitch: 95,
@@ -68,7 +68,7 @@ const PEOPLE = [
       [/tooth|teeth|mouth|smile|laugh/]
     ] },
   { id: "marina", name: "Marina", the: "Marina", pitch: 205,
-    who: "Marina the schoolteacher, thirty five, cool headed, speaks precisely",
+    who: "Marina the schoolteacher, thirty-five, cool headed, speaks precisely",
     note: "The schoolteacher. Has thirty pupils from all the villages. Writes with her left hand. Lives above the school, with the blue shutter.",
     more: ["It's Marina. Sorry about the hour. I heard a child crying and came out."],
     asks: ["Tell me about your class.", "Which hand do you write with?", "Who broke your window?", "Where do you live?"], num: [],
@@ -77,7 +77,7 @@ const PEOPLE = [
       [/class|pupil|school|student/, "I have thirty pupils. Tell me they're all at home tonight.", "A full classroom. Every year one goes missing. Nobody asks."],
       [/\bhand\b|write/],
       [/window|broke|got in/, "It was low and fast. It smelled of burnt wool.", "Nothing got in. Something got out."],
-      [/how old|\bage\b/, "Thirty five. Why, are you going to mark me?", "Too old for you to be testing me."],
+      [/how old|\bage\b/, "Thirty-five. Why, are you going to mark me?", "Too old for you to be testing me."],
       [/live|house|home/]
     ] },
   { id: "fotis", name: "Fotis", the: "Fotis", pitch: 110,
@@ -183,7 +183,7 @@ const COMMON = [
   [/grandm|granny/, ["A good woman, Triantafyllia. She'd never leave me in the snow.", "Your grandmother? I remember her by the hearth, with that notebook on her knees."], ["Your grandmother never opened to me. You're a kinder person."]],
   [/fire|warm|hearth/, ["Just a bit of fire. So my hands can thaw.", "Don't let it go out, whatever you decide about me."], ["That's a big fire. Won't you let it burn down a little?", "Is it keeping you warm, or keeping you hidden?"]],
   [/what do you want|why|what are you doing|this hour|came/, ["I've nowhere else to go. Yours is the only house with a light.", "If I knew another door to knock on, I'd knock on it.", "Triantafyllia always opened on nights like this. That's why I came."], ["I saw the light. I always look for where the light is.", "You called me. Don't you remember?", "Your grandmother owes me a door."]],
-  [/carol|sing|song|verse/, ["Kings from the East came... with gifts they came. With gifts. Now open."], ["Kings from the East came... with gifts they came. With gifts. Now open."]],
+  [/carol|\bsing|\bsong|verse/, ["Kings from the East came... with gifts they came. With gifts. Now open."], ["Kings from the East came... with gifts they came. With gifts. Now open."]],
   [/\beat|food|hungry/, ["Bread and olives, at midday. Why, have you something hot?"], ["Nothing yet. I'm very hungry."]],
   [/alone|with you|anyone else/, ["I came alone. I hope so, because something creaks behind me."], ["Alone. The others are waiting further back."]],
   [/cold|freez/, ["I can't feel my nose. What sort of question is that?"], ["Cold? Yes. Cold. That's what you call it?"]],
@@ -263,8 +263,8 @@ const FACTS = {
   stathis: {
     2: { right: ["I've had Mourgos since he was a pup. I heard him crying down by the stream, and then nothing.", "Had him from a pup, Mourgos. First time he hasn't come back."],
       wrong: ["I found Mourgos on the road last year, full grown. He's still not used to me.", "Mourgos? He was old when they gave him to me. I never saw him small."] },
-    3: { right: ["Sixty two. And tonight I feel every one.", "Sixty-two, child, and knees of a hundred."],
-      wrong: ["I'm past seventy. Don't wear me out.", "Fifty five. It's the mountain sun that aged me."] },
+    3: { right: ["Sixty-two. And tonight I feel every one.", "Sixty-two, child, and knees of a hundred."],
+      wrong: ["I'm past seventy. Don't wear me out.", "Fifty-five. It's the mountain sun that aged me."] },
   },
   lenio: {
     2: { right: ["Geese, don't laugh. One chased me all the way to the square once.", "Geese. I wasn't scared of the dark, not till tonight."],
@@ -374,8 +374,8 @@ const INSIDE = {
     "Old enough to stay up, aren't I?",
   "Three cats, my bird, and who'll feed them if I stay out here?":
     "Three cats, my bird, and who'll feed them if you put me out there?",
-  "Seventy eight, and I don't want my next birthday on your steps.":
-    "Seventy eight, and I want my next birthday in my own bed.",
+  "Seventy-eight, and I don't want my next birthday on your steps.":
+    "Seventy-eight, and I want my next birthday in my own bed.",
   "I'll say a blessing for the house, if you let me sit.":
     "I'll say a blessing for the house, if you sit by me.",
   "I have a letter with your name on it. It says to let me in.":
@@ -495,7 +495,7 @@ const T = {
   refused: "You say no. The chimney blows with all its strength on the fire.",
   opened: "You opened", openedText: the => `It was not ${the}. You knew when it smiled.`, openedMemory: who => `Last time you opened, because it looked like ${who}.`,
   stillThere: name => `${name} is still waiting at the door.`,
-  entered: name => `${name} came in. Human. Brought a log for the fire.`, claws: "Nails on the wood. Then a laugh, moving away.", steps: "Footsteps in the snow. Slow. Then nothing.", colder: "The fire sinks, as if it felt the cold too.",
+  entered: name => `${name} came in. Human. Brought a log for the fire.`, hangUp: "You hang up the telephone too.", claws: "Nails on the wood. Then a laugh, moving away.", steps: "Footsteps in the snow. Slow. Then nothing.", colder: "The fire sinks, as if it felt the cold too.",
   isFake: "kallikantzaros. ", isHuman: "human. ", didOpenFake: "You opened.", didSave: "Came in and was saved.", didOutFake: "Rightly put out.", didOutHuman: "Was put out in the snow.", didAwayFake: "You were right not to open.", didAwayHuman: "Stayed out in the snow.",
   again: "Replay the night", nextNight: "Next night", toStart: "Back to the start",
   alone: ["Left alone", "You opened to nobody. The fire does not last without people around it, and something knew that.", "Last time you opened to nobody."],
