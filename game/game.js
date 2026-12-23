@@ -525,7 +525,7 @@
         return die(T.wrongOut, T.wrongOutText(v.name), T.wrongOutMemory(acc(v)));
       }
       Sound.putOut(); add(T.rightOut(v.name), "note");
-      await wait(2600);
+      await wait(1800);
       return me === run && next(me);
     }
     if (e.type === "chimney") {
