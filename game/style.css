@@ -38,7 +38,7 @@ button:disabled,input:disabled{opacity:.45;cursor:default}
 #ask{display:flex;gap:8px}
 #line{flex:1;font-size:calc(16px*var(--fs,1));background:#0c0504;border:1px solid var(--line);padding:8px 12px}
 #line::placeholder{color:#a98b79}
-#acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 #acts button{padding-inline:4px}
 #open{border-color:var(--ember)}
 #acts .sure{background:var(--ember);color:#1b0805;font-weight:600}
@@ -108,6 +108,12 @@ textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georg
   #talk button,#talk input{min-height:40px}
 }
 @media(max-height:520px){#scene{flex-basis:28%}}
+/* On a narrow phone the two buttons leave no room for the fire, so its bar gets a line of its own above them. */
+@media(max-width:380px) and (orientation:portrait){
+  #fire{justify-content:flex-end;padding-top:20px}
+  #fireLabel{margin-right:auto}
+  #fireBar{position:absolute;top:6px;left:16px;right:16px}
+}
 /* A phone on its side: door on the left, talk on the right, with the questions still there. */
 @media(max-height:520px) and (orientation:landscape){
   #game{flex-direction:row}

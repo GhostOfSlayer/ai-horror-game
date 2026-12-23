@@ -86,6 +86,35 @@ async function death(browser) {
   await page.close();
 }
 
+// Someone let in one night and left outside on a later one is lost, and only lost. The morning says so even if
+// another was rescued. And a death on the last night starts that night again.
+async function losing(browser) {
+  const page = await open(browser, "lose", { width: 360, height: 640 });
+  const seed = s => page.evaluate(s => localStorage.setItem("dodeka-nychtes", JSON.stringify(s)), s);
+  await seed({ night: 5, saved: ["fotis"], frozen: ["stathis"] });
+  await page.reload();
+  await page.click("#play"); await page.click("#shut");
+  for (const act of ["open", "away", "away"]) {
+    await ready(page);
+    await page.evaluate(human => { peek().g.list[0].fake = !human; }, await page.evaluate(() => peek().g.n < 3));
+    await twice(page, act);
+    await page.waitForTimeout(120);
+  }
+  await page.waitForSelector("#end:not([hidden])", { timeout: 20000 });
+  const { saved, frozen } = await page.evaluate(() => peek().keep);
+  if (String(saved) !== "stathis" || String(frozen) !== "fotis") problems.push(`lose: saved ${saved}, lost ${frozen}`);
+  if (!/σχήμα ανθρώπου/.test(await page.innerText("#endText"))) problems.push("lose: the morning does not speak of the loss");
+  await seed({ night: 11, saved: ["stathis"] });
+  await page.reload();
+  await page.click("#play"); await page.click("#shut"); await ready(page);
+  await page.evaluate(() => { peek().g.fire = .05; });
+  await page.waitForSelector("#end:not([hidden])", { timeout: 20000 });
+  await page.click("#again");
+  if (!await page.isVisible("#notebook")) problems.push("lose: a death on the last night does not start it again");
+  console.log("lose: checked");
+  await page.close();
+}
+
 async function switching(browser) {
   const page = await open(browser, "switch", { width: 360, height: 640 }, false, "el");
   if (await page.isVisible("#fire")) problems.push("switch: the fire shows behind the title");
@@ -370,6 +399,11 @@ function words() {
     if (L.NIGHT_TEXT.length !== NIGHTS.length || L.MORNING.length !== NIGHTS.length) problems.push(code + ": nights without text");
     const missing = Object.keys(LANG.el.T).filter(k => !(k in L.T));
     if (missing.length) problems.push(`${code}: missing texts ${missing}`);
+    // Every text the game and the page ask for by name.
+    const read = f => fs.readFileSync(dir + f, "utf8");
+    const used = [...read("game.js").matchAll(/\bT\.(\w+)/g), ...read("index.html").matchAll(/data-(?:t|label)="(\w+)"/g)].map(m => m[1]);
+    const gone = [...new Set(used)].filter(k => !(k in L.T));
+    if (gone.length) problems.push(`${code}: texts that do not exist: ${gone}`);
   }
 }
 
@@ -383,6 +417,7 @@ function words() {
     campaign(browser, "english-ai-mock", { width: 390, height: 760 }, { lang: "en", mockAI: true }),
     campaign(browser, "with-losses", { width: 1100, height: 700 }, { lang: "el", from: 4, frozen: ["lenio", "antonis", "marina", "elpida", "fotis"] }),
     death(browser),
+    losing(browser),
     doubting(browser, "el"),
     doubting(browser, "en"),
     switching(browser),

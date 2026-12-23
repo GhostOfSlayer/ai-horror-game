@@ -114,6 +114,9 @@ const Sound = (() => {
       }
     }),
     creak: ready(() => tone("sawtooth", 95, 190, .08, ac.currentTime, 1.1)),
+    // Night 8, someone is put out of the house. Silent until there is a recording: add sounds/door.mp3,
+    // and "door" to RECORDINGS above and to the files in sw.js.
+    putOut: ready(() => { tape("door", .9); }),
     // The wind stops. Silence is what makes the next sound land.
     hush: ready(sec => { const t = ac.currentTime; air.cancelScheduledValues(t); air.setTargetAtTime(.004, t, .08); air.setTargetAtTime(.16, t + sec, .8); }),
     slam: ready(() => { const t = ac.currentTime; const k = jolt(); tone("sine", 180, 40, k, t, .4); hiss("bandpass", 1500, .8, k, t, .3); for (const f of [440, 466]) tone("sawtooth", f, f * .8, .14 * k, t, .35); }),
