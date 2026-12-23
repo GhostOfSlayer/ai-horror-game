@@ -23,10 +23,11 @@ const Sound = (() => {
         .then(buffer => { tapes[name] = buffer; }).catch(() => {});
   };
   // Plays one recording, a little faster or slower each time so that it never sounds quite the same.
-  const tape = (name, loud, spread = .08) => {
+  const tape = (name, loud, spread = .08, away = false) => {
     if (!tapes[name]) return false;
     const s = ac.createBufferSource(), g = ac.createGain();
     s.buffer = tapes[name]; s.playbackRate.value = 1 - spread / 2 + Math.random() * spread; g.gain.value = loud;
+    if (away) { g.gain.setValueAtTime(loud * .8, ac.currentTime); g.gain.exponentialRampToValueAtTime(.02, ac.currentTime + s.buffer.duration); }
     s.connect(g).connect(out); s.start();
     return true;
   };
@@ -87,8 +88,8 @@ const Sound = (() => {
       }
     }),
     // A broken laugh that moves away from the door.
-    laugh: ready(() => {
-      if (tape("laugh", .9)) return;
+    laugh: ready(away => {
+      if (tape("laugh", .9, .08, away)) return;
       let t = ac.currentTime + .1;
       for (let i = 0; i < 11; i++) {
         const base = (i % 4 === 3 ? 390 : 300 - i * 9) * (.93 + Math.random() * .14), loud = .55 * Math.pow(.88, i);
@@ -113,6 +114,22 @@ const Sound = (() => {
         tone("sine", 1320, 1320, .22, t, .09); tone("sine", 1670, 1670, .16, t, .09); tone("triangle", 2640, 2640, .05, t, .05);
       }
     }),
+    // A boot in deep snow, from the left (-1) to the right (1).
+    step: ready(side => {
+      const t = ac.currentTime, pan = ac.createStereoPanner?.();
+      if (pan) { pan.pan.value = side * .8; pan.connect(out); }
+      for (const [freq, peak, at, len] of [[420, .5, 0, .12], [1500, .16, .03, .16], [900, .22, .13, .14]]) {
+        const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+        s.buffer = noise; f.type = "bandpass"; f.frequency.value = freq * (.9 + Math.random() * .2); f.Q.value = .8;
+        env(g, peak, t + at, len);
+        s.connect(f).connect(g).connect(pan || out);
+        s.start(t + at, Math.random() * 3); s.stop(t + at + len);
+      }
+    }),
+    // Something heavy coming down the chimney: it slides, stops, and slides again.
+    drag: ready(() => { let t = ac.currentTime; for (const len of [.7, .5, 1]) { hiss("lowpass", 260, 2, .9, t, len); hiss("bandpass", 950, 1.5, .14, t + .05, len); t += len + .15; } tone("sine", 70, 38, .7, t, .3); }),
+    // The door shuts. Lower and shorter than a knock, with the bolt after it.
+    shut: ready(() => { const t = ac.currentTime; tone("sine", 80, 34, .9, t, .3); hiss("lowpass", 380, 1, .6, t, .16); hiss("bandpass", 2300, 4, .3, t + .28, .05); }),
     creak: ready(() => tone("sawtooth", 95, 190, .08, ac.currentTime, 1.1)),
     // Night 8, someone is put out of the house. Silent until there is a recording: add sounds/door.mp3,
     // and "door" to RECORDINGS above and to the files in sw.js.

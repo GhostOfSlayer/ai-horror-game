@@ -2,7 +2,7 @@
 const Scene = (() => {
   const cv = document.getElementById("view"), c = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, lunge: 0, push: 0, palm: 0 };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false };
   // The portraits, one for each neighbour and mood. Until one has loaded, the hooded shape stands in for it.
   const load = name => { const i = new Image(); i.src = `faces/${name}.webp`; return i; };
   const PEOPLE_FACES = ["stathis", "lenio", "vaso", "giorgis", "antonis", "marina", "fotis", "elpida", "grandma"];
@@ -163,7 +163,7 @@ const Scene = (() => {
 
   // The mood never tells who is false: everyone is calm, and everyone looks afraid when the fire runs low or
   // when sent away. The wrong smile shows only once the game itself has given the false one away.
-  const mood = v => s.leer === v ? "leer" : s.unmasked === v ? "wrong" : s.fire < .3 || v.choice === "away" ? "scared" : "calm";
+  const mood = v => s.leer === v ? "leer" : s.unmasked === v ? "wrong" : s.fire < .3 || v.choice === "away" || v.choice === "out" ? "scared" : "calm";
 
   // The long coat and boots under each portrait, as wide as its shoulders (a part of the picture's size).
   const WIDTH = { stathis: .298, lenio: .33, vaso: .355, giorgis: .35, antonis: .33, marina: .33, fotis: .33, elpida: .3, grandma: .312 };
@@ -218,7 +218,8 @@ const Scene = (() => {
 
   function figure(t, v, dx, scale) {
     const w = box.win, k = s.near, move = calm.matches ? 0 : 1;
-    const size = w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale;
+    v.at = (v.at || 1) + ((v.goal || 1) - (v.at || 1)) * .05;   // nearer to the fire, or further from it
+    const size = v.at * w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale;
     const shiver = move * (v.shivers ? Math.sin(t * 34) * .7 : 0);
     c.save();
     c.globalAlpha = Math.min(1, k * 1.4) * (1 - (v.faded || 0));
@@ -295,19 +296,37 @@ const Scene = (() => {
   // The window is too small to read a face on a phone, so what matters comes out of it: the room goes dark
   // and the face grows from the glass until it fills the picture. The grin of whoever was found out, or else
   // the kallikantzaros watching.
+  // In the dark of the chimney, when the fire is out.
+  function eyes() {
+    const d = Math.min(W, H) * .085, x0 = W / 2, y0 = H * .46;
+    for (const m of [-1, 1]) {
+      c.save();
+      c.translate(x0 + m * d * 1.5, y0); c.rotate(m * -.22); c.globalAlpha = Math.min(1, s.eyes * 1.6);
+      const glow = c.createRadialGradient(0, 0, 0, 0, 0, d * 1.6);
+      glow.addColorStop(0, "#ff7a2a55"); glow.addColorStop(1, "#ff7a2a00");
+      c.fillStyle = glow; c.fillRect(-d * 2, -d * 2, d * 4, d * 4);
+      const open = d * .42 * s.eyes, iris = c.createRadialGradient(0, 0, d * .05, 0, 0, d * .7);
+      iris.addColorStop(0, "#ffd98a"); iris.addColorStop(.6, "#ff8a2e"); iris.addColorStop(1, "#7a2408");
+      c.beginPath(); c.moveTo(-d * .8, 0); c.quadraticCurveTo(0, -open * 2, d * .8, 0); c.quadraticCurveTo(0, open * 1.5, -d * .8, 0); c.clip();
+      c.fillStyle = iris; c.fillRect(-d, -d, d * 2, d * 2);
+      c.fillStyle = "#0a0302"; c.beginPath(); c.ellipse(0, 0, d * .22, d * .1, 0, 0, 7); c.fill();   // a goat's pupil
+      c.restore();
+    }
+  }
+
   function closeUp(t) {
     const w = box.win, v = s.leer, img = v ? faces[v.id]?.close : beast;
     if (!img?.complete || !img.naturalWidth) return;
-    const k = s.close * s.close * (3 - 2 * s.close), mix = (a, b) => a + (b - a) * k;
+    const in1 = Math.min(1, s.close), k = in1 * in1 * (3 - 2 * in1) + Math.max(0, s.close - 1) * 1.6, mix = (a, b) => a + (b - a) * k;
     const move = calm.matches ? 0 : 1, breath = 1 + move * Math.sin(t * 2.2) * .012, jolt = move * s.shake * Math.sin(t * 90) * 6;
-    c.fillStyle = `rgba(5,2,2,${.96 * k})`; c.fillRect(0, 0, W, H);
+    c.fillStyle = `rgba(5,2,2,${Math.min(1, .96 * k)})`; c.fillRect(0, 0, W, H);
     c.save();
     c.globalAlpha = Math.min(1, s.close * 2.5);
     if (v) {
       // Starts where the small portrait's face is (see figure).
       const p = w.h * (v.id === "lenio" ? .72 * 1.95 : 1.75), chin = w.y + w.h * (v.id === "lenio" ? .76 : .72);
       const size = mix(p * .42, Math.min(H * 1.16, W * 1.25)) * breath;
-      c.drawImage(img, mix(w.x + w.w / 2, W / 2) + jolt - size / 2, mix(chin - p * .128, H * .48) - size / 2, size, size);
+      c.drawImage(img, mix(w.x + w.w / 2, W / 2) + jolt - size / 2, mix(s.indoors ? H * .6 : chin - p * .128, H * .48) - size / 2, size, size);
     } else {
       const h = mix(w.h * 2.1, Math.min(H * 2.1, W * 2.4)) * breath, bw = h * img.naturalWidth / img.naturalHeight;
       const x = mix(w.x + w.w / 2, W / 2) - bw * .51, y = mix(w.y + w.h * .46, H * .46) - h * .38;
@@ -348,6 +367,8 @@ const Scene = (() => {
     c.drawImage(room, 0, 0, W, H);
     c.restore();
     light(t);
+    if (s.dim) { c.fillStyle = `rgba(4,2,2,${s.dim})`; c.fillRect(0, 0, W, H); }
+    if (s.eyes) eyes();
     if (s.close) closeUp(t);
   }
 
