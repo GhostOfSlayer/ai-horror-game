@@ -259,7 +259,7 @@
       said: [], met: [],
       // Older saves could hold someone in both lists: whoever was left out later is lost.
       saved: keep.saved.filter(id => !keep.frozen.includes(id)), frozen: [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
-    Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null });
+    Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0 });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
@@ -477,21 +477,31 @@
     g.busy = false; chips(); controls(true);
   }
 
-  // Sent away and found out: it stays at the door for a while, smiling and scratching, and leaves laughing.
+  // Moves the face at the window out to fill the picture, or back.
+  async function zoom(to, me) {
+    const from = Scene.close;
+    for (let i = 1; i <= 10; i++) { if (me !== run || g.over) return; Scene.close = from + (to - from) * i / 10; await wait(50); }
+  }
+
+  // Sent away and found out: it grins up close for a while, scratching, and leaves laughing.
+  // With the gentler scare chosen, it stays at the window.
   async function leer(me) {
     Scene.leer = Scene.unmasked;
     Scene.thaw = 1;   // the smile has to be seen through the ice too
     add(T.claws, "note");
+    Sound.scratch(); Scene.shake = .8;
+    if (!prefs.calm) await zoom(1, me);
     for (let i = 0; i < 2; i++) {
-      Sound.scratch(); Scene.shake = .8;
-      await wait(1800);
+      await wait(i ? 1500 : 1000);
       if (me !== run || g.over) return;
+      if (!i) { Sound.scratch(); Scene.shake = .8; }
     }
     Sound.laugh();
     await wait(600);
     if (me !== run || g.over) return;
-    Scene.target = 0;
-    await wait(1200);
+    // Gone while the room is still dark, so the window is empty when it comes back.
+    if (Scene.close) { Scene.visitor = null; await zoom(0, me); }
+    else { Scene.target = 0; await wait(1200); }
     Scene.thaw = 0; Scene.leer = null;
   }
 
@@ -503,10 +513,15 @@
     if (me !== run || g.over) return;
     Scene.thaw = 1;
     for (let i = 1; i <= 20; i++) { if (me !== run) return; Scene.lurk = i / 20; await wait(50); }
-    await wait(3000);
+    await wait(1200);
+    if (me !== run || g.over) return;
+    // It watches from the window, then leans in until it is all there is to see.
+    Scene.leer = null;
+    if (!prefs.calm) await zoom(1, me);
+    await wait(1600);
     if (me !== run || g.over) return;
     Sound.slam(); scare(.4);
-    Scene.lurk = 0; Scene.thaw = 0;
+    Scene.lurk = 0; Scene.thaw = 0; Scene.close = 0;
     await wait(420);
     if (me !== run || g.over) return;
     Scene.scare = 0;
@@ -683,7 +698,7 @@
   async function die(heading, text, memory) {
     if (g.over) return;
     const me = run;
-    g.over = true; controls(false); $("wood").disabled = $("pause").hidden = true;
+    g.over = true; Scene.close = 0; controls(false); $("wood").disabled = $("pause").hidden = true;
     keep.death[g.night] = memory; store();
     document.activeElement?.blur();
     $("notebook").hidden = $("feedback").hidden = true;
@@ -756,7 +771,7 @@
   }
   // Back to the title. The night is not saved, so it starts over next time.
   function abandon() {
-    run++; g.over = true;
+    run++; g.over = true; Scene.close = 0; Scene.lurk = 0;
     closePause(); Feedback.rec("[leave]");
     $("notebook").hidden = true;
     title();
