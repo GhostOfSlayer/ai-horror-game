@@ -51,7 +51,7 @@
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREF_KEY)) }; } catch {}
   // The picture with nothing going on in it.
   const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0,
-    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false });
+    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false, upside: false, mirror: false });
   const scare = x => { if (!prefs.calm) Scene.scare = x; };
   const person = id => PEOPLE.find(p => p.id === id);
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -87,6 +87,12 @@
     const x = Math.random();
     return x < (fake ? .3 : .6) ? "near" : fake && x > .7 ? "back" : "still";
   }
+  // From the third night some visitors have a shadow or a hand to be seen at the glass. It is wrong only on a
+  // false one, and not always. The notebook says nothing of it, and there is always another way to tell.
+  function detailOf(p, fake) {
+    if (g.night < 2 || p.id === "grandma" || NIGHTS[g.night].frost || !chance(.6)) return {};
+    return { detail: chance(.5) ? "hand" : "shadow", wrong: fake && chance(.6) };
+  }
   // tales: what agrees with the greeting and what does not, for those who gave a reason for being outside.
   const speaker = (p, fake, tab, tales) => {
     const shaken = !fake && !early() && chance(.5);   // too frightened to get the word out
@@ -95,7 +101,7 @@
       names: !fake && p.id !== "grandma" && chance(g.night < 9 ? .2 : .5),   // calls the grandmother by her name
       slip: fake && (early() || chance(.4)), skips: early() || chance(.5),                                 // lets one strange line out
       leans: early() ? fake : chance(fake ? .45 : .2), shivers: early() ? !fake : chance(fake ? .4 : .8),
-      drawn: drawnTo(fake, kind), faults: kind === "fact" ? faults(p) : [] };
+      ...detailOf(p, fake), drawn: drawnTo(fake, kind), faults: kind === "fact" ? faults(p) : [] };
   };
   // Which facts of the notebook a false one gets wrong: from the third night only one, the one asked less so far.
   function faults(p) {
@@ -156,7 +162,7 @@
     $("restart").hidden = !keep.night && !keep.done.length;
     $("restart").textContent = T.restart;
     $("wood").textContent = T.wood(2);
-    $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false;
+    $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false; Sound.mood(.3, 0);
     calmScene(); Scene.frost = false;
   }
   window.claude?.use?.("sample").then(s => { if (s) { ask = s; $("aiRow").hidden = false; } }).catch(() => {});
@@ -568,6 +574,13 @@
     for (let i = 1; i <= 10; i++) { if (me !== run || g.over) return; Scene.close = from + (to - from) * i / 10; await wait(50); }
   }
 
+  // One of n ways for a scare to go, never the same as the last time.
+  function vary(key, n) {
+    const last = heard.turns[key = "scare/" + key], i = pick([...Array(n).keys()].filter(x => x !== last));
+    heard.turns[key] = i; remember();
+    return i;
+  }
+
   // Moves one number of the picture to a value, in small steps.
   async function glide(key, to, ms, me) {
     const from = Scene[key], n = Math.ceil(ms / 50);
@@ -575,25 +588,32 @@
   }
 
   // Sent away and found out. It has no reason to pretend any more, but it is still outside: a small smile behind
-  // the glass, the light goes, claws, a laugh that fades. Whoever fled from her name neither smiles nor laughs.
+  // the glass, and it is gone. In one of three ways: the light goes and there are claws and a laugh, or it backs
+  // off into the dark, or it smiles only in a flicker of light. Whoever fled from her name does not smile.
   async function vanish(v, me, smiles = true) {
+    const way = smiles ? vary("away", 3) : 0;
     if (smiles) {
+      if (way === 2) { Sound.hush(3); await glide("dim", 1, 250, me); await wait(700); }
+      if (me !== run || g.over) return;
       Scene.leer = v; Scene.thaw = 1;   // the smile has to be seen through the ice too
-      if (!prefs.calm) await glide("push", .6, 500, me);
-      await wait(900);
+      if (way === 2) { Scene.dim = .15; if (!prefs.calm) Scene.push = .6; await wait(450); Scene.dim = 1; }
+      else {
+        if (!prefs.calm) await glide("push", .6, 500, me);
+        await wait(900);
+      }
       if (me !== run || g.over) return;
     }
-    await glide("dim", 1, 250, me);
+    if (way === 1) { v.goal = .3; for (let i = 0; i < 4; i++) { Sound.step(0); await wait(420); if (me !== run || g.over) return; } }
+    if (way !== 2) await glide("dim", 1, way ? 700 : 250, me);
     Scene.visitor = null; Scene.leer = null; Scene.thaw = 0; Scene.push = 0;
     await wait(350);
     if (me !== run || g.over) return;
-    Sound.scratch(); Scene.shake = .8;
-    await wait(1300);
+    if (way !== 1) { Sound.scratch(); Scene.shake = way ? 0 : .8; await wait(1300); }
     if (me !== run || g.over) return;
-    if (smiles) { Sound.laugh(true); await wait(1300); }
+    if (smiles && way !== 2) { Sound.laugh(true); await wait(1300); }
     if (me !== run || g.over) return;
     await glide("dim", 0, 500, me);
-    if (smiles) add(T.claws, "note");
+    if (smiles) add(T.claws[way], "note");
   }
 
   // The door is open to a false one: it smiles, close enough to be seen, and only then comes the rest.
@@ -609,9 +629,10 @@
   // it the courage. Footsteps go round the house and stop. All of it happens outside, behind the glass: the
   // kallikantzaros a little way off, then it throws itself at the window. The door shakes and holds, and it is gone.
   async function flash(me) {
-    keep.lunges++;
-    add(T.prowl, "note");
-    for (let i = 0; i < 8; i++) { Sound.step(Math.sin(i * .9)); await wait(430); if (me !== run || g.over) return; }
+    const roof = keep.lunges++ % 2 > 0;   // the second time it comes from above
+    Scene.upside = roof;
+    add(roof ? T.prowlRoof : T.prowl, "note");
+    for (let i = 0; i < 8; i++) { Sound.step(roof ? 0 : Math.sin(i * .9)); await wait(430); if (me !== run || g.over) return; }
     Sound.hush(4);
     await wait(800 + Math.random() * 1200);
     if (me !== run || g.over) return;
@@ -629,7 +650,7 @@
     Sound.scratch(); Scene.shake = 1;
     for (let i = 9; i >= 0; i--) { if (me !== run) return; Scene.lurk = i / 10; await wait(50); }
     Scene.lunge = 0;
-    add(T.flash, "note");
+    add(roof ? T.flashRoof : T.flash, "note");
     await wait(900);
     for (let i = 11; i >= 0; i--) { if (me !== run) return; Scene.push = Math.min(Scene.push, i / 12); Scene.palm = i / 12; await wait(50); }
     Scene.thaw = 0;
@@ -800,7 +821,8 @@
         : v.choice === "out" ? (v.fake ? T.didOutFake : T.didOutHuman)
         : v.choice === "away" ? (v.fake ? T.didAwayFake : T.didAwayHuman)
         : "";
-      const how = v.fake && learned() && T.gaveAway[v.kind] || "";
+      const seen = v.wrong && !v.rival && !v.witness && v.tab !== T.phone ? T.noticed[v.detail] : "";
+      const how = (v.fake && learned() && T.gaveAway[v.kind] || "") + seen;
       li.append(b, what + did + how);
       return li;
     }));
@@ -810,6 +832,7 @@
     $("echo").textContent = echo; $("again").textContent = button;
     Feedback.rec(`== ${heading} ==`);
     truths();
+    Sound.mood(.3, 0);
     $("share").textContent = T.share; $("hint").hidden = true;
     $("notebook").hidden = $("pause").hidden = true;
     $("end").hidden = false; $("end").scrollTop = 0;
@@ -847,10 +870,16 @@
       if (prefs.calm) await wait(1800);
       else { await glide("close", 1, 1500, me); await wait(700); if (me !== run) return; Sound.slam(); await glide("close", 1.35, 150, me); await wait(600); }
     } else {
-      Sound.hush(3);
-      await wait(600 + Math.random() * 1600);
+      // After a silence, or out of the dark with a breath before it, or while it is still laughing.
+      const way = vary("death", 3);
+      if (way === 2) { Sound.laugh(); await wait(500 + Math.random() * 500); }
+      else {
+        Sound.hush(4);
+        if (way) { await glide("dim", 1, 400, me); Scene.close = 0; await wait(500); if (me !== run) return; Sound.breath(.4); await wait(1500 + Math.random() * 900); }
+        else await wait(600 + Math.random() * 1600);
+      }
       if (me !== run) return;
-      Scene.close = 0;
+      Scene.close = 0; Scene.mirror = way === 1;
       Sound.scream(); scare(.01);
       await wait(1700);
     }
@@ -1219,7 +1248,28 @@
   setInterval(() => {
     if (!g || g.over || paused || document.hidden || !$("notebook").hidden || !$("feedback").hidden) return;
     if (Math.random() < .5) Sound.crackle();
-    if (!g.busy) heat(-FIRE_PER_SECOND / 2);
+    think();
   }, 500);
+  // The fire waits while the last words are being read. Then it sinks, and slowly faster for whoever takes long to
+  // decide, up to twice as fast. With gentler scares it is slower and never hurries.
+  let idle = 0, readUntil = 0;
+  const attend = () => { idle = 0; };
+  addEventListener("pointerdown", attend); $("line").addEventListener("input", attend);
+  new MutationObserver(() => {
+    const last = $("log").lastElementChild?.textContent.length || 0;
+    readUntil = Date.now() + Math.min(6000, 800 + last * 45); idle = 0;
+  }).observe($("log"), { childList: true, subtree: true, characterData: true });
+  function think() {
+    const type = g.events[g.n - 1]?.type, alone = g.busy || Date.now() < readUntil;
+    if (!alone) {
+      idle += .5;
+      heat(-FIRE_PER_SECOND / 2 * (prefs.calm ? .7 : 1 + Math.min(1, Math.max(0, idle - 10) / 20)));
+      if (g.over) return;
+      // Whoever is out there breathes while you think. Now and then everything goes quiet, and nothing happens.
+      if (idle > 5 && idle % 6 === 0 && type !== "inside") Sound.breath();
+      if (idle === 14 && !g.hushed && !prefs.calm) { g.hushed = true; Sound.hush(3); }
+    }
+    Sound.mood(g.fire / 100, Math.min(1, g.night / 22 + Math.max(0, 45 - g.fire) / 60 + Math.min(.35, idle / 60)));
+  }
   title();
 }

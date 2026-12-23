@@ -1,7 +1,7 @@
 // Web Audio. The claws, the laugh and the telephone are recordings (see sounds/CREDITS.md); the rest is
 // made in code, which also stands in when a recording cannot be loaded.
 const Sound = (() => {
-  let ac, out, noise, air, level = 1, soft = false;
+  let ac, out, noise, bed, drone, blaze, quiet = 0, level = 1, soft = false;
   const RECORDINGS = ["claws1", "claws2", "claws3", "laugh", "ring"], tapes = {};
   const set = (volume, calm) => { level = volume; soft = calm; if (out) out.gain.value = .8 * level; };
   const jolt = () => soft ? .3 : 1;
@@ -16,7 +16,8 @@ const Sound = (() => {
     noise = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    wind();
+    bed = ac.createGain(); bed.connect(out);   // all that goes on by itself, so that it can stop at once
+    wind(); under();
     for (const name of RECORDINGS)
       fetch(`sounds/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
         .then(data => new Promise((done, failed) => ac.decodeAudioData(data, done, failed)))
@@ -59,12 +60,28 @@ const Sound = (() => {
     const lfo = ac.createOscillator(), depth = ac.createGain();
     s.buffer = noise; s.loop = true;
     f.type = "bandpass"; f.frequency.value = 380; f.Q.value = 2.5;
-    g.gain.value = .16; air = g.gain;
+    g.gain.value = .16;
     lfo.frequency.value = .09; depth.gain.value = 190;
     lfo.connect(depth).connect(f.frequency);
-    s.connect(f).connect(g).connect(out);
+    s.connect(f).connect(g).connect(bed);
     s.start(); lfo.start();
   }
+  // The body of the fire, and two low notes a little apart that beat against each other when things are bad.
+  function under() {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), low = ac.createGain();
+    s.buffer = noise; s.loop = true; f.type = "lowpass"; f.frequency.value = 210;
+    blaze = low.gain; blaze.value = 0;
+    s.connect(f).connect(low).connect(bed); s.start();
+    const g = ac.createGain(); drone = g.gain; drone.value = 0; g.connect(bed);
+    for (const hz of [73.4, 77.1, 110.4]) { const o = ac.createOscillator(); o.type = "triangle"; o.frequency.value = hz; o.connect(g); o.start(); }
+  }
+  // Rises and falls slowly, unlike a knock.
+  const swell = (freq, q, peak, at, len) => {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + len * .45); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+    s.connect(f).connect(g).connect(out); s.start(at, Math.random() * 2); s.stop(at + len);
+  };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const ready = fn => (...a) => { if (ac && ac.state === "running") fn(...a); };
   return {
@@ -73,7 +90,14 @@ const Sound = (() => {
     pause: () => { ac?.suspend(); },
     resume: () => { ac?.resume(); },
     knock: ready(() => { const t = ac.currentTime; tone("sine", 130, 48, .9, t, .22); hiss("lowpass", 700, 1, .5, t, .09); }),
-    crackle: ready(() => hiss("highpass", 1800 + Math.random() * 2500, 1, .05 + Math.random() * .08, ac.currentTime, .03)),
+    // How strong the fire is and how tense the moment, both from 0 to 1.
+    mood: ready((fire, tension) => {
+      const t = ac.currentTime;
+      blaze.setTargetAtTime(.05 + fire * .3, t, 1); drone.setTargetAtTime(tension * (soft ? .03 : .075), t, 1.5);
+    }),
+    // Someone breathing on the other side of the door. The same for everyone, because it proves nothing.
+    breath: ready((loud = .16) => { const t = ac.currentTime; swell(820, 1.4, loud, t, 1.1); swell(520, 1.6, loud * .8, t + 1.25, 1.5); }),
+    crackle: ready(() => ac.currentTime > quiet && hiss("highpass", 1800 + Math.random() * 2500, 1, .05 + Math.random() * .08, ac.currentTime, .03)),
     murmur: ready(p => tone("triangle", p * (.92 + Math.random() * .16), p * .85, .07, ac.currentTime, .08)),
     log: ready(() => { const t = ac.currentTime; hiss("lowpass", 420, 1, .7, t, .2); hiss("highpass", 2500, 1, .15, t + .1, .5); }),
     gust: ready(() => hiss("bandpass", 600, 1, .7, ac.currentTime, 1.6)),
@@ -135,7 +159,7 @@ const Sound = (() => {
     // and "door" to RECORDINGS above and to the files in sw.js.
     putOut: ready(() => { tape("door", .9); }),
     // The wind stops. Silence is what makes the next sound land.
-    hush: ready(sec => { const t = ac.currentTime; air.cancelScheduledValues(t); air.setTargetAtTime(.004, t, .08); air.setTargetAtTime(.16, t + sec, .8); }),
+    hush: ready(sec => { const t = ac.currentTime; quiet = t + sec; const b = bed.gain; b.cancelScheduledValues(t); b.setTargetAtTime(.01, t, .06); b.setTargetAtTime(1, t + sec, .8); }),
     slam: ready(() => { const t = ac.currentTime; const k = jolt(); tone("sine", 180, 40, k, t, .4); hiss("bandpass", 1500, .8, k, t, .3); for (const f of [440, 466]) tone("sawtooth", f, f * .8, .14 * k, t, .35); }),
     scream: ready(() => {
       const t = ac.currentTime, k = jolt();

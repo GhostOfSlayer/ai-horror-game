@@ -1,7 +1,7 @@
 // The «Σχόλια» button: a report the player sends by hand. Nothing leaves the phone by itself.
 // Loaded before the game's other scripts, so that their errors are caught too.
 const Feedback = (() => {
-  const VERSION = "2026-12-24b", KEY = "dodeka-anafora", PROGRESS = "dodeka-nychtes";
+  const VERSION = "2026-12-24c", KEY = "dodeka-anafora", PROGRESS = "dodeka-nychtes";
   // The creator's Google Form. ENTRY is the id of its one paragraph question; while it is empty the form is not used.
   const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSes2E4ivP0yNxDI9VYMwXjvhB7DpwrixTgNWERWJrpbGFJcBQ/formResponse", ENTRY = "entry.1951739835";
   const WORDS = {

@@ -158,8 +158,8 @@ async function pausing(browser) {
   await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
   check(!await page.isVisible("#paused") && !await page.isVisible("#settings"), "Escape does not go back");
   const fire = (await state()).fire;
-  await page.waitForTimeout(1200);
-  check((await state()).fire < fire, "the fire does not burn after the pause");
+  // It waits a little first, while the last words are being read.
+  check(await page.waitForFunction(f => peek().g.fire < f, fire, { timeout: 9000 }).then(() => true, () => false), "the fire does not burn after the pause");
   // Another app comes to the front.
   await page.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); delete document.hidden; });
   check(await page.isVisible("#paused"), "leaving the page does not pause");
@@ -372,6 +372,7 @@ async function doubting(browser, lang) {
       const story = !p.tales || p.tales.some(t => t[0] === say(L.T.storyAsk));
       const human = said || facts.map(f => p.facts[f].right.includes(say(topicAsk(p, f)))).every(Boolean) && story && (night < 4 || v.drawn !== "back");
       if (night === 5 && v.kind === "fire") unfair.push(p.id + " needs the fire on the night of ice");
+      if (!fake && v.wrong) unfair.push(p.id + " is human and has something wrong at the glass");
       if (!fake && night >= 4 && v.drawn === "back") unfair.push(p.id + " is human and draws back from the fire");
       if (fake && night >= 4) kinds[v.kind] = (kinds[v.kind] || 0) + 1;
       if (human === fake || said && fake) unfair.push(`${p.id} fake=${fake}`);
