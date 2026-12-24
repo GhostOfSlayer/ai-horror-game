@@ -17,7 +17,7 @@ async function open(browser, name, viewport, mockAI, lang = "el") {
   // Faster clock, and a hook that lets the test see who is fake.
   await page.route("**/game.js", r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(dir + "game.js", "utf8")
     .replace("new Promise(r => setTimeout(r, ms))", "new Promise(r => setTimeout(r, ms / 25))")
-    .replace(/\n  title\(\);\n}/, "\n  window.peek = () => ({ g, keep });\n  window.visitor = (night, id, fake) => { heard.asked = {}; g = { night, over: true, events: [{ type: \"one\" }], n: 1 }; const v = speaker(id === \"grandma\" ? GRANDMA : person(id), fake); return { v, say: q => readyReply(v, q) }; };\n  title();\n}") }));
+    .replace(/\n  title\(\);\n}/, "\n  window.peek = () => ({ g, keep });\n  window.visitor = (night, id, fake) => { heard.asked = {}; g = { night, over: true, events: [{ type: \"one\" }], n: 1 }; const p = id === \"grandma\" ? GRANDMA : person(id); const v = speaker(p, fake, undefined, p.tales && pick(p.tales)); return { v, say: q => readyReply(v, q) }; };\n  window.sitting = (ids, bad) => witnesses(ids.map(person), bad);\n  title();\n}") }));
   if (mockAI) await page.addInitScript(() => { window.claude = { use: async n => n === "sample" ? async () => ({ text: "Τρεις, σου λέω." }) : null }; });
   await page.addInitScript(l => localStorage.getItem("dodeka-glossa") || localStorage.setItem("dodeka-glossa", l), lang);
   await page.goto("http://game.test/index.html");
@@ -33,7 +33,7 @@ async function night(page, smart, shot) {
     await ready(page);
     if (await page.isVisible("#end")) break;
     const s = await page.evaluate(() => { const { g } = peek(); return { type: g.events[g.n - 1].type, fakes: g.list.map(v => v.fake), n: g.night, sieve: !g.sieved }; });
-    await page.click("#chips button >> nth=0"); await ready(page);
+    await page.click("#chips button:not(.hearth) >> nth=0"); await ready(page);
     await page.fill("#line", await page.evaluate(() => document.documentElement.lang) === "el" ? "Έχεις τρία; Ξέρεις τη γιαγιά μου;" : "Have you three? Do you know my grandma?"); await page.click("#say"); await ready(page);
     if (await page.isVisible("#end")) break;
     if (shot && step === 0) await page.screenshot({ path: `/tmp/w/${shot}-night${s.n + 1}.png` });
@@ -46,7 +46,11 @@ async function night(page, smart, shot) {
     if (s.type === "inside") { await tab(smart ? fakeAt : humanAt); await twice(page, "away"); }
     else if (s.type === "chimney") await twice(page, smart ? "away" : "open");
     else if (s.type === "self") await twice(page, smart ? "open" : "away");
-    else if (s.type === "pair") { if (smart) await tab(humanAt); await twice(page, "open"); }
+    else if (s.type === "pair") {
+      // The false one is sent away first. Opening while both are there lets both in.
+      if (smart) { await tab(fakeAt); await twice(page, "away"); await ready(page); }
+      await twice(page, "open");
+    }
     else await twice(page, s.fakes[0] === !smart ? "open" : "away");
     await page.waitForTimeout(120);
   }
@@ -154,20 +158,20 @@ async function pausing(browser) {
   await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
   check(!await page.isVisible("#paused") && !await page.isVisible("#settings"), "Escape does not go back");
   const fire = (await state()).fire;
-  await page.waitForTimeout(1200);
-  check((await state()).fire < fire, "the fire does not burn after the pause");
+  // It waits a little first, while the last words are being read.
+  check(await page.waitForFunction(f => peek().g.fire < f, fire, { timeout: 9000 }).then(() => true, () => false), "the fire does not burn after the pause");
   // Another app comes to the front.
   await page.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); delete document.hidden; });
   check(await page.isVisible("#paused"), "leaving the page does not pause");
   await page.click("#resume");
   // Leave in the middle of an answer: none of it may reach the next night.
-  await page.click("#chips button >> nth=0");
+  await page.click("#chips button:not(.hearth) >> nth=0");
   await page.click("#pause"); await twice(page, "leave");
   check(await page.isVisible("#start") && !await page.isVisible("#pause"), "leaving does not reach the title");
   await page.click("#play");
   await page.waitForTimeout(800);
   const fresh = await state();
-  check(fresh.n === 0 && fresh.fire === 80 && !fresh.log.includes("\n\n"), "the old night went on: " + JSON.stringify(fresh));
+  check(fresh.n === 0 && fresh.fire === 80 && fresh.log.split("\n\n").length === 2, "the old night went on: " + JSON.stringify(fresh));
   const title = await night(page, true);
   check(/1/.test(title), "the night does not finish after leaving: " + title);
   check(!await page.isVisible("#pause"), "pause is offered on the end screen");
@@ -338,7 +342,7 @@ async function doubting(browser, lang) {
         "Πες μου για παιδιά, αδέρφια, γάτες, καμπάνα, χωριά, τάξη, καιρό, βράδια", "Πες μου για σκύλο, χήνες, πόδι, γυαλιά, μηχανάκι, χέρι, χωράφι, δρόμο"]
       : ["What time is it?", "Do you know my grandma?", "Are you a monster?", "Sing a carol", "Count to five", "Show me your feet", "Hungry?", "Who are you?", "Are you alone?", "What day is it?", "Go away", "Do you remember me?", "Are you cold?", "Blah",
         "Tell me of children, brothers, cats, the bell, villages, class, how long, nights", "Tell me of the dog, geese, leg, glasses, moped, hand, field, road"];
-    const questions = [...new Set([...typed, L.T.hourAsk, L.T.carolsAsk, ...L.PEOPLE.flatMap(p => p.asks)])];
+    const questions = [...new Set([...typed, L.T.hourAsk, L.T.carolsAsk, L.T.storyAsk, ...L.PEOPLE.flatMap(p => p.asks)])];
     let worst = [0], empty = 0, unfair = [];
     for (const q of questions) {
       // How often someone who knew every line by heart would be right after this one answer, the first time
@@ -357,13 +361,31 @@ async function doubting(browser, lang) {
       if (right / all > worst[0]) worst = [right / all, q];
     }
     const topicAsk = (p, i) => p.asks.find(q => p.lines.findIndex(l => l[0].test(L.plain(q))) === +i);
+    const kinds = {};
     for (const p of [...L.PEOPLE, L.GRANDMA]) for (let i = 0; i < 200; i++) for (const fake of [true, false]) {
-      const { say } = visitor(p.id === "grandma" ? 9 : 2 + i % 10, p.id, fake), facts = Object.keys(p.facts), word = Object.keys(p.dodges)[0];
+      const night = p.id === "grandma" ? 9 : [2, 3, 4, 5, 6, 9, 10][i % 7];   // the mute night and the one by the fire have their own ways
+      const { v, say } = visitor(night, p.id, fake), facts = Object.keys(p.facts), word = Object.keys(p.dodges)[0];
       // The player may have no button for a fact, so its question must be there.
       if (facts.some(f => !topicAsk(p, f))) { unfair.push(p.id + " has no button for a fact"); break; }
       const said = word !== undefined && L.saysThree(say(topicAsk(p, word)));
-      const human = said || facts.map(f => p.facts[f].right.includes(say(topicAsk(p, f)))).every(Boolean);
+      // Three questions, and then the fire: both facts, the story told at the door, and whether they draw back from it.
+      const story = !p.tales || p.tales.some(t => t[0] === say(L.T.storyAsk));
+      const human = said || facts.map(f => p.facts[f].right.includes(say(topicAsk(p, f)))).every(Boolean) && story && (night < 4 || v.drawn !== "back");
+      if (night === 5 && v.kind === "fire") unfair.push(p.id + " needs the fire on the night of ice");
+      // Where only two questions are allowed, the facts give nobody away: the story and the fire must be enough.
+      if ([6, 9, 10].includes(night) && v.kind === "fact" && p.id !== "grandma") unfair.push(p.id + " needs a third question on night " + (night + 1));
+      if (!fake && v.wrong) unfair.push(p.id + " is human and has something wrong at the glass");
+      if (!fake && night >= 4 && v.drawn === "back") unfair.push(p.id + " is human and draws back from the fire");
+      if (fake && night >= 4) kinds[v.kind] = (kinds[v.kind] || 0) + 1;
       if (human === fake || said && fake) unfair.push(`${p.id} fake=${fake}`);
+    }
+    for (const k of ["fact", "story", "fire"]) if (!kinds[k]) unfair.push("nobody is given away by " + k);
+    // By the fire: with one liar among the three, what they say must fit only one of them.
+    for (let i = 0; i < 400; i++) {
+      const three = ids.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]), bad = i % 3;
+      const the = j => L.PEOPLE.find(p => p.id === three[j]).the, said = sitting(three, bad);
+      const fits = [0, 1, 2].filter(x => said.every((s, j) => j === x || [0, 1, 2].every(k => !(L.T.vouch.some(l => l(the(k)) === s) && k === x) && !(L.T.accuse(the(k)) === s && k !== x))));
+      if (String(fits) !== String(bad) || new Set(said).size !== 3) { unfair.push("by the fire: " + said.join(" / ")); break; }
     }
     return { worst, empty, unfair: [...new Set(unfair)] };
   });
@@ -388,12 +410,19 @@ function words() {
         const word = L.saysThree(L.plain(l[1] || "").replace(L.T.herName, ""));
         if (!p.facts[i] !== l.length > 1 || word !== !!p.dodges[i]) problems.push(`${code}: topic ${i} of ${p.name} is not one of word, fact or small talk`);
       }
+      for (const q of [...p.asks, L.T.storyAsk, L.T.besideAsk, L.T.hourAsk, L.T.carolsAsk, L.T.hearthAsk]) if (!L.T.short[q]) problems.push(`${code}: no short name for: ${q}`);
+      if (new Set(p.asks.map(q => L.T.short[q])).size !== p.asks.length) problems.push(`${code}: two buttons of ${p.name} say the same`);
       if (Object.keys(p.facts).length !== 2) problems.push(`${code}: ${p.name} needs two facts`);
       for (const q of p.asks) if (!p.lines.some(l => l[0].test(L.plain(q)))) problems.push(`${code}: ${p.name} has no answer of their own for: ${q}`);
       // A question that forces the word on the first visit must force it on every visit.
       for (const l of p.lines) if (l[1] && L.saysThree(L.plain(l[1]).replace(L.T.herName, "")) && !l.slice(1).every((x, i) => i % 2 || L.saysThree(x))) problems.push(`${code}: a later answer of ${p.name} drops the word: ${l[1]}`);
       if (!p.asks.some(q => L.saysThree(p.lines.find(l => l[0].test(L.plain(q)))?.[1] || ""))) problems.push(`${code}: no question of ${p.name} forces the word`);
     }
+    for (const p of L.PEOPLE) {
+      if (p.tales.length !== p.more.length + 1) problems.push(`${code}: ${p.name} needs one story for each greeting`);
+      for (const s of [...p.tales.flat(), ...L.T.leftTale, ...L.T.backTale]) if (L.saysThree(s)) problems.push(`${code}: a story holds the word: ${s}`);
+    }
+    if (L.PEOPLE.some(p => p.lines.some(l => l[0].test(L.plain(L.T.storyAsk))) || p.asks.some(q => L.T.story.test(L.plain(q)) || L.T.beside.test(L.plain(q)))) || !L.T.story.test(L.plain(L.T.storyAsk)) || !L.T.beside.test(L.plain(L.T.besideAsk))) problems.push(code + ": the new questions are mixed up with the old ones");
     const spoken = new Set([...L.PEOPLE.flatMap(p => [...p.lines.flatMap(l => l.slice(1)), ...Object.values(p.facts).flatMap(f => [...f.right, ...f.wrong]), ...Object.values(p.dodges).flat()]), ...L.COMMON.flatMap(c => c.slice(1).flat()), ...L.SHRUG.flat(), L.T.sieveHuman]);
     for (const [from, to] of Object.entries(L.INSIDE)) if (!spoken.has(from) || L.saysThree(from) !== L.saysThree(to)) problems.push(`${code}: bad line for inside the house: ${from}`);
     if (L.NIGHT_TEXT.length !== NIGHTS.length || L.MORNING.length !== NIGHTS.length) problems.push(code + ": nights without text");

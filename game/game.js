@@ -10,7 +10,7 @@
     while (paused && me === run) { await paused; await nap(Math.min(ms, 600)); }
     if (me !== run) await new Promise(() => {});
   };
-  const MAX_QUESTIONS = 3, FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40;
+  const FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40, SHIELD = 4;
   const FIRE_PER_SECOND = .3, FIRE_PER_QUESTION = 6, KEY = "dodeka-nychtes", LANG_KEY = "dodeka-glossa";
 
   // ---------- language ----------
@@ -39,7 +39,7 @@
   let paused = null, unpause;   // a promise while the game is paused, and what fulfils it
 
   // ---------- what is kept between nights (written only at dawn or death) ----------
-  const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, done: [] });
+  const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, lunges: 0, done: [] });
   let keep = fresh();
   try { keep = { ...keep, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
   const OLD_ENDINGS = { "Η θέση στην καμινάδα": "chimney", "Η Τριανταφυλλιά": "grandma", "Ο φύλακας": "keeper", "Το άδειο χωριό": "empty" };
@@ -49,6 +49,9 @@
   const LINK = "https://ghostofslayer.github.io/ai-horror-game/", PREF_KEY = "dodeka-rythmiseis";
   let prefs = { volume: 1, calm: false, buzz: true, text: 1 };
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREF_KEY)) }; } catch {}
+  // The picture with nothing going on in it.
+  const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null,
+    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, upside: false, mirror: false, entering: null, enter: 0 });
   const scare = x => { if (!prefs.calm) Scene.scare = x; };
   const person = id => PEOPLE.find(p => p.id === id);
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -64,16 +67,43 @@
   // The first two nights teach the rule, so every sign can be trusted. After that people falter, the false
   // ones copy them better, and what gives someone away is several signs read together.
   const early = () => g.night < 2;
+  const questions = () => NIGHTS[g.night].few ? 2 : 3;
   const chance = x => Math.random() < x;
-  const speaker = (p, fake, tab) => {
+  // From the fifth night a false one may know all that the notebook says, and something else gives it away.
+  // Each night can still be told: whoever answers both facts and their own story rightly is human, unless
+  // they draw back from the fire. At most one a night is given away by the fire alone.
+  const learned = () => g.night >= 4;
+  function tell(p) {
+    const type = g.events[g.n - 1]?.type, night = NIGHTS[g.night];
+    if (type === "inside") return "alibi";
+    if (!learned() || p.id === "grandma") return "fact";
+    if (night.mute) return "knocks";
+    if (g.night === 4 && !g.taught) { g.taught = true; return "story"; }   // the page of that night speaks of it
+    if (!night.frost && !g.shy && chance(night.few ? .5 : .3)) { g.shy = true; return "fire"; }
+    if (night.few) return "story";
+    return chance(.5) ? "story" : "fact";
+  }
+  // When the fire flares: a person never draws back from it.
+  function drawnTo(fake, kind) {
+    if (kind === "fire") return "back";
+    const x = Math.random();
+    return x < (fake ? .3 : .6) ? "near" : fake && x > .7 ? "back" : "still";
+  }
+  // From the third night some visitors have a shadow or a hand to be seen at the glass. It is wrong only on a
+  // false one, and not always. The notebook says nothing of it, and there is always another way to tell.
+  function detailOf(p, fake) {
+    if (g.night < 2 || p.id === "grandma" || NIGHTS[g.night].frost || !chance(.6)) return {};
+    return { detail: chance(.5) ? "hand" : "shadow", wrong: fake && chance(.6) };
+  }
+  // tales: what agrees with the greeting and what does not, for those who gave a reason for being outside.
+  const speaker = (p, fake, tab, tales) => {
     const shaken = !fake && !early() && chance(.5);   // too frightened to get the word out
-    const near = Math.random();
-    return { ...p, fake, tab, visit: visitsOf(p.id), asked: 0, history: [], knows: true, shaken, sings: !fake && !shaken,
+    const kind = fake ? tell(p) : "";
+    return { ...p, fake, tab, kind, tale: tales?.[kind === "story" ? 1 : 0], visit: visitsOf(p.id), asked: 0, history: [], knows: true, shaken, sings: !fake && !shaken,
       names: !fake && p.id !== "grandma" && chance(g.night < 9 ? .2 : .5),   // calls the grandmother by her name
-      slip: fake && (early() || chance(.4)),                                 // lets one strange line out
+      slip: fake && (early() || chance(.4)),                                                               // lets one strange line out
       leans: early() ? fake : chance(fake ? .45 : .2), shivers: early() ? !fake : chance(fake ? .4 : .8),
-      drawn: near < (fake ? .15 : .5) ? "near" : near > (fake ? .5 : .85) ? "back" : "",   // when the fire flares
-      faults: fake ? faults(p) : [] };
+      ...detailOf(p, fake), drawn: drawnTo(fake, kind), faults: kind === "fact" ? faults(p) : [] };
   };
   // Which facts of the notebook a false one gets wrong: from the third night only one, the one asked less so far.
   function faults(p) {
@@ -82,9 +112,6 @@
   }
   // The grandmother's own name may be spoken by the player without cost.
   const playerSaysThree = t => saysThree(plain(t).replace(T.herName, ""));
-
-  // After the first two nights nobody can be talked into counting, so it no longer tells anyone apart.
-  const countingOver = text => g.night >= 2 && COMMON[0][0].test(plain(text));
 
   // Lines rotate over the nights. The key never says who is false, or the order would give them away.
   function turn(key, list) {
@@ -104,6 +131,8 @@
   // A ready-made answer.
   function readyReply(v, text) {
     const t = plain(text), n = topicOf(v, text);
+    if (v.tale && T.story.test(t)) return v.tale;
+    if (v.witness && T.beside.test(t)) return v.witness;
     if (n >= 0) {
       const key = `${v.id}/${n}`, [human, fake] = sides(v.lines[n]), fact = v.facts?.[n];
       if (fact) {
@@ -117,11 +146,7 @@
     if (NIGHTS[g.night].carols && COMMON.find(l => l[0].test(plain(T.carolsAsk)))[0].test(t)) return v.sings ? T.carolTrue : T.carolFake;
     const i = COMMON.findIndex(l => l[0].test(t));
     if (i < 0) return chat(v, "shrug", ...SHRUG);
-    if (i > 0) return chat(v, i, COMMON[i][1], COMMON[i][2]);
-    // Counting: everyone refuses the first time, and only a second ask with the same person tells them apart.
-    const list = COMMON[0][(v.fake ? 2 : 1) + (g.night % 2 ? 2 : 0)];
-    if (countingOver(text)) return list[0];
-    v.counted = (v.counted || 0) + 1; return list[Math.min(v.counted, list.length) - 1];
+    return chat(v, i, COMMON[i][1], COMMON[i][2]);
   }
 
   const swallow = (text, words) => text.replace(words, w => playerSaysThree(w) ? "" : w);
@@ -132,8 +157,8 @@
     $("restart").hidden = !keep.night && !keep.done.length;
     $("restart").textContent = T.restart;
     $("wood").textContent = T.wood(2);
-    $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false;
-    Object.assign(Scene, { visitor: null, second: null, frost: false, scare: 0, dawn: 0, ajar: 0, unmasked: null });
+    $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false; Sound.mood(.3, 0);
+    calmScene(); Scene.frost = false;
   }
   window.claude?.use?.("sample").then(s => { if (s) { ask = s; $("aiRow").hidden = false; } }).catch(() => {});
 
@@ -163,23 +188,51 @@
   const indoors = () => g.events[g.n - 1]?.type === "inside";
   const inside = line => indoors() && INSIDE[line] || line;
   function controls(on) {
-    const v = g?.list[g.sel], done = v && v.asked >= MAX_QUESTIONS;
+    const v = g?.list[g.sel], done = v && v.asked >= questions();
     $("line").disabled = $("say").disabled = !on || done;
     $("open").disabled = $("away").disabled = !on;
     $("sieve").disabled = !on || g?.sieved;
-    for (const b of $("chips").children) b.disabled = !on || done;
+    for (const b of $("chips").children) b.disabled = !on || done && b.className !== "hearth";
     $("line").placeholder = done ? T.done : T.talk;
   }
   // Some of a neighbour's questions force the word and some do not. The notebook tells which.
   function chips() {
     const v = current(), used = new Set(v.history.filter(h => h.me).map(h => h.text));
-    v.order ||= [...shuffle(v.asks || []), ...(g.night < 2 ? [T.count] : []), ...(indoors() ? [] : [NIGHTS[g.night].carols ? T.carolsAsk : T.hourAsk])];
-    $("chips").replaceChildren(...v.order.filter(t => t === T.count || !used.has(t)).map(t => {
+    // What the night's page tells to ask comes first.
+    v.order ||= [...(indoors() ? [T.besideAsk] : learned() && v.tale && !NIGHTS[g.night].mute ? [T.storyAsk] : []), ...shuffle(v.asks || []), ...(NIGHTS[g.night].carols ? [T.carolsAsk] : indoors() ? [] : [T.hourAsk])];
+    $("chips").replaceChildren(...v.order.filter(t => !used.has(t)).map(t => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = t;
       b.onclick = () => question(t);
       return b;
     }));
+    if (g.night >= 3 && !g.advised && ["one", "phone", "return"].includes(g.events[g.n - 1].type) && fireside().length) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "hearth"; b.textContent = T.hearthAsk;
+      b.onclick = advice;
+      $("chips").prepend(b);
+    }
+    if (v.order.length > 3) for (const b of $("chips").children) { b.setAttribute("aria-label", b.textContent); b.textContent = T.short[b.textContent] || b.textContent; }
+  }
+  // Those who were let in and are sitting by the fire now. Whoever has yet to knock tonight is not there.
+  function fireside() {
+    const later = NIGHTS[g.night].events.flatMap(e => e.ids || [e.id]).filter(id => !g.entered.includes(id));
+    return [...new Set(g.saved)].filter(id => !later.includes(id) && !g.hurt.includes(id) && !g.list.some(v => v.id === id));
+  }
+  const fromHearth = (id, line) => { g.heardFrom.push(id); add(T.fromHearth(person(id).the, line), "note"); };
+  // Once a night they say what they think of whoever is at the door. Each is right three times out of four,
+  // and someone who knows the visitor well always is.
+  async function advice() {
+    if (!g || g.busy || g.over || g.advised) return;
+    const me = run, v = g.events[g.n - 1].type === "phone" ? g.list[0] : current(), friend = BOND[v.id];
+    g.busy = g.advised = true; controls(false);
+    for (const id of shuffle(fireside()).sort((a, b) => (b === friend) - (a === friend)).slice(0, 3)) {
+      await wait(700);
+      if (me !== run || g.over) return;
+      const human = id === friend || chance(.75) ? !v.fake : v.fake;
+      fromHearth(id, person(id).hearth[human ? "yes" : "no"]);
+    }
+    g.busy = false; chips(); controls(true);
   }
   function tabs() {
     $("tabs").hidden = g.list.filter(v => !v.faded).length < 2;
@@ -200,7 +253,7 @@
     $("fire").classList.toggle("low", g.fire < 30);
     $("wood").textContent = T.wood(g.wood);
     $("wood").disabled = !g.wood;
-    if (!g.fire) die(...T.fireOut);
+    if (!g.fire) die(...T.fireOut, "dark");
   }
   function labels(open, away) {
     g.label = { open, away };
@@ -228,7 +281,7 @@
     const known = new Set(NIGHTS.slice(0, n + 1).flatMap(x => x.events.flatMap(e => e.ids || (e.id ? [e.id] : []))));
     $("people").replaceChildren(...PEOPLE.filter(p => known.has(p.id)).flatMap(p => {
       const t = document.createElement("dt"), d = document.createElement("dd");
-      t.textContent = p.name; d.textContent = p.note; return [t, d];
+      t.textContent = p.name; d.textContent = n >= 3 ? `${p.note} ${T.knownBy(p, person(BOND[p.id]))}` : p.note; return [t, d];
     }));
     $("notebook").hidden = false;
     $("notebook").scrollTop = 0;
@@ -255,11 +308,11 @@
     }
     const me = ++run, n = keep.night, night = NIGHTS[n];
     Analytics.once(`night-${n + 1}`);
-    g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, flashed: false, over: false, busy: true,
-      said: [], met: [],
+    g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, over: false, busy: true,
+      said: [], met: [], entered: [], hurt: [], heardFrom: [], advised: false,
       // Older saves could hold someone in both lists: whoever was left out later is lost.
       saved: keep.saved.filter(id => !keep.frozen.includes(id)), frozen: [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
-    Object.assign(Scene, { visitor: null, second: null, frost: !!night.frost, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null });
+    calmScene(); Object.assign(Scene, { frost: !!night.frost, near: 0, target: 0, shake: 0 });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
@@ -267,12 +320,22 @@
     $("start").hidden = $("end").hidden = true; $("pause").hidden = $("fire").hidden = false;
     if ($("ai").checked && ask && !useAI) add(T.aiFail, "note");
     add(T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
+    // Said every night that someone can be let in, so that nobody loses the night without knowing why.
+    if (night.events.some(e => ["one", "pair", "phone", "return"].includes(e.type))) add(T.mustLetIn, "note");
+    if (night.few) add(T.few, "note");
     // Kept as it was said, so it is left out if the language has changed since.
     if (keep.death[n] && /[α-ω]/i.test(keep.death[n]) === (T.code === "el")) add(T.whisper(keep.death[n]), "note");
     $("shut").textContent = T.shut;
     notebook(n);
     await new Promise(r => $("shut").addEventListener("click", r, { once: true }));
-    if (me === run) next(me);
+    if (me !== run) return;
+    // Someone who was let in has a word to say at nightfall. Not on the night when one of them is false.
+    if (n && night.events[0].type !== "inside" && night.events[0].type !== "self") {
+      const who = fireside();
+      if (who.length) { const id = pick(who); fromHearth(id, turn(`hearth/${id}`, person(id).hearth.night)); }
+      else if (!g.saved.length) add(T.hearthEmpty, "note");
+    }
+    next(me);
   }
 
   async function knock(times, me) {
@@ -284,11 +347,24 @@
     }
   }
 
+  // Who was beside whom when one of the three went out. People tell the truth and the false one lies, and only
+  // one of the three can be false without someone else having lied too.
+  function witnesses(guests, bad) {
+    const [a, b] = shuffle([0, 1, 2].filter(i => i !== bad)), said = [], vouch = shuffle(T.vouch);
+    const beside = i => vouch.pop()(guests[i].the);   // no two in the same words
+    const way = Math.floor(Math.random() * 4);
+    said[a] = beside(b);
+    said[b] = [T.accuse(guests[bad].the), T.asleep, T.asleep, beside(a)][way];
+    // Nobody is accused by the false one unless a person has cleared them.
+    said[bad] = way === 3 ? T.asleep : way === 1 ? T.vouch.find(l => l(guests[b].the) !== said[a])(guests[a].the) : T.accuse(guests[b].the);
+    return said;
+  }
+
   // Sets up who is at the door for one event. Returns the speakers.
   function arrive(e) {
     if (e.type === "one") {
-      const p = person(e.id), hellos = [p.hello, ...p.more];
-      return [{ ...speaker(p, e.fake), hello: hellos[visitsOf(p.id) % hellos.length] }];
+      const p = person(e.id), hellos = [p.hello, ...p.more], i = visitsOf(p.id) % hellos.length;
+      return [{ ...speaker(p, e.fake, undefined, p.tales[i]), hello: hellos[i] }];
     }
     if (e.type === "pair") {
       const bad = Math.random() < .5 ? 0 : 1;
@@ -305,9 +381,11 @@
       // Never someone who knocks on their own account tonight: three of the same neighbour reads as a bug.
       const tonight = NIGHTS[g.night].events.map(x => x.id), free = id => !tonight.includes(id);
       const left = g.frozen.filter(free), inside = g.saved.filter(free);
-      const p = person(pick(left.length ? left : inside.length ? inside : ALL().filter(free))), real = Math.random() < .5;
+      // Nor someone who has just spoken from beside the fire, if there is anyone else.
+      const silent = inside.filter(id => !g.heardFrom.includes(id));
+      const p = person(pick(left.length ? left : silent.length ? silent : inside.length ? inside : ALL().filter(free))), real = Math.random() < .5;
       const hello = left.length ? T.leftBehind(p.name) : inside.length ? T.cameBack(p.name) : p.hello;
-      return [{ ...speaker(p, !real), hello }];
+      return [{ ...speaker(p, !real, undefined, left.length ? T.leftTale : inside.length ? T.backTale : p.tales[0]), hello }];
     }
     if (e.type === "inside") {
       const guests = shuffle([...new Set(g.saved)]).map(person).slice(0, 3);
@@ -315,9 +393,13 @@
       const spare = shuffle(PEOPLE).sort((a, b) => g.frozen.includes(a.id) - g.frozen.includes(b.id));
       for (const p of spare) if (guests.length < 3 && !guests.includes(p)) guests.push(p);
       const bad = Math.floor(Math.random() * 3);
+      // Those who fill the empty chairs came by daylight, or nobody would know why they are here.
+      const joined = guests.filter(p => !g.saved.includes(p.id));
+      if (joined.length) add(T.joined(joined.map(p => p.name).join(", ")), "note");
       add(T.insideIntro, "note");
       const hellos = shuffle(T.insideHello);   // no two say the same
-      return guests.map((p, i) => ({ ...speaker(p, i === bad), hello: hellos[i] }));
+      const said = witnesses(guests, bad);
+      return guests.map((p, i) => ({ ...speaker(p, i === bad), hello: hellos[i], witness: said[i] }));
     }
     if (e.type === "grandma") return [speaker(GRANDMA, chance(.5))];
     if (e.type === "chimney") {
@@ -342,7 +424,7 @@
     remember();
     const v = g.list[0], night = NIGHTS[g.night];
     const atDoor = e.type !== "inside" && e.type !== "chimney";
-    Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1 });
+    Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1, thaw: 0 });
     if (e.type === "inside") labels("", T.putOut);
     else if (e.type === "chimney") labels(T.give, T.refuse);
     else if (e.type === "phone") labels(T.openDoor, T.keepShut);
@@ -358,7 +440,10 @@
     for (const who of g.list) {
       if (me !== run || g.over) return;
       let hello = who.hello;
-      if (night.carols && e.type === "one") hello = who.sings ? T.carolTrue : T.carolFake;
+      if (night.carols && e.type === "one") {
+        const song = who.sings ? T.carolTrue : T.carolFake;
+        who.history.push({ text: song }); await speak(song, who, me);
+      }
       if (night.mute) hello = null;
       if (e.type === "pair") {
         hello = who.hello;
@@ -368,17 +453,22 @@
       else { await knock(1, me); add(T.mute, "note"); }
     }
     if (me !== run || g.over) return;
+    if (e.type === "pair") add(T.pairRule, "note");
+    // Someone who was saved and knocks again has left the fire in the meantime.
+    if (e.type === "one" && g.saved.includes(v.id)) add(T.seatEmpty(v.the), "note");
+    if (v.wants) fromHearth(v.wants, T.wanted);
+    if (v.self && fireside().length) fromHearth(pick(fireside()), T.lastDoubt);
     g.met.push(...g.list);
     // A warning before the last neighbour who can still be let in tonight. It says nothing about who they are.
     const lastDoor = g.events.findLastIndex(x => x.type !== "grandma" && x.type !== "chimney");
-    if (g.n - 1 === lastDoor && g.events.length > 1 && !g.welcomed) add(T.lonely, "note");
+    if (g.n - 1 === lastDoor && g.n > 1 && !g.welcomed) add(T.lonely, "note");
     g.busy = false; tabs(); chips(); controls(true);
     hint(["ask", "fire", "humans"][g.n - 1]);
   }
 
   // Night of the mute: the answer is knocks. A fake cannot even knock three times.
   async function knocks(v, text, me) {
-    // Asking them to count gets one knock: only what the notebook tells about them gives them away.
+    // Anything the notebook does not speak of gets one knock.
     const t = plain(text);
     const hit = (v.num || []).find(x => x[0].test(t));
     if (!hit) { await knock(1, me); return T.oneKnock; }
@@ -400,8 +490,8 @@
       return saysThree(text) ? T.chimneyShush : T.chimneyEcho(pick(keep.lines.length ? keep.lines : [text]));
     }
     // What decides who is who is always a ready line, so that the signs stay fair with AI too.
-    const topic = topicOf(v, text), ruled = v.id === "grandma" || topic >= 0 && (v.facts[topic] || isWord(v, topic));
-    if (!useAI || ruled || countingOver(text)) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
+    const topic = topicOf(v, text), ruled = v.id === "grandma" || v.tale && T.story.test(plain(text)) || v.witness && T.beside.test(plain(text)) || topic >= 0 && (v.facts[topic] || isWord(v, topic));
+    if (!useAI || ruled) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
     const extra = [
       NIGHTS[g.night].carols ? T.aiCarols(v.sings) : "",
@@ -421,7 +511,7 @@
 
   async function question(text) {
     text = text.trim();
-    if (!text || !g || g.busy || g.over || current().asked >= MAX_QUESTIONS) return;
+    if (!text || !g || g.busy || g.over || current().asked >= questions()) return;
     const me = run, v = current();
     g.busy = true; v.asked++; controls(false);
     add(text, "me");
@@ -445,13 +535,12 @@
       }
       await speak(T.nameHurts, v, me);
       if (me !== run) return;
-      Sound.scratch(); v.choice = "away"; Scene.unmasked = v;
-      add(T.nameWorks, "note");
-      await wait(1000);
+      v.choice = "away"; Scene.unmasked = v;
+      await vanish(v, me, false);
       if (me !== run || g.over) return;
-      Scene.target = 0;
-      await wait(1000);
-      return me === run && next(me);
+      add(T.nameWorks, "note");
+      await wait(1500);
+      return me === run && !g.over && next(me);
     }
     if (NIGHTS[g.night].mute) {
       const out = await knocks(v, text, me);
@@ -464,29 +553,98 @@
       dots.remove();
       if (g.over) return;
       v.history.push({ text: out });
-      hint(saysThree(out) ? "said" : v.asked >= MAX_QUESTIONS ? "decide" : "more");
+      hint(saysThree(out) ? "said" : v.asked >= questions() ? "decide" : "more");
       // A small tell: after the last question the head leans, more often on a false one.
-      if (v.leans && v.asked >= MAX_QUESTIONS) v.tilt = .12;
+      if (v.leans && v.asked >= questions()) v.tilt = .12;
       await speak(out, v, me);
     }
     if (me !== run || g.over) return;
     g.said.push(text.slice(0, 80));
-    if (v.asked >= MAX_QUESTIONS) add(T.silentNow, "note");
+    if (v.asked >= questions()) add(T.silentNow, "note");
     g.busy = false; chips(); controls(true);
   }
 
-  // A scare that does not kill: silence, a wait of unknown length, then the face at the glass.
+  // One of n ways for a scare to go, never the same as the last time.
+  function vary(key, n) {
+    const last = heard.turns[key = "scare/" + key], i = pick([...Array(n).keys()].filter(x => x !== last));
+    heard.turns[key] = i; remember();
+    return i;
+  }
+
+  // Moves one number of the picture to a value, in small steps.
+  async function glide(key, to, ms, me) {
+    const from = Scene[key], n = Math.ceil(ms / 50);
+    for (let i = 1; i <= n; i++) { if (me !== run) return; Scene[key] = from + (to - from) * i / n; await wait(50); }
+  }
+
+  // Sent away and found out. It has no reason to pretend any more, but it is still outside: a small smile behind
+  // the glass, and it is gone. In one of three ways: the light goes and there are claws and a laugh, or it backs
+  // off into the dark, or it smiles only in a flicker of light. Whoever fled from her name does not smile.
+  // If it is about to come at the window it does not leave: it climbs to the roof, or the claws just stop.
+  const lunges = () => g.night >= 2 && g.fire < 45 && keep.lunges < 2;
+  async function vanish(v, me, smiles = true, stays = false) {
+    const way = !smiles ? 0 : stays ? (keep.lunges % 2 ? 2 : 3) : vary("away", 3);
+    if (smiles) {
+      if (way === 2) { Sound.hush(3); await glide("dim", 1, 250, me); await wait(700); }
+      if (me !== run || g.over) return;
+      Scene.leer = v; Scene.thaw = 1;   // the smile has to be seen through the ice too
+      if (way === 2) { Scene.dim = .15; if (!prefs.calm) Scene.push = .6; await wait(450); Scene.dim = 1; }
+      else {
+        if (!prefs.calm) await glide("push", .6, 500, me);
+        await wait(900);
+      }
+      if (me !== run || g.over) return;
+    }
+    if (way === 1) { v.goal = .55; for (let i = 0; i < 4; i++) { Sound.step(0); await wait(420); if (me !== run || g.over) return; } }
+    if (way !== 2) await glide("dim", 1, way === 1 ? 700 : 250, me);
+    Scene.visitor = null; Scene.leer = null; Scene.thaw = 0; Scene.push = 0;
+    await wait(350);
+    if (me !== run || g.over) return;
+    if (way !== 1) { Sound.scratch(); Scene.shake = way === 2 ? 0 : .8; await wait(1300); }
+    if (me !== run || g.over) return;
+    if (smiles && way < 2) { Sound.laugh(true); await wait(1300); }
+    if (me !== run || g.over) return;
+    await glide("dim", 0, 500, me);
+    if (smiles) add(T.claws[way], "note");
+  }
+
+  // The door is open to a false one: it smiles, and only then comes the rest.
+  async function smile(v, me) {
+    Scene.unmasked = Scene.leer = v; Scene.thaw = 1;
+    await wait(500);
+    if (me !== run || g.over) return;
+    await wait(900);
+  }
+
+  // A scare that does not kill, twice in a whole game at most, and only when the fire has sunk: that is what gives
+  // it the courage. Footsteps go round the house and stop. All of it happens outside, behind the glass: the
+  // kallikantzaros a little way off, then it throws itself at the window. The door shakes and holds, and it is gone.
   async function flash(me) {
-    g.flashed = true;
+    const roof = keep.lunges++ % 2 > 0;   // the second time it comes from above
+    Scene.upside = roof;
+    add(roof ? T.prowlRoof : T.prowl, "note");
+    for (let i = 0; i < 8; i++) { Sound.step(roof ? 0 : Math.sin(i * .9)); await wait(430); if (me !== run || g.over) return; }
     Sound.hush(4);
-    await wait(1500 + Math.random() * 2000);
+    await wait(800 + Math.random() * 1200);
     if (me !== run || g.over) return;
-    Sound.slam(); scare(.4);
-    await wait(420);
+    Scene.leer = null; Scene.thaw = 1;
+    for (let i = 1; i <= 12; i++) { if (me !== run) return; Scene.lurk = i / 12; if (!prefs.calm) Scene.push = i / 12; await wait(50); }
+    await wait(500 + Math.random() * 500);
     if (me !== run || g.over) return;
-    Scene.scare = 0;
-    add(T.flash, "note");
-    await wait(1200);
+    Scene.lunge = .01;
+    await wait(130);
+    if (me !== run || g.over) return;
+    Sound.knock(); Sound.slam(); Scene.shake = 2.5; Scene.palm = 1;
+    if (prefs.buzz) navigator.vibrate?.(200);
+    await wait(650);
+    if (me !== run || g.over) return;
+    Sound.scratch(); Scene.shake = 1;
+    for (let i = 9; i >= 0; i--) { if (me !== run) return; Scene.lurk = i / 10; await wait(50); }
+    Scene.lunge = 0;
+    add(roof ? T.flashRoof : T.flash, "note");
+    await wait(900);
+    for (let i = 11; i >= 0; i--) { if (me !== run) return; Scene.push = Math.min(Scene.push, i / 12); Scene.palm = i / 12; await wait(50); }
+    Scene.thaw = 0;
   }
 
   async function sieve() {
@@ -508,6 +666,18 @@
     g.busy = false; controls(true);
   }
 
+  // Gone where they stand, without stepping back.
+  async function fadeOut(v, me) {
+    for (let i = 1; i <= 14; i++) { if (me !== run) return; v.faded = i / 14; await wait(50); }
+  }
+
+  // In through the open door, not back into the night.
+  async function comeIn(v, me) {
+    Scene.entering = v;
+    for (let i = 1; i <= 24; i++) { if (me !== run) return; Scene.enter = i / 24; if (i % 7 === 1) Sound.step(0); await wait(65); }
+    v.faded = 1; Scene.entering = null; Scene.enter = 0;
+  }
+
   async function decide(open) {
     if (!g || g.busy || g.over) return;
     const me = run, v = current(), e = g.events[g.n - 1];
@@ -518,26 +688,34 @@
 
     if (e.type === "inside") {
       v.choice = "out";
-      Sound.creak(); await wait(900);
-      if (me !== run) return;
-      if (!v.fake) {
-        g.frozen.push(v.id);
-        return die(T.wrongOut, T.wrongOutText(v.name), T.wrongOutMemory(acc(v)));
-      }
-      Sound.putOut(); add(T.rightOut(v.name), "note");
-      await wait(1800);
-      return me === run && next(me);
+      // Seen from the fire: the door opens, they stand on the threshold, it shuts.
+      Object.assign(Scene, { visitor: v, near: 1, target: 1, unmasked: v.fake ? v : null, leer: v.fake ? v : null });
+      Sound.creak(); Sound.putOut();
+      await glide("ajar", 1, 900, me);
+      await wait(1100);
+      if (me !== run || g.over) return;
+      if (v.fake) { await fadeOut(v, me); add(T.rightOut(v.name), "note"); }
+      Scene.ajar = 0; Scene.leer = null; Sound.shut(); Scene.shake = .8;
+      if (v.fake) { await wait(1800); return me === run && next(me); }
+      g.frozen.push(v.id);
+      await wait(900);
+      await knock(2, me);
+      if (me !== run || g.over) return;
+      return die(T.wrongOut, T.wrongOutText(v.name), T.wrongOutMemory(acc(v)), "guest", g.list.find(x => x.fake));
     }
     if (e.type === "chimney") {
       if (open && v.wants) {
         g.handed = true; g.saved = g.saved.filter(id => id !== v.wants);
-        v.choice = "open"; Sound.creak();
+        v.choice = "open"; Sound.drag();
         add(T.gave(person(v.wants).name), "note");
-      } else if (open) { v.choice = "open"; add(T.gaveBook, "note"); g.handed = true; }
+      } else if (open) { v.choice = "open"; Sound.log(); Sound.drag(); add(T.gaveBook, "note"); g.handed = true; }
       else {
-        v.choice = "away"; Sound.gust(); Sound.scratch();
+        v.choice = "away"; Sound.gust();
         add(T.refused, "note");
-        heat(-REFUSE_COST);
+        // Everyone who was saved keeps some of the wind off the fire.
+        const guests = Math.min(new Set(g.saved).size, 6);
+        if (guests) add(T.shield, "note");
+        heat(guests * SHIELD - REFUSE_COST);
         if (g.over) return;
       }
       await wait(2200);
@@ -553,11 +731,11 @@
 
     target.choice = open ? "open" : "away";
     if (!target.fake && target.id !== "grandma") { g.humans++; if (open) g.welcomed++; }
-    // At a pair, sending one away leaves the other at the door, still to be decided. Once one is let in,
-    // whoever is left stays outside.
+    // At a pair, sending one away leaves the other at the door, still to be decided. Opening while both
+    // stand there lets both in.
     const rest = e.type === "pair" ? g.list.filter(x => x !== target && !x.choice) : [];
     const waiting = open ? null : rest[0];
-    const others = waiting ? [] : rest;
+    const others = [];
     // While the other one of a pair is still at the door, nothing may tell who this one was: it would tell
     // who the other is. They leave without a sound, and the morning says who they were.
     // From here on the game gives this one away, so the face may do the same.
@@ -565,38 +743,44 @@
     if (open) {
       Sound.creak();
       for (let i = 0; i <= 20; i++) { if (me !== run) return; Scene.ajar = i / 20; await wait(45); }
+      const liar = target.fake ? target : rest[0]?.fake ? rest[0] : null;
+      if (liar) { await smile(liar, me); if (me !== run || g.over) return; }
       if (target.fake) return die(T.opened, T.openedText(target.the), T.openedMemory(acc(target)));
-      Scene.target = 0;
+      if (liar) return die(T.opened, T.bothIn, T.bothInMemory);
       if (target.id === "grandma") {
         g.wood++; add(T.soulIn, "note"); heat(LOG_HEAT);
         await wait(1800);
+        await fadeOut(target, me);
         if (me !== run) return;
-        Scene.ajar = 0; Sound.knock();
+        Scene.ajar = 0; Sound.shut();
         return next(me);
       }
-      g.wood++; g.saved.push(target.id); g.frozen = g.frozen.filter(id => id !== target.id);
+      g.wood++; g.saved.push(target.id); g.entered.push(target.id); g.frozen = g.frozen.filter(id => id !== target.id);
       add(T.entered(target.name), "note");
       if (e.type === "phone") { add(T.lineWasFake, "note"); Sound.laugh(); }
       heat(0);
       await wait(900);
-      Scene.ajar = 0; Sound.knock();
+      await comeIn(target, me);
+      if (me !== run) return;
+      Scene.ajar = 0; Sound.shut();
     } else {
       // They stay a moment before fading, so that their face can be seen.
       await wait(1000);
       if (me !== run || g.over) return;
-      if (waiting) for (let i = 1; i <= 14; i++) { if (me !== run) return; target.faded = i / 14; await wait(50); }
-      else { Scene.target = 0; await wait(700); }
+      if (waiting) await fadeOut(target, me);
+      else if (!target.fake) { Scene.target = 0; if (target.id !== "grandma") for (let i = 0; i < 4; i++) { Sound.step(i / 4); await wait(450); } }
       if (me !== run || g.over) return;
-      if (e.type === "phone") add(target.fake ? T.lineWasReal(target.name) : T.hangUp, "note");
+      let back = false;
       if (waiting) {}
-      else if (target.fake) { Sound.scratch(); Scene.shake = .8; add(T.claws, "note"); await wait(1100); Sound.laugh(); }
+      else if (target.fake) { back = !waiting && lunges(); await vanish(target, me, true, back); if (me !== run || g.over) return; }
       else if (target.id === "grandma") { add(T.soulAway, "note"); heat(-FROZEN_COST); if (g.over) return; }
       else { add(T.steps, "note"); }
+      if (e.type === "phone") add(target.fake ? T.lineWasReal(target.name) : T.hangUp, "note");
       if (!waiting && !target.fake && target.id !== "grandma") others.push(target);
       // With the pair decided, the cold takes the one who was sent away first, if they were human.
       if (!waiting && e.type === "pair") others.push(...g.list.filter(x => x !== target && x.choice === "away" && !x.fake));
-      // Frequent scares stop working, so at most one a night, and not every night.
-      if (!waiting && target.fake && !g.flashed && g.night >= 1 && (NIGHTS[g.night].frost || Math.random() < .35)) {
+      if (back) {
+        await wait(900);
         await flash(me);
         if (me !== run || g.over) return;
       }
@@ -608,6 +792,9 @@
         if (!g.frozen.includes(x.id)) g.frozen.push(x.id);
         g.saved = g.saved.filter(id => id !== x.id); g.lost = true;
         if (e.type !== "phone" || x === target) { heat(-FROZEN_COST); add(T.colder, "note"); }
+        // Whoever knew them well will not forgive it tonight.
+        const friend = BOND[x.id];
+        if (fireside().includes(friend)) { g.hurt.push(friend); add(T.hurt(person(friend).the), "note"); }
       }
     }
     if (waiting) {
@@ -633,7 +820,9 @@
         : v.choice === "out" ? (v.fake ? T.didOutFake : T.didOutHuman)
         : v.choice === "away" ? (v.fake ? T.didAwayFake : T.didAwayHuman)
         : "";
-      li.append(b, what + did);
+      const seen = v.wrong && !v.rival && !v.witness && v.tab !== T.phone ? T.noticed[v.detail] : "";
+      const how = (v.fake && learned() && T.gaveAway[v.kind] || "") + seen;
+      li.append(b, what + did + how);
       return li;
     }));
   }
@@ -642,23 +831,58 @@
     $("echo").textContent = echo; $("again").textContent = button;
     Feedback.rec(`== ${heading} ==`);
     truths();
+    Sound.mood(.3, 0);
     $("share").textContent = T.share; $("hint").hidden = true;
     $("notebook").hidden = $("pause").hidden = true;
     $("end").hidden = false; $("end").scrollTop = 0;
     $("again").focus({ preventScroll: true });
   }
-  async function die(heading, text, memory) {
+  // How a night is lost: the door was opened to one (its smile, then the beast), the fire went out or was left
+  // without people (darkness, something in the chimney, two eyes), or the false guest was kept in (its face).
+  async function die(heading, text, memory, how = "beast", who) {
     if (g.over) return;
     const me = run;
     g.over = true; controls(false); $("wood").disabled = $("pause").hidden = true;
     keep.death[g.night] = memory; store();
     document.activeElement?.blur();
     $("notebook").hidden = $("feedback").hidden = true;
-    Sound.hush(3);
-    await wait(600 + Math.random() * 1600);
-    if (me !== run) return;
-    Sound.scream(); scare(.01);
-    await wait(1700);
+    if (how === "dark") {
+      Scene.fire = 0; $("fireBar").firstElementChild.style.width = "0%";
+      Sound.hush(8);
+      await glide("dim", 1, 1200, me);
+      await wait(700);
+      if (me !== run) return;
+      Sound.drag();
+      await wait(2600);
+      if (me !== run) return;
+      await glide("eyes", 1, 700, me);
+      await wait(1500);
+      if (me !== run) return;
+      Scene.eyes = 0; Sound.scratch();
+      await wait(1100);
+    } else if (how === "guest") {
+      Sound.hush(4);
+      await wait(700);
+      if (me !== run) return;
+      Object.assign(Scene, { visitor: who, unmasked: who, leer: who, near: 1, target: 1 });
+      Sound.laugh();
+      await wait(prefs.calm ? 1800 : 2200);
+      if (me !== run) return;
+      if (!prefs.calm) { Sound.slam(); Scene.shake = 2; await wait(600); }
+    } else {
+      // After a silence, or out of the dark with a breath before it, or while it is still laughing.
+      const way = vary("death", 3);
+      if (way === 2) { Sound.laugh(); await wait(500 + Math.random() * 500); }
+      else {
+        Sound.hush(4);
+        if (way) { await glide("dim", 1, 400, me); await wait(500); if (me !== run) return; Sound.breath(.4); await wait(1500 + Math.random() * 900); }
+        else await wait(600 + Math.random() * 1600);
+      }
+      if (me !== run) return;
+      Scene.mirror = way === 1;
+      Sound.scream(); scare(.01);
+      await wait(1700);
+    }
     brag = T.bragDeath(g.night + 1);
     if (me === run) show(heading, text, "", T.again);
   }
@@ -679,7 +903,7 @@
   }
   async function dawn(me) {
     // Refusing everyone is not a way through.
-    if (g.humans && !g.welcomed) return die(...T.alone);
+    if (g.humans && !g.welcomed) return die(...T.alone, "dark");
     g.over = $("pause").hidden = true; Object.assign(Scene, { visitor: null, second: null }); $("chips").replaceChildren(); $("tabs").hidden = true;
     add(T.rooster, "note");
     for (let i = 0; i <= 60; i++) { if (me !== run) return; Scene.dawn = i / 60; await wait(40); }
@@ -723,7 +947,7 @@
   }
   // Back to the title. The night is not saved, so it starts over next time.
   function abandon() {
-    run++; g.over = true;
+    run++; g.over = true; calmScene();
     closePause(); Feedback.rec("[leave]");
     $("notebook").hidden = true;
     title();
@@ -809,7 +1033,7 @@
       if (!Number.isInteger(x.night) || x.night < 0 || x.night >= NIGHTS.length) return null;
       const known = (list, ids) => list.filter(id => ids.includes(id)).slice(0, 100);
       return {
-        night: x.night, handed: x.handed === true,
+        night: x.night, handed: x.handed === true, lunges: x.lunges > 0 ? 2 : 0,
         saved: known(x.saved, ALL()), frozen: known(x.frozen, ALL()), done: [...new Set(known(x.done, Object.keys(T.endings)))],
         lines: x.lines.filter(l => typeof l === "string").slice(-60).map(l => l.slice(0, 80)),
         death: Object.fromEntries(Object.entries(x.death).filter(([n, m]) => NIGHTS[n] && typeof m === "string").map(([n, m]) => [n, m.slice(0, 200)]))
@@ -992,15 +1216,19 @@
     g.wood--; Sound.log(); heat(LOG_HEAT);
     flare();
   };
-  // From the fifth night the visitor may show whether they like the fire. A leaning, never a proof.
-  function flare() {
+  // From the fifth night the visitor shows whether they like the fire. A person never draws back from it.
+  // If someone is in the middle of a sentence, it shows once they have finished, so that no log is wasted.
+  async function flare() {
+    const me = run, n = g.n;
+    while (g.busy) { await wait(200); if (me !== run || g.over || g.n !== n) return; }
     const type = g.events[g.n - 1]?.type;
-    if (g.night < 4 || g.busy || NIGHTS[g.night].frost || type === "chimney" || type === "self") return;
+    if (!learned() || NIGHTS[g.night].frost || type === "chimney" || type === "self") return;
     const v = type === "phone" ? g.list[0] : current();
-    if (!v.drawn || v.flared) return;
+    if (!v?.drawn || v.flared || v.choice) return;
     v.flared = true;
-    const near = v.drawn === "near";
-    add(indoors() ? (near ? T.hearthNear : T.hearthBack)(v.the) : near ? T.fireNear : T.fireBack, "note");
+    v.goal = { near: 1.16, back: .74, still: 1 }[v.drawn];   // the figure does what the words say
+    const [out, by] = { near: [T.fireNear, T.hearthNear], back: [T.fireBack, T.hearthBack], still: [T.fireStill, T.hearthStill] }[v.drawn];
+    add(indoors() ? by(v.the) : out, "note");
   }
   $("book").onclick = () => { if (g && !g.over) notebook(g.night); };
   $("shut").onclick = () => { $("notebook").hidden = true; };
@@ -1020,7 +1248,28 @@
   setInterval(() => {
     if (!g || g.over || paused || document.hidden || !$("notebook").hidden || !$("feedback").hidden) return;
     if (Math.random() < .5) Sound.crackle();
-    if (!g.busy) heat(-FIRE_PER_SECOND / 2);
+    think();
   }, 500);
+  // The fire waits while the last words are being read. Then it sinks, and slowly faster for whoever takes long to
+  // decide, up to twice as fast. With gentler scares it is slower and never hurries.
+  let idle = 0, readUntil = 0;
+  const attend = () => { idle = 0; };
+  addEventListener("pointerdown", attend); $("line").addEventListener("input", attend);
+  new MutationObserver(() => {
+    const last = $("log").lastElementChild?.textContent.length || 0;
+    readUntil = Date.now() + Math.min(6000, 800 + last * 45); idle = 0;
+  }).observe($("log"), { childList: true, subtree: true, characterData: true });
+  function think() {
+    const type = g.events[g.n - 1]?.type, alone = g.busy || Date.now() < readUntil;
+    if (!alone) {
+      idle += .5;
+      heat(-FIRE_PER_SECOND / 2 * (prefs.calm ? .7 : 1 + Math.min(1, Math.max(0, idle - 10) / 20)));
+      if (g.over) return;
+      // Whoever is out there breathes while you think. Now and then everything goes quiet, and nothing happens.
+      if (idle > 5 && idle % 6 === 0 && type !== "inside") Sound.breath();
+      if (idle === 14 && !g.hushed && !prefs.calm) { g.hushed = true; Sound.hush(3); }
+    }
+    Sound.mood(g.fire / 100, Math.min(1, g.night / 22 + Math.max(0, 45 - g.fire) / 60 + Math.min(.35, idle / 60)));
+  }
   title();
 }

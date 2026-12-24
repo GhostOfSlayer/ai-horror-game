@@ -33,8 +33,9 @@ button:disabled,input:disabled{opacity:.45;cursor:default}
 #log .me{text-align:right;color:var(--dim);padding-left:15%}
 #log .them{font-size:calc(19px*var(--fs,1));line-height:1.4;padding-right:8%}
 #log .note{font-style:italic;color:var(--snow);font-size:calc(15px*var(--fs,1))}
-#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
-#chips button{flex:none;font-size:calc(15px*var(--fs,1));min-height:44px;background:none}
+#chips{display:flex;flex-wrap:wrap;gap:6px 5px}
+#chips button{flex:1 0 auto;max-width:100%;font-size:calc(11px + 3.5px*var(--fs,1));min-height:42px;padding:4px 6px;background:none}
+#chips .hearth{border-color:#ff6a2b;color:#ffc163}
 #ask{display:flex;gap:8px}
 #line{flex:1;font-size:calc(16px*var(--fs,1));background:#0c0504;border:1px solid var(--line);padding:8px 12px}
 #line::placeholder{color:#a98b79}
@@ -104,8 +105,12 @@ textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georg
   #hint{font-size:calc(13px*var(--fs,1));padding:5px 10px}
 }
 @media(max-height:600px) and (orientation:portrait){
-  #scene{flex-basis:31%}
+  #scene{flex-basis:30%}
   #talk button,#talk input{min-height:40px}
+  #talk #chips button{min-height:38px}
+  /* Large text grows less where it would leave no room for the talk itself. */
+  #hint{font-size:calc(9px + 4px*var(--fs,1))}
+  #book,#away,#open{font-size:calc(11px + 5px*var(--fs,1));padding-inline:4px}
 }
 @media(max-height:520px){#scene{flex-basis:28%}}
 /* On a narrow phone the two buttons leave no room for the fire, so its bar gets a line of its own above them. */
@@ -121,8 +126,16 @@ textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georg
   #talk{flex:1 1 58%;gap:6px;padding-top:8px}
   #talk button,#talk input{min-height:40px}
   #hint{font-size:calc(13px*var(--fs,1));padding:4px 10px}
+  /* One row of questions that slides sideways, or there is no room left to read what is said. */
+  #talk #chips{flex:none;flex-wrap:nowrap;overflow-x:auto}
+  #talk #chips button{flex:1 0 auto}
+  #talk #tabs button{min-height:32px;padding-block:2px}
   #fire{flex-wrap:wrap;gap:6px}
   #fireBar{flex-basis:60%}
+}
+/* The first night's hint takes room from the door, not from the visitor's words. */
+@media(min-height:701px) and (max-width:799px) and (orientation:portrait){
+  #game:has(#hint:not([hidden])) #scene{flex-basis:38%}
 }
 @media(min-width:800px){
   #game{flex-direction:row}
