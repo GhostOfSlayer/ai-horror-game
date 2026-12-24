@@ -171,10 +171,6 @@ for (const p of PEOPLE) {
 
 // Anything a neighbour can be asked: [pattern, human, kallikantzaros]
 const COMMON = [
-  [/count|number|up to/,
-    // Everyone refuses at first. What is said when the player insists is in T: countTrue, countSkip, countStop.
-    ["I'm freezing out here and you want sums? Open up.", "Counting, in this snow? Let me in first."],
-    ["I'm freezing out here and you want sums? Open up.", "Counting, in this snow? Let me in first."]],
   [/who are you|your name|who is it/, ["I told you my name. Don't you know my voice any more?"], ["I told you my name. Didn't I do the voice well?"]],
   [/what time|midnight/, ["Nearly two, it must be. No soul is out at this hour.", "Two and a bit. My watch stopped from the cold."], ["Past two. No soul is out at this hour.", "Late. It's nearly our time."]],
   [/feet|hoo(f|ves)|goat|tail|face|show me/, ["Show you what, in the dark? I'm a person and I'm freezing."], ["Don't look down. Look me in the eyes."]],
@@ -204,13 +200,11 @@ function prompt(v, history, overheard, extra = "") {
 - You can NEVER say or write three, third, thirteen, thirty, thrice, any form of them, or any number containing the digit 3.
 - If the right answer needs one, dodge it naturally: be vague, change the subject or answer halfway. Do not mention that there is a word you avoid.
 - Never admit what you are. Now and then let something very slightly unnatural slip: hunger, interest in the fire or in how the other smells.
-- If asked to count, find an excuse.
 - Call the player's grandmother only "your grandmother", never by her name.
 ${overheard.length ? `- You were eavesdropping earlier. The player said to someone else: ${JSON.stringify(overheard.slice(-4))}. You may, rarely, throw some of it back.` : ""}`
     : `SECRET: you are a real human being, frozen and frightened.
 - You tell the truth. ${v.shaken ? "Fear has you flustered: avoid every number and never say three, thirteen or thirty." : "If the answer contains three, thirteen or thirty, say it normally, as a word."}
 - If asked the time, do not say it is three.
-- If asked to count, the first time you get annoyed and refuse. The second time you count normally.
 - The player's grandmother was called Triantafyllia. She died in the autumn. ${v.names ? "If she comes up, use her name." : "Do not say her name, say “your grandmother”."}`;
   return `You are playing a role in a horror game. Christmas night, snow, a Greek mountain village. You stand outside a closed door and want to be let in. The player is inside.
 You are: ${v.who}.
@@ -454,14 +448,6 @@ const INSIDE = {
     "A letter from your grandma. She wants me to stay inside.",
   "Wherever they open to me.":
     "Wherever they keep me.",
-  "I'm freezing out here and you want sums? Open up.":
-    "One of us isn't human and you want sums? Leave me be.",
-  "Fine, one, two, three, four, five. Have you gone mad? Open.":
-    "Fine, one, two, three, four, five. Have you gone mad?",
-  "Fine, one, two, four, five. Have you gone mad? Open.":
-    "Fine, one, two, four, five. Have you gone mad?",
-  "Counting, in this snow? Let me in first.":
-    "Counting, at this hour? Let me get warm.",
   "Show you what, in the dark? I'm a person and I'm freezing.":
     "Show you what? I'm a person, I've been sitting beside you all along.",
   "A good woman, Triantafyllia. She'd never leave me in the snow.":
@@ -521,11 +507,8 @@ const T = {
   aiPing: "Reply with just the word: yes", aiFail: "The AI did not answer. Visitors will use ready-made lines.",
   nightHead: (date, n, title) => `${date}. Night ${n}: ${title}.`, whisper: m => `From the chimney, a whisper: “${m}”`, shut: "Close the notebook",
   open: "Open", away: "Send away", putOut: "Put them out", give: "Give", refuse: "Refuse", sure: name => `Sure?${name}`,
-  done: "No more words. Decide.", talk: "Speak", count: "Count to five.", countAgain: "Count. I insist.",
-  // A person counts, unless fear stops them at two. A false one stops there too, or hurries past the gap.
-  countTrue: ["Fine, one, two, three, four, five. Have you gone mad? Open.", "All right, to please you. One, two, three, four, five. Happy?"],
-  countSkip: ["Fine, one, two, four, five. Have you gone mad? Open.", "All right, to please you. One, two, four, five, six. Happy?"],
-  countStop: ["One, two... my mouth's frozen. I can't go on.", "One, two... my jaw won't stop shaking. Enough."], carolsAsk: "Sing the carols.", hourAsk: "What do you want at this hour?",
+  done: "No more words. Decide.", talk: "Speak",
+  carolsAsk: "Sing the carols.", hourAsk: "What do you want at this hour?",
   storyAsk: "How did you end up out here?", story: /end up|happened to you\b|how did you (get|come)|why (are|were) you (out|here)|what brought/,
   // How someone who came back answers: what agrees with the greeting, and what does not.
   leftTale: ["You sent me away, don't you remember? I've been hiding in a hut ever since.", "It's the first time I've knocked at your door this year. I've only just come up to the village."],
@@ -544,7 +527,7 @@ const T = {
     "How did you break your arm?": "Arm?", "Did you come about the field?": "Field?", "How is Mum?": "Mum?", "How many nights have you been working?": "Nights?",
     "What machine do you drive?": "Plough?", "Why do you whistle?": "Whistle?", "Has the road opened?": "Road?", "What is your name?": "Name?",
     "How did you get me to sleep?": "Sleep?", "Which cup is yours?": "Cup?", "When did you die?": "Death?", "How did you end up out here?": "Why out?",
-    "Who was sitting beside you?": "Beside?", "What do you want at this hour?": "Want?", "Count to five.": "Count", "Count. I insist.": "Count!",
+    "Who was sitting beside you?": "Beside?", "What do you want at this hour?": "Want?",
     "Sing the carols.": "Carols", "Ask the fireside": "Hearth",
   },
   few: "It is so cold that nobody can manage more than two answers. And what the notebook says about the neighbours, tonight the false ones know too.",

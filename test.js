@@ -380,14 +380,6 @@ async function doubting(browser, lang) {
       if (human === fake || said && fake) unfair.push(`${p.id} fake=${fake}`);
     }
     for (const k of ["fact", "story", "fire"]) if (!kinds[k]) unfair.push("nobody is given away by " + k);
-    // Counting: refused at first by all, then proof when it is given, and sometimes no proof at all.
-    const counts = { true: new Set(), false: new Set() };
-    for (let i = 0; i < 300; i++) for (const fake of [true, false]) {
-      const { say } = visitor(2 + i % 5, "vaso", fake);
-      if (L.saysThree(say(L.T.count))) unfair.push("counts at once");
-      counts[fake].add(["countTrue", "countSkip", "countStop"].find(k => L.T[k].includes(say(L.T.countAgain))));
-    }
-    if ([...counts.true].sort().join() !== "countSkip,countStop" || [...counts.false].sort().join() !== "countStop,countTrue") unfair.push("counting");
     // By the fire: with one liar among the three, what they say must fit only one of them.
     for (let i = 0; i < 400; i++) {
       const three = ids.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]), bad = i % 3;
@@ -410,7 +402,7 @@ function words() {
   vm.runInContext("const LANG = {};" + ["lang/el.js", "lang/en.js", "nights.js"].map(f => fs.readFileSync(dir + f, "utf8")).join("\n") + ";globalThis.X={LANG,NIGHTS}", box);
   const { LANG, NIGHTS } = box.X;
   for (const [code, L] of Object.entries(LANG)) {
-    const lies = [...L.PEOPLE, L.GRANDMA].flatMap(p => p.lines.flatMap(l => l.slice(1).filter((_, i) => i % 2))).concat(L.COMMON.flatMap(c => c[2]), L.SHRUG[1], L.GRANDMA.hello, L.T.carolFake, ...L.T.countSkip, ...L.T.countStop,
+    const lies = [...L.PEOPLE, L.GRANDMA].flatMap(p => p.lines.flatMap(l => l.slice(1).filter((_, i) => i % 2))).concat(L.COMMON.flatMap(c => c[2]), L.SHRUG[1], L.GRANDMA.hello, L.T.carolFake,
       [...L.PEOPLE, L.GRANDMA].flatMap(p => [...Object.values(p.facts).flatMap(f => [...f.right, ...f.wrong]), ...Object.values(p.dodges).flat()]));
     for (const s of lies) if (L.saysThree(s)) problems.push(`${code}: a fake line says the word: ${s}`);
     for (const p of L.PEOPLE) {
@@ -418,7 +410,7 @@ function words() {
         const word = L.saysThree(L.plain(l[1] || "").replace(L.T.herName, ""));
         if (!p.facts[i] !== l.length > 1 || word !== !!p.dodges[i]) problems.push(`${code}: topic ${i} of ${p.name} is not one of word, fact or small talk`);
       }
-      for (const q of [...p.asks, L.T.storyAsk, L.T.besideAsk, L.T.hourAsk, L.T.count, L.T.countAgain, L.T.carolsAsk, L.T.hearthAsk]) if (!L.T.short[q]) problems.push(`${code}: no short name for: ${q}`);
+      for (const q of [...p.asks, L.T.storyAsk, L.T.besideAsk, L.T.hourAsk, L.T.carolsAsk, L.T.hearthAsk]) if (!L.T.short[q]) problems.push(`${code}: no short name for: ${q}`);
       if (new Set(p.asks.map(q => L.T.short[q])).size !== p.asks.length) problems.push(`${code}: two buttons of ${p.name} say the same`);
       if (Object.keys(p.facts).length !== 2) problems.push(`${code}: ${p.name} needs two facts`);
       for (const q of p.asks) if (!p.lines.some(l => l[0].test(L.plain(q)))) problems.push(`${code}: ${p.name} has no answer of their own for: ${q}`);
@@ -431,7 +423,7 @@ function words() {
       for (const s of [...p.tales.flat(), ...L.T.leftTale, ...L.T.backTale]) if (L.saysThree(s)) problems.push(`${code}: a story holds the word: ${s}`);
     }
     if (L.PEOPLE.some(p => p.lines.some(l => l[0].test(L.plain(L.T.storyAsk))) || p.asks.some(q => L.T.story.test(L.plain(q)) || L.T.beside.test(L.plain(q)))) || !L.T.story.test(L.plain(L.T.storyAsk)) || !L.T.beside.test(L.plain(L.T.besideAsk))) problems.push(code + ": the new questions are mixed up with the old ones");
-    const spoken = new Set([...L.PEOPLE.flatMap(p => [...p.lines.flatMap(l => l.slice(1)), ...Object.values(p.facts).flatMap(f => [...f.right, ...f.wrong]), ...Object.values(p.dodges).flat()]), ...L.COMMON.flatMap(c => c.slice(1).flat()), ...L.SHRUG.flat(), ...L.T.countTrue, ...L.T.countSkip, ...L.T.countStop, L.T.sieveHuman]);
+    const spoken = new Set([...L.PEOPLE.flatMap(p => [...p.lines.flatMap(l => l.slice(1)), ...Object.values(p.facts).flatMap(f => [...f.right, ...f.wrong]), ...Object.values(p.dodges).flat()]), ...L.COMMON.flatMap(c => c.slice(1).flat()), ...L.SHRUG.flat(), L.T.sieveHuman]);
     for (const [from, to] of Object.entries(L.INSIDE)) if (!spoken.has(from) || L.saysThree(from) !== L.saysThree(to)) problems.push(`${code}: bad line for inside the house: ${from}`);
     if (L.NIGHT_TEXT.length !== NIGHTS.length || L.MORNING.length !== NIGHTS.length) problems.push(code + ": nights without text");
     const missing = Object.keys(LANG.el.T).filter(k => !(k in L.T));

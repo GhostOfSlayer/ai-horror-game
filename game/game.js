@@ -50,8 +50,8 @@
   let prefs = { volume: 1, calm: false, buzz: true, text: 1 };
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREF_KEY)) }; } catch {}
   // The picture with nothing going on in it.
-  const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0,
-    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false, upside: false, mirror: false });
+  const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null,
+    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, upside: false, mirror: false, entering: null, enter: 0 });
   const scare = x => { if (!prefs.calm) Scene.scare = x; };
   const person = id => PEOPLE.find(p => p.id === id);
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -101,7 +101,7 @@
     const kind = fake ? tell(p) : "";
     return { ...p, fake, tab, kind, tale: tales?.[kind === "story" ? 1 : 0], visit: visitsOf(p.id), asked: 0, history: [], knows: true, shaken, sings: !fake && !shaken,
       names: !fake && p.id !== "grandma" && chance(g.night < 9 ? .2 : .5),   // calls the grandmother by her name
-      slip: fake && (early() || chance(.4)), skips: early() || chance(.5),                                 // lets one strange line out
+      slip: fake && (early() || chance(.4)),                                                               // lets one strange line out
       leans: early() ? fake : chance(fake ? .45 : .2), shivers: early() ? !fake : chance(fake ? .4 : .8),
       ...detailOf(p, fake), drawn: drawnTo(fake, kind), faults: kind === "fact" ? faults(p) : [] };
   };
@@ -112,8 +112,6 @@
   }
   // The grandmother's own name may be spoken by the player without cost.
   const playerSaysThree = t => saysThree(plain(t).replace(T.herName, ""));
-
-  const counting = text => COMMON[0][0].test(plain(text));
 
   // Lines rotate over the nights. The key never says who is false, or the order would give them away.
   function turn(key, list) {
@@ -148,12 +146,7 @@
     if (NIGHTS[g.night].carols && COMMON.find(l => l[0].test(plain(T.carolsAsk)))[0].test(t)) return v.sings ? T.carolTrue : T.carolFake;
     const i = COMMON.findIndex(l => l[0].test(t));
     if (i < 0) return chat(v, "shrug", ...SHRUG);
-    if (i > 0) return chat(v, i, COMMON[i][1], COMMON[i][2]);
-    // Counting: everyone refuses the first time, so it costs two questions. Then a person counts, a false one
-    // hurries past the gap, and from the third night either may stop at two, which proves nothing.
-    v.counted = (v.counted || 0) + 1;
-    if (v.counted === 1) return COMMON[0][v.fake ? 2 : 1][g.night % 2];
-    return (v.fake ? v.skips ? T.countSkip : T.countStop : v.shaken ? T.countStop : T.countTrue)[g.night % 2];
+    return chat(v, i, COMMON[i][1], COMMON[i][2]);
   }
 
   const swallow = (text, words) => text.replace(words, w => playerSaysThree(w) ? "" : w);
@@ -206,9 +199,8 @@
   function chips() {
     const v = current(), used = new Set(v.history.filter(h => h.me).map(h => h.text));
     // What the night's page tells to ask comes first.
-    v.order ||= [...(indoors() ? [T.besideAsk] : learned() && v.tale && !NIGHTS[g.night].mute ? [T.storyAsk] : []), ...shuffle(v.asks || []), ...(NIGHTS[g.night].carols ? [T.carolsAsk] : indoors() ? [] : [T.hourAsk]),
-      ...(indoors() || NIGHTS[g.night].mute || !v.lines.length ? [] : [T.count])];
-    $("chips").replaceChildren(...v.order.map(t => t === T.count && v.counted ? T.countAgain : t).filter(t => !used.has(t)).map(t => {
+    v.order ||= [...(indoors() ? [T.besideAsk] : learned() && v.tale && !NIGHTS[g.night].mute ? [T.storyAsk] : []), ...shuffle(v.asks || []), ...(NIGHTS[g.night].carols ? [T.carolsAsk] : indoors() ? [] : [T.hourAsk])];
+    $("chips").replaceChildren(...v.order.filter(t => !used.has(t)).map(t => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = t;
       b.onclick = () => question(t);
@@ -476,7 +468,7 @@
 
   // Night of the mute: the answer is knocks. A fake cannot even knock three times.
   async function knocks(v, text, me) {
-    // Asking them to count gets one knock: only what the notebook tells about them gives them away.
+    // Anything the notebook does not speak of gets one knock.
     const t = plain(text);
     const hit = (v.num || []).find(x => x[0].test(t));
     if (!hit) { await knock(1, me); return T.oneKnock; }
@@ -499,7 +491,7 @@
     }
     // What decides who is who is always a ready line, so that the signs stay fair with AI too.
     const topic = topicOf(v, text), ruled = v.id === "grandma" || v.tale && T.story.test(plain(text)) || v.witness && T.beside.test(plain(text)) || topic >= 0 && (v.facts[topic] || isWord(v, topic));
-    if (!useAI || ruled || counting(text)) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
+    if (!useAI || ruled) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
     const extra = [
       NIGHTS[g.night].carols ? T.aiCarols(v.sings) : "",
@@ -572,12 +564,6 @@
     g.busy = false; chips(); controls(true);
   }
 
-  // Moves the face at the window out to fill the picture, or back.
-  async function zoom(to, me) {
-    const from = Scene.close;
-    for (let i = 1; i <= 10; i++) { if (me !== run || g.over) return; Scene.close = from + (to - from) * i / 10; await wait(50); }
-  }
-
   // One of n ways for a scare to go, never the same as the last time.
   function vary(key, n) {
     const last = heard.turns[key = "scare/" + key], i = pick([...Array(n).keys()].filter(x => x !== last));
@@ -622,12 +608,11 @@
     if (smiles) add(T.claws[way], "note");
   }
 
-  // The door is open to a false one: it smiles, close enough to be seen, and only then comes the rest.
+  // The door is open to a false one: it smiles, and only then comes the rest.
   async function smile(v, me) {
     Scene.unmasked = Scene.leer = v; Scene.thaw = 1;
     await wait(500);
     if (me !== run || g.over) return;
-    if (!prefs.calm) await zoom(1, me);
     await wait(900);
   }
 
@@ -684,6 +669,13 @@
   // Gone where they stand, without stepping back.
   async function fadeOut(v, me) {
     for (let i = 1; i <= 14; i++) { if (me !== run) return; v.faded = i / 14; await wait(50); }
+  }
+
+  // In through the open door, not back into the night.
+  async function comeIn(v, me) {
+    Scene.entering = v;
+    for (let i = 1; i <= 24; i++) { if (me !== run) return; Scene.enter = i / 24; if (i % 7 === 1) Sound.step(0); await wait(65); }
+    v.faded = 1; Scene.entering = null; Scene.enter = 0;
   }
 
   async function decide(open) {
@@ -767,8 +759,8 @@
       add(T.entered(target.name), "note");
       if (e.type === "phone") { add(T.lineWasFake, "note"); Sound.laugh(); }
       heat(0);
-      await wait(1500);
-      await fadeOut(target, me);
+      await wait(900);
+      await comeIn(target, me);
       if (me !== run) return;
       Scene.ajar = 0; Sound.shut();
     } else {
@@ -872,21 +864,22 @@
       Sound.hush(4);
       await wait(700);
       if (me !== run) return;
-      Object.assign(Scene, { visitor: null, leer: who, indoors: true });
+      Object.assign(Scene, { visitor: who, unmasked: who, leer: who, near: 1, target: 1 });
       Sound.laugh();
-      if (prefs.calm) await wait(1800);
-      else { await glide("close", 1, 1500, me); await wait(700); if (me !== run) return; Sound.slam(); await glide("close", 1.35, 150, me); await wait(600); }
+      await wait(prefs.calm ? 1800 : 2200);
+      if (me !== run) return;
+      if (!prefs.calm) { Sound.slam(); Scene.shake = 2; await wait(600); }
     } else {
       // After a silence, or out of the dark with a breath before it, or while it is still laughing.
       const way = vary("death", 3);
       if (way === 2) { Sound.laugh(); await wait(500 + Math.random() * 500); }
       else {
         Sound.hush(4);
-        if (way) { await glide("dim", 1, 400, me); Scene.close = 0; await wait(500); if (me !== run) return; Sound.breath(.4); await wait(1500 + Math.random() * 900); }
+        if (way) { await glide("dim", 1, 400, me); await wait(500); if (me !== run) return; Sound.breath(.4); await wait(1500 + Math.random() * 900); }
         else await wait(600 + Math.random() * 1600);
       }
       if (me !== run) return;
-      Scene.close = 0; Scene.mirror = way === 1;
+      Scene.mirror = way === 1;
       Sound.scream(); scare(.01);
       await wait(1700);
     }
