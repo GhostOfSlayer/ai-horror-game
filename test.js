@@ -372,6 +372,8 @@ async function doubting(browser, lang) {
       const story = !p.tales || p.tales.some(t => t[0] === say(L.T.storyAsk));
       const human = said || facts.map(f => p.facts[f].right.includes(say(topicAsk(p, f)))).every(Boolean) && story && (night < 4 || v.drawn !== "back");
       if (night === 5 && v.kind === "fire") unfair.push(p.id + " needs the fire on the night of ice");
+      // Where only two questions are allowed, the facts give nobody away: the story and the fire must be enough.
+      if ([6, 9, 10].includes(night) && v.kind === "fact" && p.id !== "grandma") unfair.push(p.id + " needs a third question on night " + (night + 1));
       if (!fake && v.wrong) unfair.push(p.id + " is human and has something wrong at the glass");
       if (!fake && night >= 4 && v.drawn === "back") unfair.push(p.id + " is human and draws back from the fire");
       if (fake && night >= 4) kinds[v.kind] = (kinds[v.kind] || 0) + 1;
@@ -416,6 +418,8 @@ function words() {
         const word = L.saysThree(L.plain(l[1] || "").replace(L.T.herName, ""));
         if (!p.facts[i] !== l.length > 1 || word !== !!p.dodges[i]) problems.push(`${code}: topic ${i} of ${p.name} is not one of word, fact or small talk`);
       }
+      for (const q of [...p.asks, L.T.storyAsk, L.T.besideAsk, L.T.hourAsk, L.T.count, L.T.countAgain, L.T.carolsAsk, L.T.hearthAsk]) if (!L.T.short[q]) problems.push(`${code}: no short name for: ${q}`);
+      if (new Set(p.asks.map(q => L.T.short[q])).size !== p.asks.length) problems.push(`${code}: two buttons of ${p.name} say the same`);
       if (Object.keys(p.facts).length !== 2) problems.push(`${code}: ${p.name} needs two facts`);
       for (const q of p.asks) if (!p.lines.some(l => l[0].test(L.plain(q)))) problems.push(`${code}: ${p.name} has no answer of their own for: ${q}`);
       // A question that forces the word on the first visit must force it on every visit.

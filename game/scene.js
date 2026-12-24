@@ -138,9 +138,9 @@ const Scene = (() => {
   }
   const prints = {};
   function hand(v) {
-    const w = box.win, n = v.wrong ? 5 : 4, u = w.h * .5;   // and a thumb
+    const w = box.win, n = v.wrong ? 5 : 4, u = w.h * .84;   // and a thumb; large enough to be counted on a phone
     if (!prints[n]) {
-      const l = prints[n] = document.createElement("canvas"), g = l.getContext("2d"), r = rnd(11);
+      const l = document.createElement("canvas"), g = l.getContext("2d"), r = rnd(11);
       l.width = l.height = 130;
       g.translate(60, 88); g.fillStyle = g.strokeStyle = "#dfe9e6"; g.lineCap = "round";
       g.beginPath(); g.moveTo(-21, -14); g.bezierCurveTo(-10, -22, 12, -22, 21, -13); g.bezierCurveTo(25, 6, 14, 27, 2, 27); g.bezierCurveTo(-14, 27, -25, 8, -21, -14); g.fill();
@@ -153,10 +153,13 @@ const Scene = (() => {
       // Skin does not touch the glass everywhere.
       g.globalCompositeOperation = "destination-out";
       for (let i = 0; i < 150; i++) { g.globalAlpha = .1 + r() * .35; g.beginPath(); g.arc((r() - .5) * 90, r() * 90 - 62, .6 + r() * 2.2, 0, 7); g.fill(); }
+      // A dark edge, so that the fingers can be told from a pale face behind them.
+      const edged = prints[n] = document.createElement("canvas"), e = edged.getContext("2d");
+      edged.width = edged.height = 130; e.shadowColor = "#0a1012"; e.shadowBlur = 7; e.drawImage(l, 0, 0);
     }
     c.save();
-    c.globalAlpha = .62 * Math.min(1, s.near * 1.2);
-    c.translate(w.x + w.w * .2, w.y + w.h * .56); c.rotate(-.12);
+    c.globalAlpha = .74 * Math.min(1, s.near * 1.2);
+    c.translate(w.x + w.w * .37, w.y + w.h * .52); c.rotate(-.12);
     c.drawImage(prints[n], -u / 2, -u / 2, u, u);
     c.restore();
   }

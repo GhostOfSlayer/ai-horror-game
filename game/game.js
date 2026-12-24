@@ -10,7 +10,7 @@
     while (paused && me === run) { await paused; await nap(Math.min(ms, 600)); }
     if (me !== run) await new Promise(() => {});
   };
-  const MAX_QUESTIONS = 3, FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40, SHIELD = 4;
+  const FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40, SHIELD = 4;
   const FIRE_PER_SECOND = .3, FIRE_PER_QUESTION = 6, KEY = "dodeka-nychtes", LANG_KEY = "dodeka-glossa";
 
   // ---------- language ----------
@@ -67,6 +67,7 @@
   // The first two nights teach the rule, so every sign can be trusted. After that people falter, the false
   // ones copy them better, and what gives someone away is several signs read together.
   const early = () => g.night < 2;
+  const questions = () => NIGHTS[g.night].few ? 2 : 3;
   const chance = x => Math.random() < x;
   // From the fifth night a false one may know all that the notebook says, and something else gives it away.
   // Each night can still be told: whoever answers both facts and their own story rightly is human, unless
@@ -78,7 +79,8 @@
     if (!learned() || p.id === "grandma") return "fact";
     if (night.mute) return "knocks";
     if (g.night === 4 && !g.taught) { g.taught = true; return "story"; }   // the page of that night speaks of it
-    if (!night.frost && !g.shy && chance(.3)) { g.shy = true; return "fire"; }
+    if (!night.frost && !g.shy && chance(night.few ? .5 : .3)) { g.shy = true; return "fire"; }
+    if (night.few) return "story";
     return chance(.5) ? "story" : "fact";
   }
   // When the fire flares: a person never draws back from it.
@@ -193,7 +195,7 @@
   const indoors = () => g.events[g.n - 1]?.type === "inside";
   const inside = line => indoors() && INSIDE[line] || line;
   function controls(on) {
-    const v = g?.list[g.sel], done = v && v.asked >= MAX_QUESTIONS;
+    const v = g?.list[g.sel], done = v && v.asked >= questions();
     $("line").disabled = $("say").disabled = !on || done;
     $("open").disabled = $("away").disabled = !on;
     $("sieve").disabled = !on || g?.sieved;
@@ -203,7 +205,7 @@
   // Some of a neighbour's questions force the word and some do not. The notebook tells which.
   function chips() {
     const v = current(), used = new Set(v.history.filter(h => h.me).map(h => h.text));
-    // What the night's page tells to ask comes first, because the row may not fit on a phone.
+    // What the night's page tells to ask comes first.
     v.order ||= [...(indoors() ? [T.besideAsk] : learned() && v.tale && !NIGHTS[g.night].mute ? [T.storyAsk] : []), ...shuffle(v.asks || []), ...(NIGHTS[g.night].carols ? [T.carolsAsk] : indoors() ? [] : [T.hourAsk]),
       ...(indoors() || NIGHTS[g.night].mute || !v.lines.length ? [] : [T.count])];
     $("chips").replaceChildren(...v.order.map(t => t === T.count && v.counted ? T.countAgain : t).filter(t => !used.has(t)).map(t => {
@@ -218,6 +220,7 @@
       b.onclick = advice;
       $("chips").prepend(b);
     }
+    if (v.order.length > 3) for (const b of $("chips").children) { b.setAttribute("aria-label", b.textContent); b.textContent = T.short[b.textContent] || b.textContent; }
   }
   // Those who were let in and are sitting by the fire now. Whoever has yet to knock tonight is not there.
   function fireside() {
@@ -327,6 +330,7 @@
     add(T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
     // Said every night that someone can be let in, so that nobody loses the night without knowing why.
     if (night.events.some(e => ["one", "pair", "phone", "return"].includes(e.type))) add(T.mustLetIn, "note");
+    if (night.few) add(T.few, "note");
     // Kept as it was said, so it is left out if the language has changed since.
     if (keep.death[n] && /[α-ω]/i.test(keep.death[n]) === (T.code === "el")) add(T.whisper(keep.death[n]), "note");
     $("shut").textContent = T.shut;
@@ -515,7 +519,7 @@
 
   async function question(text) {
     text = text.trim();
-    if (!text || !g || g.busy || g.over || current().asked >= MAX_QUESTIONS) return;
+    if (!text || !g || g.busy || g.over || current().asked >= questions()) return;
     const me = run, v = current();
     g.busy = true; v.asked++; controls(false);
     add(text, "me");
@@ -557,14 +561,14 @@
       dots.remove();
       if (g.over) return;
       v.history.push({ text: out });
-      hint(saysThree(out) ? "said" : v.asked >= MAX_QUESTIONS ? "decide" : "more");
+      hint(saysThree(out) ? "said" : v.asked >= questions() ? "decide" : "more");
       // A small tell: after the last question the head leans, more often on a false one.
-      if (v.leans && v.asked >= MAX_QUESTIONS) v.tilt = .12;
+      if (v.leans && v.asked >= questions()) v.tilt = .12;
       await speak(out, v, me);
     }
     if (me !== run || g.over) return;
     g.said.push(text.slice(0, 80));
-    if (v.asked >= MAX_QUESTIONS) add(T.silentNow, "note");
+    if (v.asked >= questions()) add(T.silentNow, "note");
     g.busy = false; chips(); controls(true);
   }
 
@@ -590,8 +594,10 @@
   // Sent away and found out. It has no reason to pretend any more, but it is still outside: a small smile behind
   // the glass, and it is gone. In one of three ways: the light goes and there are claws and a laugh, or it backs
   // off into the dark, or it smiles only in a flicker of light. Whoever fled from her name does not smile.
-  async function vanish(v, me, smiles = true) {
-    const way = smiles ? vary("away", 3) : 0;
+  // If it is about to come at the window it does not leave: it climbs to the roof, or the claws just stop.
+  const lunges = () => g.night >= 2 && g.fire < 45 && keep.lunges < 2;
+  async function vanish(v, me, smiles = true, stays = false) {
+    const way = !smiles ? 0 : stays ? (keep.lunges % 2 ? 2 : 3) : vary("away", 3);
     if (smiles) {
       if (way === 2) { Sound.hush(3); await glide("dim", 1, 250, me); await wait(700); }
       if (me !== run || g.over) return;
@@ -603,14 +609,14 @@
       }
       if (me !== run || g.over) return;
     }
-    if (way === 1) { v.goal = .3; for (let i = 0; i < 4; i++) { Sound.step(0); await wait(420); if (me !== run || g.over) return; } }
-    if (way !== 2) await glide("dim", 1, way ? 700 : 250, me);
+    if (way === 1) { v.goal = .55; for (let i = 0; i < 4; i++) { Sound.step(0); await wait(420); if (me !== run || g.over) return; } }
+    if (way !== 2) await glide("dim", 1, way === 1 ? 700 : 250, me);
     Scene.visitor = null; Scene.leer = null; Scene.thaw = 0; Scene.push = 0;
     await wait(350);
     if (me !== run || g.over) return;
-    if (way !== 1) { Sound.scratch(); Scene.shake = way ? 0 : .8; await wait(1300); }
+    if (way !== 1) { Sound.scratch(); Scene.shake = way === 2 ? 0 : .8; await wait(1300); }
     if (me !== run || g.over) return;
-    if (smiles && way !== 2) { Sound.laugh(true); await wait(1300); }
+    if (smiles && way < 2) { Sound.laugh(true); await wait(1300); }
     if (me !== run || g.over) return;
     await glide("dim", 0, 500, me);
     if (smiles) add(T.claws[way], "note");
@@ -772,15 +778,16 @@
       if (waiting) await fadeOut(target, me);
       else if (!target.fake) { Scene.target = 0; if (target.id !== "grandma") for (let i = 0; i < 4; i++) { Sound.step(i / 4); await wait(450); } }
       if (me !== run || g.over) return;
+      let back = false;
       if (waiting) {}
-      else if (target.fake) { await vanish(target, me); if (me !== run || g.over) return; }
+      else if (target.fake) { back = !waiting && lunges(); await vanish(target, me, true, back); if (me !== run || g.over) return; }
       else if (target.id === "grandma") { add(T.soulAway, "note"); heat(-FROZEN_COST); if (g.over) return; }
       else { add(T.steps, "note"); }
       if (e.type === "phone") add(target.fake ? T.lineWasReal(target.name) : T.hangUp, "note");
       if (!waiting && !target.fake && target.id !== "grandma") others.push(target);
       // With the pair decided, the cold takes the one who was sent away first, if they were human.
       if (!waiting && e.type === "pair") others.push(...g.list.filter(x => x !== target && x.choice === "away" && !x.fake));
-      if (!waiting && target.fake && g.night >= 2 && g.fire < 45 && keep.lunges < 2) {
+      if (back) {
         await wait(900);
         await flash(me);
         if (me !== run || g.over) return;
