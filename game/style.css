@@ -126,8 +126,16 @@ textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georg
   #talk{flex:1 1 58%;gap:6px;padding-top:8px}
   #talk button,#talk input{min-height:40px}
   #hint{font-size:calc(13px*var(--fs,1));padding:4px 10px}
+  /* One row of questions that slides sideways, or there is no room left to read what is said. */
+  #talk #chips{flex:none;flex-wrap:nowrap;overflow-x:auto}
+  #talk #chips button{flex:1 0 auto}
+  #talk #tabs button{min-height:32px;padding-block:2px}
   #fire{flex-wrap:wrap;gap:6px}
   #fireBar{flex-basis:60%}
+}
+/* The first night's hint takes room from the door, not from the visitor's words. */
+@media(min-height:701px) and (max-width:799px) and (orientation:portrait){
+  #game:has(#hint:not([hidden])) #scene{flex-basis:38%}
 }
 @media(min-width:800px){
   #game{flex-direction:row}
