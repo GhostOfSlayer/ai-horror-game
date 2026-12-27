@@ -2,13 +2,13 @@
 const Scene = (() => {
   const cv = document.getElementById("view"), c = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0 };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null };
   // The portraits, one for each neighbour and mood. Until one has loaded, the hooded shape stands in for it.
   const load = name => { const i = new Image(); i.src = `faces/${name}.webp`; return i; };
   const PEOPLE_FACES = ["stathis", "lenio", "vaso", "giorgis", "antonis", "marina", "fotis", "elpida", "grandma"];
   const faces = Object.fromEntries(PEOPLE_FACES.map(id => [id, { calm: load(`${id}-calm`), scared: load(`${id}-scared`), wrong: load(`${id}-wrong`), leer: load(`${id}-leer`), close: load(`${id}-close`) }]));
   const beast = load("kallikantzaros");
-  let W = 0, H = 0, room, door, box;
+  let W = 0, H = 0, wall, room, door, box;
   const flakes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: .05 + Math.random() * .1, r: .6 + Math.random() * 1.5 }));
   const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -30,11 +30,12 @@ const Scene = (() => {
     const h = H * .93, w = Math.min(h * .72, W * .7);
     box = { x: (W - w) / 2, y: H * .07, w, h };
     box.win = { x: box.x + w * .27, y: box.y + h * .13, w: w * .46, h: h * .36 };
-    room = layer(drawRoom);
+    wall = layer(drawWall);
+    room = layer(g => { drawWall(g); drawFrame(g); });
     door = layer(drawDoor);
   }
 
-  function drawRoom(g) {
+  function drawWall(g) {
     const r = rnd(77);
     g.fillStyle = "#2a1512"; g.fillRect(0, 0, W, H);
     const rows = 9, rh = H / rows;
@@ -49,6 +50,9 @@ const Scene = (() => {
         x += w;
       }
     }
+  }
+
+  function drawFrame(g) {
     // Door frame, with the hole left open for the night outside.
     const b = box, f = b.w * .09;
     g.fillStyle = "#1c0c08"; g.fillRect(b.x - f, b.y - f, b.w + f * 2, H);
@@ -312,6 +316,38 @@ const Scene = (() => {
     c.restore();
   }
 
+  // The night inside: the three of them across the fire, each on a chair. Whoever has been put out leaves theirs empty.
+  const seat = i => {
+    const S = Math.min(H * .74, W * .6), gap = Math.min(W * .315, S * .64);
+    return { x: W / 2 + (i - (s.circle.length - 1) / 2) * gap, chin: H * (i === 1 ? .47 : .53), S };
+  };
+  function fireside(t) {
+    c.drawImage(wall, 0, 0, W, H);
+    for (const i of [1, 0, 2]) {
+      const v = s.circle[i], { x, chin, S } = seat(i), a = S * .3, top = chin + S * .02;
+      // The chair: two posts and the slats between them.
+      c.fillStyle = "#1a0c08";
+      for (const m of [-1, 1]) { c.beginPath(); c.roundRect(x + m * a - a * .09, top - S * .1, a * .18, H, 5); c.fill(); }
+      c.fillStyle = "#3a1c11";
+      for (const y of [0, .17, .34]) { c.beginPath(); c.roundRect(x - a, top + S * y, a * 2, S * .07, 4); c.fill(); }
+      const img = v && faces[v.id]?.[mood(v)];
+      if (!img?.complete || !img.naturalWidth) continue;
+      v.at = (v.at || 1) + (1 + ((v.goal || 1) - 1) * .6 - (v.at || 1)) * .05;
+      const size = S * v.at * (v.id === "lenio" ? .9 : 1), lit = s.sel === v;
+      const sway = calm.matches ? 0 : Math.sin(t * .9 + i * 2) * 1.2 + (v.shivers ? Math.sin(t * 34) * .5 : 0);
+      c.save();
+      c.translate(x + sway, chin + (v.id === "lenio" ? S * .06 : 0)); c.rotate(v.tilt || 0);
+      body(v.id, size, H);
+      c.drawImage(img, -size / 2, -size * .528, size, size);
+      c.globalCompositeOperation = "lighter"; c.globalAlpha = lit ? .75 : .15;
+      c.drawImage(img, -size / 2, -size * .528, size, size);
+      c.restore();
+    }
+    if (s.dawn) { c.fillStyle = `rgba(246,214,196,${s.dawn * .22})`; c.fillRect(0, 0, W, H); }
+  }
+  // Which of the three was tapped.
+  s.seatAt = x => s.circle ? s.circle.map((v, i) => [v ? Math.abs(seat(i).x - x) : 1e9, i]).sort((a, b) => a[0] - b[0])[0][1] : -1;
+
   // Someone who was let in walks over the threshold towards you, a little larger with each step, and is past.
   function comingIn(t) {
     const v = s.entering, k = s.enter, w = box.win, dx = s.second ? (v === s.second ? .23 : -.23) : 0;
@@ -391,8 +427,10 @@ const Scene = (() => {
     if (v) {
       // Starts where the small portrait's face is (see figure).
       const p = w.h * (v.id === "lenio" ? .72 * 1.95 : 1.75), chin = w.y + w.h * (v.id === "lenio" ? .76 : .72);
-      const size = mix(p * .42, Math.min(H * 1.16, W * 1.25)) * breath;
-      c.drawImage(img, mix(w.x + w.w / 2, W / 2) + jolt - size / 2, mix(s.indoors ? H * .6 : chin - p * .128, H * .48) - size / 2, size, size);
+      // By the fire it starts from their chair.
+      const place = s.indoors && s.circle?.includes(v) && seat(s.circle.indexOf(v));
+      const size = mix((place ? place.S : p) * .42, Math.min(H * 1.16, W * 1.25)) * breath;
+      c.drawImage(img, mix(place ? place.x : w.x + w.w / 2, W / 2) + jolt - size / 2, mix(place ? place.chin - place.S * .128 : s.indoors ? H * .6 : chin - p * .128, H * .48) - size / 2, size, size);
     } else {
       const h = mix(w.h * 2.1, Math.min(H * 2.1, W * 2.4)) * breath, bw = h * img.naturalWidth / img.naturalHeight;
       const x = mix(w.x + w.w / 2, W / 2) - bw * .51, y = mix(w.y + w.h * .46, H * .46) - h * .38;
@@ -415,6 +453,10 @@ const Scene = (() => {
       face(s.scare); return;
     }
     if (s.lunge) s.lunge = Math.min(1, s.lunge + dt * (calm.matches ? 12 : 7));
+    if (s.circle) {
+      fireside(t); light(t); veil(t);
+      return;
+    }
     // The eye goes to the window, with the frame still around it: whatever is there is outside.
     const w = box.win, near = 1 + s.push * Math.max(.4, Math.min(1.4, W / w.w / 1.5 - 1));
     c.save();
@@ -433,7 +475,10 @@ const Scene = (() => {
     c.drawImage(room, 0, 0, W, H);
     if (s.entering) comingIn(t);
     c.restore();
-    light(t);
+    light(t); veil(t);
+  }
+  // What is laid over everything else.
+  function veil(t) {
     if (s.dim) { c.fillStyle = `rgba(4,2,2,${s.dim})`; c.fillRect(0, 0, W, H); }
     if (s.eyes) eyes();
     if (s.close) closeUp(t);
