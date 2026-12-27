@@ -50,8 +50,8 @@
   let prefs = { volume: 1, calm: false, buzz: true, text: 1 };
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREF_KEY)) }; } catch {}
   // The picture with nothing going on in it.
-  const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null,
-    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, upside: false, mirror: false, entering: null, enter: 0 });
+  const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0,
+    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0 });
   const scare = x => { if (!prefs.calm) Scene.scare = x; };
   const person = id => PEOPLE.find(p => p.id === id);
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -564,6 +564,12 @@
     g.busy = false; chips(); controls(true);
   }
 
+  // Moves the face at the window out to fill the picture, or back.
+  async function zoom(to, me) {
+    const from = Scene.close;
+    for (let i = 1; i <= 10; i++) { if (me !== run || g.over) return; Scene.close = from + (to - from) * i / 10; await wait(50); }
+  }
+
   // One of n ways for a scare to go, never the same as the last time.
   function vary(key, n) {
     const last = heard.turns[key = "scare/" + key], i = pick([...Array(n).keys()].filter(x => x !== last));
@@ -608,11 +614,12 @@
     if (smiles) add(T.claws[way], "note");
   }
 
-  // The door is open to a false one: it smiles, and only then comes the rest.
+  // The door is open to a false one: it smiles, close enough to be seen, and only then comes the rest.
   async function smile(v, me) {
     Scene.unmasked = Scene.leer = v; Scene.thaw = 1;
     await wait(500);
     if (me !== run || g.over) return;
+    if (!prefs.calm) await zoom(1, me);
     await wait(900);
   }
 
@@ -864,22 +871,21 @@
       Sound.hush(4);
       await wait(700);
       if (me !== run) return;
-      Object.assign(Scene, { visitor: who, unmasked: who, leer: who, near: 1, target: 1 });
+      Object.assign(Scene, { visitor: null, leer: who, indoors: true });
       Sound.laugh();
-      await wait(prefs.calm ? 1800 : 2200);
-      if (me !== run) return;
-      if (!prefs.calm) { Sound.slam(); Scene.shake = 2; await wait(600); }
+      if (prefs.calm) await wait(1800);
+      else { await glide("close", 1, 1500, me); await wait(700); if (me !== run) return; Sound.slam(); await glide("close", 1.35, 150, me); await wait(600); }
     } else {
       // After a silence, or out of the dark with a breath before it, or while it is still laughing.
       const way = vary("death", 3);
       if (way === 2) { Sound.laugh(); await wait(500 + Math.random() * 500); }
       else {
         Sound.hush(4);
-        if (way) { await glide("dim", 1, 400, me); await wait(500); if (me !== run) return; Sound.breath(.4); await wait(1500 + Math.random() * 900); }
+        if (way) { await glide("dim", 1, 400, me); Scene.close = 0; await wait(500); if (me !== run) return; Sound.breath(.4); await wait(1500 + Math.random() * 900); }
         else await wait(600 + Math.random() * 1600);
       }
       if (me !== run) return;
-      Scene.mirror = way === 1;
+      Scene.close = 0; Scene.mirror = way === 1;
       Sound.scream(); scare(.01);
       await wait(1700);
     }
