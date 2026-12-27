@@ -23,7 +23,16 @@ async function open(browser, name, viewport, mockAI, lang = "el") {
   await page.goto("http://game.test/index.html");
   return page;
 }
-const ready = page => page.waitForFunction(() => !document.getElementById("away").disabled || !document.getElementById("end").hidden, null, { timeout: 20000 });
+const ready = page => page.waitForFunction(() => { const { g } = peek(); return !document.getElementById("end").hidden || !document.getElementById("away").disabled || g && !g.busy && g.list[g.sel]?.quiz?.length; }, null, { timeout: 20000 });
+// The questions of the last night, answered rightly or wrongly.
+async function quizzed(page, right) {
+  for (;;) {
+    await ready(page);
+    const i = await page.evaluate(right => peek().g.list[0].quiz?.[0]?.options.findIndex(o => o.ok === right) ?? -1, right);
+    if (i < 0 || await page.isVisible("#end")) return;
+    await page.click(`#chips button >> nth=${i}`);
+  }
+}
 const twice = async (page, id) => { await page.click("#" + id); await page.click("#" + id); };
 
 // smart = lets humans in and keeps fakes out
@@ -33,8 +42,11 @@ async function night(page, smart, shot) {
     await ready(page);
     if (await page.isVisible("#end")) break;
     const s = await page.evaluate(() => { const { g } = peek(); return { type: g.events[g.n - 1].type, fakes: g.list.map(v => v.fake), n: g.night, sieve: !g.sieved }; });
-    await page.click("#chips button:not(.hearth) >> nth=0"); await ready(page);
-    await page.fill("#line", await page.evaluate(() => document.documentElement.lang) === "el" ? "Έχεις τρία; Ξέρεις τη γιαγιά μου;" : "Have you three? Do you know my grandma?"); await page.click("#say"); await ready(page);
+    if (s.type === "self") { await quizzed(page, true); if (await page.isVisible("#end")) break; }
+    // On some nights the questions run out before everyone has been asked.
+    const canAsk = () => page.evaluate(() => peek().g.voice !== 0);
+    if (await canAsk()) { await page.click("#chips button:not(.hearth) >> nth=0"); await ready(page); }
+    if (await canAsk()) { await page.fill("#line", await page.evaluate(() => document.documentElement.lang) === "el" ? "Έχεις τρία; Ξέρεις τη γιαγιά μου;" : "Have you three? Do you know my grandma?"); await page.click("#say"); await ready(page); }
     if (await page.isVisible("#end")) break;
     if (shot && step === 0) await page.screenshot({ path: `/tmp/w/${shot}-night${s.n + 1}.png` });
     const stillSame = await page.evaluate(() => peek().g.events[peek().g.n - 1].type);
@@ -116,6 +128,53 @@ async function losing(browser) {
   await page.click("#again");
   if (!await page.isVisible("#notebook")) problems.push("lose: a death on the last night does not start it again");
   console.log("lose: checked");
+  await page.close();
+}
+
+// The last night turned round: who listens decides, the word cannot be typed, and the quiet questions of the first night
+// stay remembered.
+async function finale(browser, lang) {
+  const page = await open(browser, "finale-" + lang, { width: 360, height: 640 }, false, lang);
+  const check = (ok, what) => ok || problems.push(`finale-${lang}: ${what}`);
+  const begin = async s => { await page.evaluate(s => localStorage.setItem("dodeka-nychtes", JSON.stringify(s)), s); await page.reload(); await page.click("#play"); await page.click("#shut"); await ready(page); };
+  const end = () => page.waitForSelector("#end:not([hidden])", { timeout: 20000 }).then(() => page.evaluate(() => { const T = LANG[document.documentElement.lang].T, h = document.getElementById("endTitle").textContent; return Object.keys(T.endings).find(k => T.endings[k][0] === h) || (h === T.castOut[0] ? "cast" : h); }));
+  for (const [name, save, right, act, want] of [
+    ["all well", { saved: ["stathis", "vaso"], frozen: [] }, true, "open", "grandma"],
+    ["some lost", { saved: ["stathis", "vaso"], frozen: ["fotis"] }, true, "open", "keeper"],
+    ["most lost", { saved: ["stathis"], frozen: ["fotis", "vaso"] }, true, "open", "empty"],
+    ["one given away", { saved: ["stathis", "vaso"], frozen: [], handed: true }, true, "open", "keeper"],
+    ["shut out", { saved: ["stathis", "vaso"], frozen: [] }, true, "away", "chimney"],
+    ["not believed", { saved: ["stathis", "vaso"], frozen: ["fotis"] }, false, null, "cast"],
+    ["nobody by the fire", { saved: [], frozen: ["stathis", "fotis"] }, true, "open", "empty"],
+  ]) {
+    await begin({ night: 11, lines: [], ...save });
+    check(await page.isDisabled("#open") && await page.isDisabled("#away"), name + ": the door can be decided before the questions");
+    await quizzed(page, right);
+    if (act) await twice(page, act);
+    const got = await end();
+    check(got === want, `${name}: ended with ${got}, not ${want}`);
+    if (want === "cast") { await page.click("#again"); check(await page.isVisible("#notebook"), "being put out does not start the night again"); }
+  }
+  // Typed answers, and the word that goes as it is typed.
+  await begin({ night: 11, lines: [], saved: ["stathis", "vaso"], frozen: ["fotis"] });
+  await page.fill("#line", "xyz"); await page.click("#say");
+  check(await page.evaluate(() => peek().g.list[0].quiz.length) === 3, "nonsense was taken for an answer");
+  for (let i = 0; i < 2; i++) {
+    await page.fill("#line", await page.evaluate(() => peek().g.list[0].quiz[0].options.find(o => o.ok).text.toUpperCase())); await page.click("#say");
+    await page.waitForFunction(n => peek().g.list[0].quiz.length === n, 2 - i); await ready(page);
+  }
+  await page.fill("#line", ""); await page.type("#line", lang === "el" ? "Τρεις " : "Three ");
+  await page.waitForFunction(() => !peek().g.list[0].quiz.length);
+  await page.waitForFunction(() => !document.getElementById("away").disabled);
+  check(await page.evaluate(() => peek().g.list[0].trust) === 3, "typed answers were not understood");
+  check(!/^(Τρεις|Τρία|Three)$/m.test(await page.innerText("#log")), "the player said the word");
+  // The hint of the first night looks at everything that was said, not only the last answer.
+  await page.evaluate(() => localStorage.clear()); await page.evaluate(l => localStorage.setItem("dodeka-glossa", l), lang);
+  await page.reload(); await page.click("#play"); await page.click("#shut"); await ready(page);
+  await page.evaluate(() => { const v = peek().g.list[0]; Object.assign(v, { fake: false, shaken: false, faults: [] }); });
+  for (const n of [0, 2, 3]) { await page.fill("#line", await page.evaluate(n => peek().g.list[0].asks[n], n)); await page.click("#say"); await page.waitForFunction(() => peek().g.busy); await ready(page); }
+  check(await page.evaluate(() => document.getElementById("hint").textContent === LANG[document.documentElement.lang].T.hints.said), "the hint forgets that the word was said");
+  console.log(`finale-${lang}: checked`);
   await page.close();
 }
 
@@ -402,6 +461,13 @@ function words() {
   vm.runInContext("const LANG = {};" + ["lang/el.js", "lang/en.js", "nights.js"].map(f => fs.readFileSync(dir + f, "utf8")).join("\n") + ";globalThis.X={LANG,NIGHTS}", box);
   const { LANG, NIGHTS } = box.X;
   for (const [code, L] of Object.entries(LANG)) {
+    if (L.T.quiz.length !== 5 || L.T.quizWord.some(q => !L.saysThree(q[1]) || q[2].some(L.saysThree)) || L.T.quiz.some(q => q.flat().some(L.saysThree))) problems.push(`${code}: the word is where it should not be in the last questions`);
+    if (L.T.quiet.some(L.saysThree)) problems.push(`${code}: a quiet exit says the word`);
+    // On the mute night whatever has the word in the notebook can be told by knocks.
+    for (const id of NIGHTS.find(n => n.mute).events.map(e => e.id)) {
+      const p = L.PEOPLE.find(p => p.id === id);
+      for (const q of p.asks) { const i = p.lines.findIndex(l => l[0].test(L.plain(q))); if (p.dodges[i] && !p.num.some(n => n[0].test(L.plain(q)) && n[1] >= 3)) problems.push(`${code}: no knocks for: ${q}`); }
+    }
     const lies = [...L.PEOPLE, L.GRANDMA].flatMap(p => p.lines.flatMap(l => l.slice(1).filter((_, i) => i % 2))).concat(L.COMMON.flatMap(c => c[2]), L.SHRUG[1], L.GRANDMA.hello, L.T.carolFake,
       [...L.PEOPLE, L.GRANDMA].flatMap(p => [...Object.values(p.facts).flatMap(f => [...f.right, ...f.wrong]), ...Object.values(p.dodges).flat()]));
     for (const s of lies) if (L.saysThree(s)) problems.push(`${code}: a fake line says the word: ${s}`);
@@ -449,6 +515,8 @@ function words() {
     losing(browser),
     doubting(browser, "el"),
     doubting(browser, "en"),
+    finale(browser, "el"),
+    finale(browser, "en"),
     switching(browser),
     pausing(browser),
     sizing(browser),

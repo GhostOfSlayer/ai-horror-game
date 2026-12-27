@@ -10,7 +10,7 @@
     while (paused && me === run) { await paused; await nap(Math.min(ms, 600)); }
     if (me !== run) await new Promise(() => {});
   };
-  const FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40, SHIELD = 4;
+  const FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40, SHIELD = 4, QUIZ_COST = 18;
   const FIRE_PER_SECOND = .3, FIRE_PER_QUESTION = 6, KEY = "dodeka-nychtes", LANG_KEY = "dodeka-glossa";
 
   // ---------- language ----------
@@ -39,7 +39,7 @@
   let paused = null, unpause;   // a promise while the game is paused, and what fulfils it
 
   // ---------- what is kept between nights (written only at dawn or death) ----------
-  const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, lunges: 0, done: [] });
+  const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, lunges: 0, gone: 0, done: [] });
   let keep = fresh();
   try { keep = { ...keep, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
   const OLD_ENDINGS = { "Η θέση στην καμινάδα": "chimney", "Η Τριανταφυλλιά": "grandma", "Ο φύλακας": "keeper", "Το άδειο χωριό": "empty" };
@@ -51,7 +51,7 @@
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREF_KEY)) }; } catch {}
   // The picture with nothing going on in it.
   const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0,
-    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0 });
+    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null });
   const scare = x => { if (!prefs.calm) Scene.scare = x; };
   const person = id => PEOPLE.find(p => p.id === id);
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -68,6 +68,8 @@
   // ones copy them better, and what gives someone away is several signs read together.
   const early = () => g.night < 2;
   const questions = () => NIGHTS[g.night].few ? 2 : 3;
+  // On some nights the player's voice gives out: so many questions for everyone together.
+  const spent = v => v.asked >= questions() || g.voice === 0;
   const chance = x => Math.random() < x;
   // From the fifth night a false one may know all that the notebook says, and something else gives it away.
   // Each night can still be told: whoever answers both facts and their own story rightly is human, unless
@@ -188,16 +190,26 @@
   const indoors = () => g.events[g.n - 1]?.type === "inside";
   const inside = line => indoors() && INSIDE[line] || line;
   function controls(on) {
-    const v = g?.list[g.sel], done = v && v.asked >= questions();
+    const v = g?.list[g.sel], done = v && spent(v), asked = !!v?.quiz?.length;
     $("line").disabled = $("say").disabled = !on || done;
-    $("open").disabled = $("away").disabled = !on;
+    $("open").disabled = $("away").disabled = !on || asked;
     $("sieve").disabled = !on || g?.sieved;
     for (const b of $("chips").children) b.disabled = !on || done && b.className !== "hearth";
-    $("line").placeholder = done ? T.done : T.talk;
+    $("line").placeholder = asked ? T.answer : !done ? T.talk + (g?.voice ? ` (${g.voice})` : "") : g.voice === 0 && v.asked < questions() ? T.noVoice : T.done;
   }
   // Some of a neighbour's questions force the word and some do not. The notebook tells which.
   function chips() {
-    const v = current(), used = new Set(v.history.filter(h => h.me).map(h => h.text));
+    const v = current();
+    if (v.quiz?.length) {
+      $("chips").replaceChildren(...v.quiz[0].options.map(o => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = o.text;
+        b.onclick = () => answer(o);
+        return b;
+      }));
+      return;
+    }
+    const used = new Set(v.history.filter(h => h.me).map(h => h.text));
     // What the night's page tells to ask comes first.
     v.order ||= [...(indoors() ? [T.besideAsk] : learned() && v.tale && !NIGHTS[g.night].mute ? [T.storyAsk] : []), ...shuffle(v.asks || []), ...(NIGHTS[g.night].carols ? [T.carolsAsk] : indoors() ? [] : [T.hourAsk])];
     $("chips").replaceChildren(...v.order.filter(t => !used.has(t)).map(t => {
@@ -235,6 +247,7 @@
     g.busy = false; chips(); controls(true);
   }
   function tabs() {
+    Scene.sel = current();
     $("tabs").hidden = g.list.filter(v => !v.faded).length < 2;
     $("tabs").replaceChildren(...g.list.map((v, i) => {
       const b = document.createElement("button");
@@ -309,7 +322,7 @@
     const me = ++run, n = keep.night, night = NIGHTS[n];
     Analytics.once(`night-${n + 1}`);
     g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, over: false, busy: true,
-      said: [], met: [], entered: [], hurt: [], heardFrom: [], advised: false,
+      said: [], met: [], entered: [], hurt: [], heardFrom: [], advised: false, voice: night.voice,
       // Older saves could hold someone in both lists: whoever was left out later is lost.
       saved: keep.saved.filter(id => !keep.frozen.includes(id)), frozen: [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
     calmScene(); Object.assign(Scene, { frost: !!night.frost, near: 0, target: 0, shake: 0 });
@@ -320,9 +333,10 @@
     $("start").hidden = $("end").hidden = true; $("pause").hidden = $("fire").hidden = false;
     if ($("ai").checked && ask && !useAI) add(T.aiFail, "note");
     add(T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
-    // Said every night that someone can be let in, so that nobody loses the night without knowing why.
-    if (night.events.some(e => ["one", "pair", "phone", "return"].includes(e.type))) add(T.mustLetIn, "note");
+    // Said while the rules are new. Later the warning before the last knock is enough.
+    if (n < 2) add(T.mustLetIn, "note");
     if (night.few) add(T.few, "note");
+    if (night.voice) add(T.voice(night.voice), "note");
     // Kept as it was said, so it is left out if the language has changed since.
     if (keep.death[n] && /[α-ω]/i.test(keep.death[n]) === (T.code === "el")) add(T.whisper(keep.death[n]), "note");
     $("shut").textContent = T.shut;
@@ -424,7 +438,8 @@
     remember();
     const v = g.list[0], night = NIGHTS[g.night];
     const atDoor = e.type !== "inside" && e.type !== "chimney";
-    Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1, thaw: 0 });
+    Object.assign(Scene, { visitor: atDoor ? v : null, second: e.type === "pair" ? g.list[1] : null, near: 0, target: 1, thaw: 0, circle: e.type === "inside" ? [...g.list] : null, sel: null });
+    $("view").setAttribute("aria-label", e.type === "inside" ? T.circleLabel : T.viewLabel);
     if (e.type === "inside") labels("", T.putOut);
     else if (e.type === "chimney") labels(T.give, T.refuse);
     else if (e.type === "phone") labels(T.openDoor, T.keepShut);
@@ -455,9 +470,11 @@
     if (me !== run || g.over) return;
     if (e.type === "pair") add(T.pairRule, "note");
     // Someone who was saved and knocks again has left the fire in the meantime.
-    if (e.type === "one" && g.saved.includes(v.id)) add(T.seatEmpty(v.the), "note");
+    // Said twice in a game: after that it is understood.
+    if (e.type === "one" && g.saved.includes(v.id) && keep.gone < 2) { keep.gone++; add(T.seatEmpty(v.the), "note"); }
     if (v.wants) fromHearth(v.wants, T.wanted);
     if (v.self && fireside().length) fromHearth(pick(fireside()), T.lastDoubt);
+    if (v.self) { v.quiz = quiz(); v.trust = 0; await wait(700); await speak(`${T.quizIntro} ${v.quiz[0].ask}`, v, me); if (me !== run || g.over) return; }
     g.met.push(...g.list);
     // A warning before the last neighbour who can still be let in tonight. It says nothing about who they are.
     const lastDoor = g.events.findLastIndex(x => x.type !== "grandma" && x.type !== "chimney");
@@ -466,16 +483,82 @@
     hint(["ask", "fire", "humans"][g.n - 1]);
   }
 
+  // The last night turns the game round: the one outside asks, and those who were saved listen. One question is from
+  // the notebook, one is about what the player did, and the answer to the last is the word that has been slipping away.
+  function quiz() {
+    const names = ids => shuffle(ids).map(id => { const x = acc(person(id)); return x[0].toUpperCase() + x.slice(1); }), lost = [...new Set(g.frozen)];
+    const others = [...names([...new Set(g.saved)]), ...names(ALL().filter(id => !g.saved.includes(id) && !lost.includes(id)))];
+    const ask = (ask, right, wrong, word = false) => ({ ask, options: shuffle([{ text: right, ok: true, word }, ...wrong.map(text => ({ text, ok: false }))]) });
+    const page = pick(T.quiz), count = pick(T.quizWord);
+    return [ask(...page), lost.length ? ask(T.quizLost, names(lost)[0], [...others.slice(0, 1), T.nobody]) : ask(T.quizLost, T.nobody, others.slice(0, 2)), ask(...count, true)];
+  }
+  // What was typed instead of tapped: the answer that shares a word with it, or nothing if none or several do.
+  function meant(text) {
+    const stems = o => plain(o.text).split(/[^\p{L}]+/u).filter((x, i, all) => x.length > 3 || all.length === 1).map(x => x.slice(0, 4));
+    const hits = current().quiz[0].options.filter(o => stems(o).some(x => plain(text).includes(x)));
+    return hits.length === 1 ? hits[0] : null;
+  }
+  async function answer(o) {
+    const v = g && current();
+    if (!v?.quiz?.length || g.busy || g.over) return;
+    const me = run, judges = fireside(), last = v.quiz.length === 1;
+    g.busy = true; controls(false); v.quiz.shift(); $("chips").replaceChildren();
+    if (o.word) {
+      // The mouth opens, and the word goes back in.
+      const p = add("", "me"), start = [...o.text].slice(0, 3);
+      Feedback.rec("> …");
+      Sound.hush(4);
+      for (const k of [1, 2, 3, 2, 1, 0]) { p.textContent = start.slice(0, k).join("") || "…"; await wait(k === 3 ? 700 : 260); if (me !== run || g.over) return; }
+      add(T.wordGone, "note");
+    } else add(o.text, "me");
+    heat(-(o.ok ? FIRE_PER_QUESTION : QUIZ_COST));
+    if (g.over) return;
+    await wait(1000);
+    if (me !== run || g.over) return;
+    if (o.word) { await speak(T.selfThree, v, me); await wait(500); if (me !== run || g.over) return; }
+    if (o.ok) v.trust++;
+    if (judges.length) fromHearth(pick(judges), o.word ? T.quizForYou(o.text) : turn(o.ok ? "quiz/yes" : "quiz/no", o.ok ? T.quizYes : T.quizNo));
+    else if (!o.ok) add(T.quizCold, "note");
+    await wait(1100);
+    if (me !== run || g.over) return;
+    if (!last) await speak(v.quiz[0].ask, v, me);
+    else {
+      // Two answers out of three, and they still take the player for one of them. Otherwise it goes as on the eighth night.
+      if (judges.length && v.trust < 2) return castOut(v, me);
+      if (judges.length) fromHearth(pick(judges), T.believed); else add(T.nobodyJudges, "note");
+      await wait(1100);
+      if (me !== run || g.over) return;
+      await speak(T.quizEnd, v, me);
+    }
+    if (me !== run || g.over) return;
+    g.busy = false; chips(); controls(true); $("log").scrollTop = 1e6;   // the buttons came back and took some of the room
+  }
+  // The ones by the fire open the door themselves: the other one walks in, and the player is left outside.
+  async function castOut(v, me) {
+    add(T.castRise, "note");
+    Sound.drag();
+    await wait(2200);
+    if (me !== run || g.over) return;
+    Sound.creak();
+    await glide("ajar", 1, 900, me);
+    await comeIn(v, me);
+    if (me !== run || g.over) return;
+    await glide("dim", 1, 900, me);
+    Scene.ajar = 0; Scene.visitor = null; Sound.shut();
+    return die(...T.castOut, "cast");
+  }
+
   // Night of the mute: the answer is knocks. A fake cannot even knock three times.
   async function knocks(v, text, me) {
-    // Anything the notebook does not speak of gets one knock.
+    // What has no number gets one knock, and a number too big to count gets many.
     const t = plain(text);
     const hit = (v.num || []).find(x => x[0].test(t));
     if (!hit) { await knock(1, me); return T.oneKnock; }
-    const n = v.fake && hit[1] >= 3 ? 2 : hit[1];
+    const many = hit[1] > 5, n = v.fake && hit[1] >= 3 ? 2 : many ? 8 : hit[1];
     await knock(n, me);
     const beats = Array(n).fill(T.knock).join(" ");
     if (v.fake && hit[1] >= 3) { Sound.scratch(); return T.halfKnock(beats); }
+    if (many) return T.manyKnocks;
     return beats;
   }
 
@@ -511,9 +594,9 @@
 
   async function question(text) {
     text = text.trim();
-    if (!text || !g || g.busy || g.over || current().asked >= questions()) return;
+    if (!text || !g || g.busy || g.over || spent(current())) return;
     const me = run, v = current();
-    g.busy = true; v.asked++; controls(false);
+    g.busy = true; v.asked++; if (g.voice) g.voice--; controls(false);
     add(text, "me");
     v.history.push({ me: true, text });
     if (playerSaysThree(text) && !v.self) {
@@ -553,14 +636,15 @@
       dots.remove();
       if (g.over) return;
       v.history.push({ text: out });
-      hint(saysThree(out) ? "said" : v.asked >= questions() ? "decide" : "more");
+      if (saysThree(out)) v.said = true;   // it counts even if they were asked something else since
+      hint(v.said ? "said" : v.asked >= questions() ? "decide" : "more");
       // A small tell: after the last question the head leans, more often on a false one.
       if (v.leans && v.asked >= questions()) v.tilt = .12;
       await speak(out, v, me);
     }
     if (me !== run || g.over) return;
     g.said.push(text.slice(0, 80));
-    if (v.asked >= questions()) add(T.silentNow, "note");
+    if (spent(v)) add(v.asked < questions() ? T.noVoiceNow : T.silentNow, "note");
     g.busy = false; chips(); controls(true);
   }
 
@@ -588,7 +672,9 @@
   // off into the dark, or it smiles only in a flicker of light. Whoever fled from her name does not smile.
   // If it is about to come at the window it does not leave: it climbs to the roof, or the claws just stop.
   const lunges = () => g.night >= 2 && g.fire < 45 && keep.lunges < 2;
+  // After the fourth night it often goes without a smile, so that the smile does not become a habit.
   async function vanish(v, me, smiles = true, stays = false) {
+    if (smiles && !stays && g.night >= 4 && !chance(.4)) return slip(v, me);
     const way = !smiles ? 0 : stays ? (keep.lunges % 2 ? 2 : 3) : vary("away", 3);
     if (smiles) {
       if (way === 2) { Sound.hush(3); await glide("dim", 1, 250, me); await wait(700); }
@@ -612,6 +698,20 @@
     if (me !== run || g.over) return;
     await glide("dim", 0, 500, me);
     if (smiles) add(T.claws[way], "note");
+  }
+
+  // The quiet way: a few steps back, and the dark closes.
+  async function slip(v, me) {
+    v.goal = .6;
+    await wait(1100);
+    if (me !== run || g.over) return;
+    Sound.hush(3);
+    await fadeOut(v, me);
+    if (me !== run || g.over) return;
+    Scene.visitor = null;
+    await wait(1200);
+    if (me !== run || g.over) return;
+    add(turn("quiet", T.quiet), "note");
   }
 
   // The door is open to a false one: it smiles, close enough to be seen, and only then comes the rest.
@@ -686,7 +786,7 @@
   }
 
   async function decide(open) {
-    if (!g || g.busy || g.over) return;
+    if (!g || g.busy || g.over || current().quiz?.length) return;
     const me = run, v = current(), e = g.events[g.n - 1];
     // Over the phone you can talk, but only the one at the door can be let in or sent away.
     const target = e.type === "phone" ? g.list[0] : v;
@@ -696,13 +796,14 @@
     if (e.type === "inside") {
       v.choice = "out";
       // Seen from the fire: the door opens, they stand on the threshold, it shuts.
-      Object.assign(Scene, { visitor: v, near: 1, target: 1, unmasked: v.fake ? v : null, leer: v.fake ? v : null });
+      Object.assign(Scene, { circle: null, visitor: v, near: 1, target: 1, unmasked: v.fake ? v : null, leer: v.fake ? v : null });
       Sound.creak(); Sound.putOut();
       await glide("ajar", 1, 900, me);
       await wait(1100);
       if (me !== run || g.over) return;
       if (v.fake) { await fadeOut(v, me); add(T.rightOut(v.name), "note"); }
       Scene.ajar = 0; Scene.leer = null; Sound.shut(); Scene.shake = .8;
+      Scene.circle = g.list.map(x => x === v ? null : x); Scene.sel = null;   // one chair is empty now
       if (v.fake) { await wait(1800); return me === run && next(me); }
       g.frozen.push(v.id);
       await wait(900);
@@ -867,6 +968,9 @@
       if (me !== run) return;
       Scene.eyes = 0; Sound.scratch();
       await wait(1100);
+    } else if (how === "cast") {
+      Sound.gust(); Sound.hush(3);
+      await wait(2200);
     } else if (how === "guest") {
       Sound.hush(4);
       await wait(700);
@@ -1039,7 +1143,7 @@
       if (!Number.isInteger(x.night) || x.night < 0 || x.night >= NIGHTS.length) return null;
       const known = (list, ids) => list.filter(id => ids.includes(id)).slice(0, 100);
       return {
-        night: x.night, handed: x.handed === true, lunges: x.lunges > 0 ? 2 : 0,
+        night: x.night, handed: x.handed === true, lunges: x.lunges > 0 ? 2 : 0, gone: x.gone > 0 ? 2 : 0,
         saved: known(x.saved, ALL()), frozen: known(x.frozen, ALL()), done: [...new Set(known(x.done, Object.keys(T.endings)))],
         lines: x.lines.filter(l => typeof l === "string").slice(-60).map(l => l.slice(0, 80)),
         death: Object.fromEntries(Object.entries(x.death).filter(([n, m]) => NIGHTS[n] && typeof m === "string").map(([n, m]) => [n, m.slice(0, 200)]))
@@ -1204,19 +1308,34 @@
   };
   $("ask").onsubmit = e => {
     e.preventDefault();
-    const t = g && g.night >= 8 ? swallow($("line").value, /[\p{L}\p{N}]+/gu) : $("line").value;
-    if (!t.trim() || !g || g.busy) return;
+    const raw = $("line").value, t = g && g.night >= 8 ? swallow(raw, /[\p{L}\p{N}]+/gu) : raw;
+    if (!raw.trim() || !g || g.busy || g.over) return;
+    if (current()?.quiz?.length) {
+      const o = t !== raw ? theWord() : meant(raw);
+      $("line").value = ""; $("line").placeholder = o ? T.answer : T.unclear;
+      return o && answer(o);
+    }
+    if (!t.trim()) return;
     $("line").value = "";
     question(t);
   };
+  const theWord = () => current().quiz[0].options.find(o => o.word);
   // From the ninth night the word slips away from the player as they type it.
   $("line").oninput = () => {
     if (!g || g.night < 8) return;
     // A word is taken once it is finished, so that a longer one (her name) is not cut while being typed.
     const next = swallow($("line").value, /[\p{L}\p{N}]+(?=[^\p{L}\p{N}])|\p{N}*3\p{N}*/gu);
-    if (next !== $("line").value) $("line").value = next;
+    if (next !== $("line").value) {
+      $("line").value = next;
+      if (current()?.quiz?.length && theWord() && !g.busy) { $("line").value = ""; answer(theWord()); }
+    }
   };
   $("sieve").onclick = sieve;
+  // By the fire, a tap on a face turns to them, like the tab with their name.
+  $("view").onclick = e => {
+    const i = Scene.seatAt?.(e.offsetX) ?? -1;
+    if (i >= 0 && g && !g.busy && !g.over) $("tabs").children[i]?.click();
+  };
   $("wood").onclick = () => {
     if (!g || g.over || !g.wood) return;
     g.wood--; Sound.log(); heat(LOG_HEAT);
