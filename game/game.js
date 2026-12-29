@@ -10,7 +10,7 @@
     while (paused && me === run) { await paused; await nap(Math.min(ms, 600)); }
     if (me !== run) await new Promise(() => {});
   };
-  const FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, REFUSE_COST = 40, SHIELD = 4, QUIZ_COST = 18;
+  const FROZEN_COST = 10, LOG_HEAT = 25, WORD_COST = 25, SIEVE_COST = 12, QUIZ_COST = 18;
   const FIRE_PER_SECOND = .3, FIRE_PER_QUESTION = 6, KEY = "dodeka-nychtes", LANG_KEY = "dodeka-glossa";
 
   // ---------- language ----------
@@ -51,7 +51,7 @@
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREF_KEY)) }; } catch {}
   // The picture with nothing going on in it.
   const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0,
-    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null });
+    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null });
   const scare = x => { if (!prefs.calm) Scene.scare = x; };
   const person = id => PEOPLE.find(p => p.id === id);
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -356,6 +356,7 @@
       saved: keep.saved.filter(id => !keep.frozen.includes(id)), frozen: [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
     calmScene(); Object.assign(Scene, { frost: !!night.frost, near: 0, target: 0, shake: 0 });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
+    struggling(false);
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
     heat(0); controls(false);
@@ -456,6 +457,34 @@
       who: T.selfWho, note: T.selfNote, hello: T.selfHello(line) }];
   }
 
+  // While the chimney blows, the only button is the one that blows back.
+  function struggling(on) {
+    $("acts").classList.toggle("struggle", on);
+    $("blow").hidden = !on;
+  }
+  // The chimney does not take no for an answer: it blows on the fire for seven seconds, and the player blows back.
+  // Each of those who were saved stands in the way of some of the wind.
+  async function blowOut(me) {
+    const guests = Math.min(new Set(g.saved).size, 6), gust = (prefs.calm ? 4 : 6) - guests * .25;
+    // The button first, so that the last line is not left under it.
+    struggling(true); Sound.gust();
+    add(T.refused, "note");
+    if (guests) add(T.shield, "note");
+    add(T.blowNow, "note");
+    for (let i = 0; i < 14; i++) {
+      await wait(500);
+      if (me !== run || g.over) return;
+      if (i % 4 === 3) Sound.gust();
+      Scene.shake = .5;
+      heat(-gust);
+      if (g.over) return;
+      // The lower the fire, the further down it comes.
+      Scene.hang = .5 + .5 * (1 - g.fire / 100);
+    }
+    struggling(false);
+    add(T.held, "note");
+  }
+
   async function next(me) {
     if (g.n >= g.events.length) return dawn(me);
     const e = g.events[g.n++];
@@ -474,6 +503,8 @@
     else if (e.type === "phone") labels(T.openDoor, T.keepShut);
     else labels(T.open, T.away);
     if (e.type === "phone") { Sound.ring(); await wait(3000); }
+    // The eye leaves the door: it is in the fireplace, head down.
+    if (e.type === "chimney") { Sound.scratch(); await glide("hearth", 1, 900, me); await glide("hang", .7, 900, me); }
     if (atDoor) {
       // Three knocks can only be a person. Two can be anyone.
       const three = !v.fake && e.type === "one" && chance(early() ? .5 : v.shaken ? 0 : .4);
@@ -546,6 +577,9 @@
     if (me !== run || g.over) return;
     if (o.word) { await speak(T.selfThree, v, me); await wait(500); if (me !== run || g.over) return; }
     if (o.ok) v.trust++;
+    // With every answer the ice clears a little more from the face outside.
+    await glide("reveal", (3 - v.quiz.length) / 3, 900, me);
+    if (me !== run || g.over) return;
     if (judges.length) fromHearth(pick(judges), o.word ? T.quizForYou(o.text) : turn(o.ok ? "quiz/yes" : "quiz/no", o.ok ? T.quizYes : T.quizNo));
     else if (!o.ok) add(T.quizCold, "note");
     await wait(1100);
@@ -847,15 +881,14 @@
         add(T.gave(person(v.wants).name), "note");
       } else if (open) { v.choice = "open"; Sound.log(); Sound.drag(); add(T.gaveBook, "note"); g.handed = true; }
       else {
-        v.choice = "away"; Sound.gust();
-        add(T.refused, "note");
-        // Everyone who was saved keeps some of the wind off the fire.
-        const guests = Math.min(new Set(g.saved).size, 6);
-        if (guests) add(T.shield, "note");
-        heat(guests * SHIELD - REFUSE_COST);
-        if (g.over) return;
+        v.choice = "away";
+        await blowOut(me);
+        if (me !== run || g.over) return;
       }
-      await wait(2200);
+      await wait(1200);
+      await glide("hang", 0, 700, me);
+      await glide("hearth", 0, 900, me);
+      await wait(400);
       return me === run && next(me);
     }
     if (e.type === "self") {
@@ -979,7 +1012,7 @@
   async function die(heading, text, memory, how = "beast", who) {
     if (g.over) return;
     const me = run;
-    g.over = true; controls(false); $("wood").disabled = $("pause").hidden = true;
+    g.over = true; controls(false); struggling(false); $("wood").disabled = $("pause").hidden = true;
     keep.death[g.night] = memory; store();
     document.activeElement?.blur();
     $("notebook").hidden = $("feedback").hidden = true;
@@ -1366,6 +1399,7 @@
     }
   };
   $("sieve").onclick = sieve;
+  $("blow").onclick = () => { if (g && !g.over && !paused) { Sound.crackle(); heat(3); } };
   // By the fire, a tap on a face turns to them, like the tab with their name.
   $("view").onclick = e => {
     const i = Scene.seatAt?.(e.offsetX) ?? -1;

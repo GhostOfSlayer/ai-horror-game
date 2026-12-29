@@ -56,7 +56,11 @@ async function night(page, smart, shot) {
     const fakeAt = s.fakes.indexOf(true), humanAt = s.fakes.indexOf(false);
     const tab = i => page.click(`#tabs button >> nth=${i}`);
     if (s.type === "inside") { await tab(smart ? fakeAt : humanAt); await twice(page, "away"); }
-    else if (s.type === "chimney") await twice(page, smart ? "away" : "open");
+    else if (s.type === "chimney") {
+      // Refusing is a struggle for the fire, which has its own test. Here the fire is full.
+      await page.evaluate(() => { peek().g.fire = 100; });
+      await twice(page, smart ? "away" : "open");
+    }
     else if (s.type === "self") await twice(page, smart ? "open" : "away");
     else if (s.type === "pair") {
       // The false one is sent away first. Opening while both are there lets both in.
@@ -68,6 +72,31 @@ async function night(page, smart, shot) {
   }
   await page.waitForSelector("#end:not([hidden])", { timeout: 20000 });
   return page.innerText("#endTitle");
+}
+
+// Saying no to the chimney: a low fire dies if nobody blows on it, and holds if somebody does.
+async function chimney(browser) {
+  for (const blows of [false, true]) {
+    const page = await open(browser, "chimney", { width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem("dodeka-nychtes", JSON.stringify({ night: 10, saved: ["stathis"] })));
+    await page.reload();
+    await page.click("#play"); await page.click("#shut");
+    await ready(page);
+    await page.evaluate(() => { peek().g.list[0].fake = false; });
+    await twice(page, "open");
+    await page.waitForFunction(() => { const { g } = peek(); return g.list[0].id === "chimney" && !g.busy; }, null, { timeout: 20000 });
+    await page.evaluate(blows => {
+      peek().g.fire = 30;
+      if (blows) setInterval(() => document.getElementById("blow").click(), 4);
+    }, blows);
+    await twice(page, "away");
+    await page.waitForSelector("#end:not([hidden])", { timeout: 20000 });
+    const title = await page.innerText("#endTitle"), held = !/φωτιά|fire/i.test(title);
+    if (held !== blows) problems.push(`chimney: ${blows ? "blew and the fire died" : "did nothing and survived"}: ${title}`);
+    if (await page.isVisible("#blow")) problems.push("chimney: the blow button stayed");
+    await page.close();
+  }
+  console.log("chimney: checked");
 }
 
 async function campaign(browser, name, viewport, { mockAI, from = 0, frozen = [], shots, lang }) {
@@ -523,7 +552,8 @@ function words() {
     counting(browser),
     settingsExtras(browser),
     updating(browser),
-    moving(browser)
+    moving(browser),
+    chimney(browser)
   ]);
   await browser.close();
   console.log(problems.length ? problems.join("\n") : "no problems");
