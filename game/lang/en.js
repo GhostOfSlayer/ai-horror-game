@@ -496,6 +496,9 @@ const INSIDE = {
     "A sieve? Something's wrong in here and you're hanging up sieves?",
 };
 
+// A quoted line that ends in its own punctuation takes no full stop after it.
+const quoted = line => `“${line}”` + (/[.;!?…]$/.test(line) ? "" : ".");
+
 const T = {
   code: "en", herName: /triantafyl[a-z]*/g,
   acc: p => p.the,
@@ -553,9 +556,9 @@ const T = {
   insideHello: ["Why are you looking at me like that?", "It's cold out. Very cold.", "Ask what you like, only don't put me out there."],
   whoThere: "Who's there?", chimneyIntro: "There is nobody at the door. The voice comes from the chimney, and it is yours.",
   chimneyName: "The chimney", chimneyAsks: ["What are you?", "Why do you have my voice?"], chimneyWho: "the chief of the kallikantzaroi, inside the chimney, speaking with the player's phrases",
-  chimneyNote: "Wants one of the guests.", chimneyHello: (line, who) => `“${line}”. Isn't that how you talk? ${who ? `Give me ${who}` : "Give me the notebook"} and I'll be gone till next year.`,
+  chimneyNote: "Wants one of the guests.", chimneyHello: (line, who) => `${quoted(line)} Isn't that how you talk? ${who ? `Give me ${who}` : "Give me the notebook"} and I'll be gone till next year.`,
   selfName: "You", selfAsks: ["Who are you?", "Say “three”."], selfWho: "the player themselves, frozen outside their own door", selfNote: "Speaks with the player's words.",
-  selfHello: line => `Open. It's me. You. You took my house the first night you said: “${line}”.`,
+  selfHello: line => `Open. It's me. You. You took my house the first night you said: ${quoted(line)}`,
   // The last night: the one outside asks. Each question has the right answer and two wrong ones.
   quizIntro: "For eleven nights you have done the asking. Tonight I ask, and let them all hear.",
   quiz: [
@@ -576,7 +579,7 @@ const T = {
   castRise: "By the fire, chairs scrape. Nobody looks you in the eye. They open the door themselves.",
   castOut: ["They did not believe you", "The one who was knocking came in, and they put you out in the snow. Through the glass you see someone with your face sit down in your place.", "Last time they did not believe you, and it was you who went out in the snow."],
   selfThree: "Three. Three, three. See? I can. Can you?", selfOpen: "Open.",
-  chimneyShush: "Don't say that under my chimney.", chimneyEcho: line => `“${line}”. You put it well. I'll put it better.`,
+  chimneyShush: "Don't say that under my chimney.", chimneyEcho: line => `${quoted(line)} You put it well. I'll put it better.`,
   knock: "Knock.", carolFake: "Good evening! Shall we sing? Kings from the East came... with gifts they came.", carolTrue: "Good evening! Three kings from the East came, with three gifts they came.",
   rival: the => ` And don't believe that thing beside me. It is not ${the}.`, mute: "No voice. A single soft knock, and it waits.",
   oneKnock: "One knock. That cannot be said with knocks.", manyKnocks: "Knock after knock, very many of them. You lose count.", halfKnock: beats => `${beats} Then the hand stops in the air, and you hear nails.`,
@@ -605,6 +608,7 @@ const T = {
   wrongOut: "You put out a person", wrongOutText: name => `${name} hammered on the door for a long time. Behind you, someone else laughed.`, wrongOutMemory: who => `You put ${who} out in the snow and kept me.`,
   rightOut: name => `On the threshold ${name} became something else and was lost in the dark. You chose well.`,
   gave: name => `${name} looked at you all the way up the chimney. Never cried out.`, gaveBook: "You throw the notebook into the chimney fire. You hear paper tearing, very high up.",
+  blow: "Blow on the fire", blowNow: "Blow on the fire, again and again. Don't let it die!", held: "The wind drops. The fire still holds, and nothing stirs up there.",
   refused: "You say no. The chimney blows with all its strength on the fire.",
   opened: "You opened", openedText: the => `It was not ${the}. You knew when it smiled.`, openedMemory: who => `Last time you opened, because it looked like ${who}.`,
   stillThere: name => `${name} is still waiting at the door.`,
@@ -613,7 +617,7 @@ const T = {
   isFake: "kallikantzaros. ", isHuman: "human. ", didOpenFake: "You opened.", didSave: "Came in and was saved.", didOutFake: "Rightly put out.", didOutHuman: "Was put out in the snow.", didAwayFake: "You were right not to open.", didAwayHuman: "Stayed out in the snow.",
   again: "Replay the night", nextNight: "Next night", toStart: "Back to the start",
   alone: ["You lost the night", "You let no human into the house. The fire does not last without people around it, and something knew that.", "Last time you let no human in."],
-  rooster: "Day is breaking. The rooster crows.", nightOver: n => `Night ${n} is over`, shape: " On the steps the snow has the shape of a person.", echo: line => `From the chimney, in your own voice: “${line}”.`,
+  rooster: "Day is breaking. The rooster crows.", nightOver: n => `Night ${n} is over`, shape: " On the steps the snow has the shape of a person.", echo: line => `From the chimney, in your own voice: ${quoted(line)}`,
   endings: {
     chimney: ["The place in the chimney", "You did not open. The one knocking really was you, and you were left outside. A kallikantzaros took your place in the house. Epiphany dawns and you hear it making coffee with your voice, while your own voice comes from somewhere narrow and high, inside the chimney."],
     grandma: ["Triantafyllia", "You opened, and it really was you outside. You let yourself in, the two of you became one again, and the word you had lost came back to you. The kallikantzaroi left at Epiphany with nothing, because you left no person in the snow and gave nobody to the chimney. On the last page of the notebook your grandmother writes: “I knew you would open.”"],

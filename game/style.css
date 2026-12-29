@@ -28,7 +28,8 @@ button:disabled,input:disabled{opacity:.45;cursor:default}
 #wood{font-size:calc(15px*var(--fs,1));min-height:44px}
 
 #talk{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-#log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* A capital with an accent reaches left of its line, and a scrolling box cuts whatever is outside it. */
+#log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-left:-6px;padding-left:6px}
 #log p{margin:0 0 9px;overflow-wrap:anywhere}
 #log .me{text-align:right;color:var(--dim);padding-left:15%}
 #log .them{font-size:calc(19px*var(--fs,1));line-height:1.4;padding-right:8%}
@@ -142,3 +143,7 @@ textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georg
   #scene{flex:1 1 56%}
   #talk{flex:0 1 460px;padding:24px}
 }
+
+/* While the chimney blows there is only one thing to do. */
+#acts.struggle>:not(#blow){display:none}
+#blow{flex:1;min-height:64px;touch-action:manipulation;background:var(--ember,#ff6a2a);color:#170b0a;font-weight:600}

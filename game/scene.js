@@ -2,7 +2,7 @@
 const Scene = (() => {
   const cv = document.getElementById("view"), c = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null };
   // The portraits, one for each neighbour and mood. Until one has loaded, the hooded shape stands in for it.
   const load = name => { const i = new Image(); i.src = `faces/${name}.webp`; return i; };
   const PEOPLE_FACES = ["stathis", "lenio", "vaso", "giorgis", "antonis", "marina", "fotis", "elpida", "grandma"];
@@ -109,16 +109,27 @@ const Scene = (() => {
 
   // Small things to notice at the window. Anyone may have them, and only on a false one can they be wrong:
   // a shadow with horns, or a palm left on the glass with one finger too many.
+  // Someone standing behind them, in the narrow leaf. Everything that tells them apart stays within its width,
+  // and a cold edge of light lifts it from the dark outside.
   function shadow(v) {
-    const w = box.win, x = box.x + box.w * .8, y = w.y + w.h * .42, u = w.h * .17;
+    const w = box.win, leaf = panes()[1] || box, x = leaf.x + leaf.w * .5, y = w.y + w.h * .4, u = leaf.w * .5;
     c.save();
-    c.globalAlpha = Math.min(1, s.near * 1.2); c.fillStyle = c.strokeStyle = "#1c2524"; c.lineCap = "round";
-    c.beginPath(); c.ellipse(x, y, u * .62, u * .8, .08, 0, 7); c.fill();
-    c.beginPath(); c.moveTo(x - u * 1.7, w.y + w.h); c.bezierCurveTo(x - u * 1.6, y + u * 1.1, x - u * .6, y + u * .9, x, y + u * .5);
-    c.bezierCurveTo(x + u * .6, y + u * .9, x + u * 1.6, y + u * 1.1, x + u * 1.7, w.y + w.h); c.fill();
+    c.globalAlpha = Math.min(1, s.near * 1.2);
+    c.shadowColor = "#b9dde4"; c.shadowBlur = u * .9;
+    c.fillStyle = "#05080a";
+    // Head, neck and shoulders in one outline, wider than the leaf further down.
+    c.beginPath(); c.moveTo(x - u * 2, w.y + w.h * 1.2);
+    c.bezierCurveTo(x - u * 1.9, y + u * 1.7, x - u * .5, y + u * 1.5, x - u * .34, y + u * .6);
+    c.bezierCurveTo(x - u * .9, y + u * .1, x - u * .72, y - u * 1, x, y - u * 1);
+    c.bezierCurveTo(x + u * .72, y - u * 1, x + u * .9, y + u * .1, x + u * .34, y + u * .6);
+    c.bezierCurveTo(x + u * .5, y + u * 1.5, x + u * 1.9, y + u * 1.7, x + u * 2, w.y + w.h * 1.2);
+    c.fill();
+    // Horns, tall and curling in, well clear of the head.
     if (v.wrong) for (const m of [-1, 1]) {
-      c.lineWidth = u * .2;
-      c.beginPath(); c.moveTo(x + m * u * .34, y - u * .6); c.quadraticCurveTo(x + m * u * .85, y - u * .95, x + m * u * .62, y - u * 1.42); c.stroke();
+      c.beginPath(); c.moveTo(x + m * u * .15, y - u * .82);
+      c.bezierCurveTo(x + m * u * 1.05, y - u * 1.3, x + m * u * 1.05, y - u * 2.3, x + m * u * .25, y - u * 2.65);
+      c.bezierCurveTo(x + m * u * .6, y - u * 2.1, x + m * u * .6, y - u * 1.55, x + m * u * .62, y - u * .66);
+      c.fill();
     }
     c.restore();
   }
@@ -250,15 +261,48 @@ const Scene = (() => {
     }
   }
 
-  // Yourself, on the last night: a cap, a scarf and a coat, but the glass keeps the face.
-  let shade = null;
+  // Yourself, on the last night: hooded, wrapped to the nose in a red scarf, behind ice. The ice clears from
+  // the eyes outwards with every question, so that who is outside is found out a little at a time.
+  let shade = null, shown = -1;
   function own() {
-    const img = faces.elpida.calm;
-    if (shade || !img.complete || !img.naturalWidth) return shade;
-    shade = document.createElement("canvas"); shade.width = shade.height = 90;   // small, so that it is blurred when drawn
+    const img = faces.fotis.scared, k = Math.round(s.reveal * 40) / 40, door = Math.round(Math.min(1, s.ajar * 2) * 10) / 10;
+    if (!img.complete || !img.naturalWidth) return null;
+    if (shade && k + door * 10 === shown) return shade;
+    const layer = () => { const l = document.createElement("canvas"); l.width = l.height = 360; return l; };
+    shade ||= layer(); shown = k + door * 10;
     const g = shade.getContext("2d");
-    g.drawImage(img, 0, 0, 90, 90);
-    g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(7,9,10,.8)"; g.fillRect(0, 0, 90, 90);
+    g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, 360, 360);
+    g.save(); g.translate(360, 0); g.scale(-1, 1); g.drawImage(img, 0, 0, 360, 360); g.restore();
+    // The scarf.
+    const wool = g.createLinearGradient(130, 0, 230, 0);
+    wool.addColorStop(0, "#2a0b09"); wool.addColorStop(.4, "#6a2018"); wool.addColorStop(1, "#22090a");
+    g.fillStyle = wool;
+    g.beginPath(); g.moveTo(143, 146); g.quadraticCurveTo(180, 137, 217, 146); g.bezierCurveTo(226, 185, 232, 205, 222, 224);
+    g.quadraticCurveTo(180, 240, 138, 224); g.bezierCurveTo(128, 205, 134, 185, 143, 146); g.fill();
+    // Loose folds, none quite like the next, and the grain of the wool.
+    g.save(); g.clip(); g.lineCap = "round";
+    const w = rnd(17);
+    for (const [y, dip] of [[164, 16], [190, 9], [207, 21]]) {
+      g.strokeStyle = "#1c0605a0"; g.lineWidth = 5; g.beginPath(); g.moveTo(128, y - 9); g.bezierCurveTo(160, y + dip, 196, y + dip * .4, 232, y - 4); g.stroke();
+      g.strokeStyle = "#a8473840"; g.lineWidth = 3; g.beginPath(); g.moveTo(132, y - 3); g.bezierCurveTo(162, y + dip + 5, 196, y + dip * .4 + 5, 228, y + 2); g.stroke();
+    }
+    for (let n = 0; n < 500; n++) { g.fillStyle = w() < .5 ? "#00000038" : "#d8a09028"; g.fillRect(128 + w() * 104, 138 + w() * 100, 2, 2); }
+    g.restore();
+    // The ice on the glass in front, with a hole around the eyes that grows.
+    const ice = layer(), i = ice.getContext("2d"), r = rnd(31);
+    i.fillStyle = `rgba(150,176,178,${.9 - k * .6})`; i.fillRect(0, 0, 360, 360);
+    i.strokeStyle = "rgba(235,246,244,.38)"; i.lineWidth = 1;
+    for (let n = 0; n < 150; n++) {
+      const x = 90 + r() * 180, y = 50 + r() * 270, to = r() * 7, long = 5 + r() * 16;
+      i.beginPath(); i.moveTo(x, y); i.lineTo(x + Math.cos(to) * long, y + Math.sin(to) * long);
+      i.moveTo(x + Math.cos(to) * long * .5, y + Math.sin(to) * long * .5); i.lineTo(x + Math.cos(to + .9) * long * .8, y + Math.sin(to + .9) * long * .8); i.stroke();
+    }
+    i.globalCompositeOperation = "destination-out";
+    const R = 26 + k * 105, hole = i.createRadialGradient(180, 126, R * .35, 180, 126, R);
+    hole.addColorStop(0, "#000"); hole.addColorStop(1, "#0000");
+    i.fillStyle = hole; i.fillRect(0, 0, 360, 360);
+    // The ice is on the glass: an open door leaves it behind.
+    g.globalCompositeOperation = "source-atop"; g.globalAlpha = 1 - door; g.drawImage(ice, 0, 0); g.globalAlpha = 1;
     return shade;
   }
   function breath(t, x, y, r) {
@@ -282,9 +326,9 @@ const Scene = (() => {
       c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + chin);
       c.rotate(v.tilt || 0);
       // Seen when the door opens. The threshold is where the door ends.
-      body(v.self ? "elpida" : v.id, S, box.y + box.h - w.y - chin);
+      body(v.self ? "fotis" : v.id, S, box.y + box.h - w.y - chin);
       c.drawImage(img, -S / 2, -S * .528, S, S);
-      if (v.self) { breath(t, 0, -S * .06, S * .17); c.restore(); return; }
+      if (v.self) { c.globalAlpha *= .5; breath(t, 0, -S * .08, S * .07); c.restore(); return; }
       // Added once more, faintly: the light of the room on the face. Dark cloth stays dark.
       c.globalCompositeOperation = "lighter"; c.globalAlpha *= .35;
       c.drawImage(img, -S / 2, -S * .528, S, S);
@@ -369,11 +413,64 @@ const Scene = (() => {
     c.restore();
   }
 
+  // The fireplace of the picture, seen close: what speaks in the chimney hangs head down into it.
+  // All places here are pixels of the picture, drawn under the same view as the room.
+  function chimney(t) {
+    const p = (x, y) => [at.x + x * at.k, at.y + y * at.k], k = at.k, move = calm.matches ? 0 : 1;
+    if (s.hang > 0 && beast.complete && beast.naturalWidth) {
+      const h = 470 * k, bw = h * beast.naturalWidth / beast.naturalHeight;
+      const [x, y] = p(165 + move * Math.sin(t * 1.4) * 5, 300 + s.hang * 210);
+      c.save();
+      c.beginPath(); c.rect(...p(0, 374), 310 * k, 420 * k); c.clip();
+      c.translate(x, y); c.rotate(Math.PI);
+      c.drawImage(beast, -bw * .5, -h * .37, bw, h);
+      c.globalCompositeOperation = "lighter"; c.globalAlpha = .25 + .45 * s.fire;
+      c.drawImage(beast, -bw * .5, -h * .37, bw, h);
+      // Its eyes, which keep their light when the fire loses its own.
+      for (const m of [-1, 1]) {
+        const ex = m * bw * .04, ey = -h * .006, glow = c.createRadialGradient(ex, ey, 0, ex, ey, h * .03);
+        c.globalAlpha = 1; glow.addColorStop(0, "#ffb050cc"); glow.addColorStop(1, "#ff6a2000");
+        c.fillStyle = glow; c.fillRect(ex - h * .04, ey - h * .04, h * .08, h * .08);
+      }
+      c.restore();
+    }
+    // The dark of the flue, which it comes out of.
+    const flue = c.createLinearGradient(0, p(0, 374)[1], 0, p(0, 470)[1]);
+    flue.addColorStop(0, `rgba(8,4,3,${s.hearth})`); flue.addColorStop(1, "rgba(8,4,3,0)");
+    c.fillStyle = flue; c.fillRect(...p(0, 300), 300 * k, 170 * k);
+    // Soot coming down the flue.
+    c.save(); c.fillStyle = "#050302";
+    for (let i = 0; i < 26; i++) {
+      const f = flakes[i], [x, y] = p(20 + f.x * 270, 375 + ((f.y + move * t * f.v * 3) % 1) * 330);
+      c.globalAlpha = .75 * s.hearth; c.beginPath(); c.arc(x, y, f.r * 2.4 * k, 0, 7); c.fill();
+    }
+    // The flames, as high as the fire is strong: soft tongues of light with no edge to them.
+    c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 11; i++) {
+      const rise = (t * move * (.7 + (i % 4) * .17) + i * .37) % 1, side = Math.abs(i - 5) / 5;
+      const [x, y] = p(55 + i * 19 + move * Math.sin(t * 4 + i * 2) * 8, 725 - side * 20 - rise * (20 + 150 * s.fire) * (1 - side * .5));
+      const wide = (30 - rise * 18) * k, g = c.createRadialGradient(0, 0, 0, 0, 0, wide);
+      g.addColorStop(0, rise < .35 ? "#ffe0a0f0" : "#ff7a22d8"); g.addColorStop(1, "#d0300800");
+      c.save(); c.translate(x, y); c.scale(1, 2.2);
+      c.globalAlpha = s.hearth * Math.min(1, s.fire * 2.5) * (1 - rise); c.fillStyle = g;
+      c.fillRect(-wide, -wide, wide * 2, wide * 2);
+      c.restore();
+    }
+    c.restore();
+  }
+  // Where the eye is while it is turned to the fireplace: how much larger, and on which point of the canvas.
+  function gaze() {
+    const n = Math.max(1, Math.min(W / 380, H / 420) / at.k), cx = Math.max(170, W / (2 * at.k * n));   // never past the left edge of the picture
+    const to = place(cx, 560, 0, 0);
+    return { n: 1 + (n - 1) * s.hearth, x: W / 2 + (to.x - W / 2) * s.hearth, y: H / 2 + (to.y - H / 2) * s.hearth };
+  }
+
   // The hearth of the picture lights the room from the left. As the fire sinks the dark closes in on it.
   function light(t) {
     const flick = calm.matches ? 0 : Math.sin(t * 9) * .02 + Math.sin(t * 23 + 1) * .015;
     const f = Math.max(0, Math.min(1, s.fire + (s.fire ? flick : 0)));
-    const h = place(95, 640, 0, 0), dark = (1 - f) ** 1.6 * (1 - s.dawn * .6), R = Math.max(W, H) * (.35 + f);
+    const view = gaze(), from = place(95, 640, 0, 0);
+    const h = { x: W / 2 + (from.x - view.x) * view.n, y: H / 2 + (from.y - view.y) * view.n }, dark = (1 - f) ** 1.6 * (1 - s.dawn * .6), R = Math.max(W, H) * (.35 + f);
     const g = c.createRadialGradient(h.x, h.y, 0, h.x, h.y, R);
     g.addColorStop(0, `rgba(10,3,3,${.93 * dark})`);
     g.addColorStop(.5, `rgba(10,3,3,${.8 * dark})`);
@@ -454,6 +551,7 @@ const Scene = (() => {
     c.save();
     c.translate(W / 2 + (w.x + w.w / 2 - W / 2) * (1 - s.push), w.y + w.h / 2 + (H * .47 - w.y - w.h / 2) * s.push);
     c.scale(near, near); c.translate(-w.x - w.w / 2, -w.y - w.h / 2);
+    if (s.hearth) { const view = gaze(); c.translate(W / 2, H / 2); c.scale(view.n, view.n); c.translate(-view.x, -view.y); }
     room();
     drawNight(t);
     if (s.palm) palm();
@@ -467,6 +565,7 @@ const Scene = (() => {
     c.fillStyle = `rgba(20,30,50,${.14 * (1 - s.dawn)})`; glazed(); c.fill();
     door();
     c.restore();
+    if (s.hearth) chimney(t);
     if (s.entering) comingIn(t);
     c.restore();
     light(t); veil(t);
