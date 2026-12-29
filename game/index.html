@@ -53,6 +53,7 @@
       <h1 data-t="title">Ως τα Φώτα</h1>
       <p data-t="intro">Χριστούγεννα, στο σπίτι της γιαγιάς, ψηλά στο βουνό. Ο δρόμος έκλεισε από το χιόνι. Κάποιος θα χτυπήσει.</p>
       <button id="play" type="button" class="main">Παίξε</button>
+      <button id="pick" type="button" class="wide" hidden data-t="pick">Διάλεξε νύχτα</button>
       <button id="restart" type="button" hidden>Από την αρχή</button>
       <label id="aiRow" hidden><input id="ai" type="checkbox"> <span data-t="aiText">Οι επισκέπτες απαντούν με AI (χρησιμοποιεί το όριο του Claude σου)</span></label>
       <div class="two">
@@ -139,6 +140,15 @@
       <p id="importNote" role="status"></p>
       <button id="importLoad" type="button" class="wide">Έλεγχος κωδικού</button>
       <button id="backupClose" type="button" class="main" data-t="back">Πίσω</button>
+    </div>
+  </section>
+
+  <section id="nights" class="sheet menu" role="dialog" aria-modal="true" aria-labelledby="nightsTitle" hidden>
+    <div>
+      <h2 id="nightsTitle" data-t="pick">Διάλεξε νύχτα</h2>
+      <p class="small" data-t="pickText"></p>
+      <div id="nightList"></div>
+      <button id="nightsClose" type="button" class="main" data-t="back">Πίσω</button>
     </div>
   </section>
 

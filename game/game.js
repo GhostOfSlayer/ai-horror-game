@@ -39,7 +39,7 @@
   let paused = null, unpause;   // a promise while the game is paused, and what fulfils it
 
   // ---------- what is kept between nights (written only at dawn or death) ----------
-  const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, lunges: 0, gone: 0, done: [] });
+  const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, lunges: 0, gone: 0, done: [], top: 0, at: {} });
   let keep = fresh();
   try { keep = { ...keep, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
   const OLD_ENDINGS = { "Η θέση στην καμινάδα": "chimney", "Η Τριανταφυλλιά": "grandma", "Ο φύλακας": "keeper", "Το άδειο χωριό": "empty" };
@@ -153,11 +153,40 @@
 
   const swallow = (text, words) => text.replace(words, w => playerSaysThree(w) ? "" : w);
 
+  // ---------- choosing a night ----------
+  // "at" keeps who was in the house as each night began, so that going back to one finds them as they were.
+  // "top" is the furthest night reached: going back does not lose it.
+  const house = x => ({ saved: [...x.saved], frozen: [...x.frozen], handed: x.handed });
+  const reached = () => Math.min(NIGHTS.length - 1, Math.max(keep.top || 0, keep.night));
+  function nights() {
+    $("nightList").replaceChildren(...NIGHTS.slice(0, reached() + 1).map((x, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "wide"; b.textContent = `${T.pickNight(i + 1)}: ${NIGHT_TEXT[i].title}`;
+      b.onclick = () => goTo(i);
+      return b;
+    }));
+    $("nights").hidden = false; $("nights").scrollTop = 0;
+    $("nightsClose").focus({ preventScroll: true });
+  }
+  function closeNights() {
+    $("nights").hidden = true;
+    $("pick").focus({ preventScroll: true });
+  }
+  function goTo(n) {
+    keep.top = reached();
+    keep.at[keep.night] = house(keep);
+    // Nights reached before this was kept start with whoever is in the house now.
+    Object.assign(keep, house(n ? keep.at[n] || keep : fresh()), { night: n });
+    store(); $("nights").hidden = true; title();
+    $("play").click();
+  }
+
   // ---------- title screen ----------
   function title() {
     $("play").textContent = keep.night ? T.cont(keep.night + 1) : T.play;
     $("restart").hidden = !keep.night && !keep.done.length;
     $("restart").textContent = T.restart;
+    $("pick").hidden = !reached();
     $("wood").textContent = T.wood(2);
     $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false; Sound.mood(.3, 0);
     calmScene(); Scene.frost = false;
@@ -1017,7 +1046,7 @@
     g.over = $("pause").hidden = true; Object.assign(Scene, { visitor: null, second: null }); $("chips").replaceChildren(); $("tabs").hidden = true;
     add(T.rooster, "note");
     for (let i = 0; i <= 60; i++) { if (me !== run) return; Scene.dawn = i / 60; await wait(40); }
-    commit(); keep.night = g.night + 1; store();
+    commit(); keep.night = g.night + 1; keep.top = reached(); keep.at[keep.night] = house(keep); store();
     Analytics.once(`dawn-${g.night + 1}`);
     // The best line to steal is a long one that the player wrote.
     const line = [...g.said].sort((a, b) => b.length - a.length)[0];
@@ -1033,7 +1062,8 @@
     keep.done = [...new Set([...keep.done, end])];
     Analytics.once(`ending-${end}`);
     const found = keep.done.length;
-    keep = { ...fresh(), done: keep.done }; store();
+    // Every night has been reached, so all of them stay open to choose.
+    keep = { ...fresh(), done: keep.done, top: NIGHTS.length - 1, at: keep.at }; store();
     brag = T.bragEnd(found);
     show(...T.endings[end], T.found(found), T.toStart);
   }
@@ -1143,7 +1173,9 @@
       if (!Number.isInteger(x.night) || x.night < 0 || x.night >= NIGHTS.length) return null;
       const known = (list, ids) => list.filter(id => ids.includes(id)).slice(0, 100);
       return {
-        night: x.night, handed: x.handed === true, lunges: x.lunges > 0 ? 2 : 0, gone: x.gone > 0 ? 2 : 0,
+        night: x.night, top: Number.isInteger(x.top) && x.top > x.night && x.top < NIGHTS.length ? x.top : x.night,
+        at: Object.fromEntries(Object.entries(x.at || {}).filter(([n]) => NIGHTS[n]).map(([n, h]) => [n, { saved: known(h.saved, ALL()), frozen: known(h.frozen, ALL()), handed: h.handed === true }])),
+        handed: x.handed === true, lunges: x.lunges > 0 ? 2 : 0, gone: x.gone > 0 ? 2 : 0,
         saved: known(x.saved, ALL()), frozen: known(x.frozen, ALL()), done: [...new Set(known(x.done, Object.keys(T.endings)))],
         lines: x.lines.filter(l => typeof l === "string").slice(-60).map(l => l.slice(0, 80)),
         death: Object.fromEntries(Object.entries(x.death).filter(([n, m]) => NIGHTS[n] && typeof m === "string").map(([n, m]) => [n, m.slice(0, 200)]))
@@ -1227,6 +1259,8 @@
   $("settingsClose").onclick = closeSettings;
   $("startHow").onclick = $("pausedHow").onclick = howto;
   $("howClose").onclick = closeHowto;
+  $("pick").onclick = nights;
+  $("nightsClose").onclick = closeNights;
   $("backupOpen").onclick = backup;
   $("backupClose").onclick = closeBackup;
   $("exportFile").onclick = exportFile;
@@ -1248,6 +1282,7 @@
     if (!$("feedback").hidden) $("fbClose").click();
     else if (!$("howto").hidden) closeHowto();
     else if (!$("backup").hidden) closeBackup();
+    else if (!$("nights").hidden) closeNights();
     else if (!$("settings").hidden) closeSettings();
     else if (paused) resume();
     else if (!g || g.over) return false;
@@ -1260,7 +1295,7 @@
   // one extra history entry catches it. It is added after a tap, or browsers ignore it.
   let guarded = !!history.state?.guard;
   const guard = () => {
-    const busy = (g && !g.over) || ["feedback", "howto", "backup", "settings"].some(id => !$(id).hidden);
+    const busy = (g && !g.over) || ["feedback", "howto", "backup", "settings", "nights"].some(id => !$(id).hidden);
     if (busy && !guarded) { history.pushState({ guard: true }, ""); guarded = true; }
   };
   addEventListener("click", guard);

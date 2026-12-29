@@ -1,4 +1,4 @@
-// Draws the door, the window, the visitor and the firelight on one canvas.
+// Draws the room, the visitor behind the glass of the door and the firelight on one canvas.
 const Scene = (() => {
   const cv = document.getElementById("view"), c = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -8,18 +8,21 @@ const Scene = (() => {
   const PEOPLE_FACES = ["stathis", "lenio", "vaso", "giorgis", "antonis", "marina", "fotis", "elpida", "grandma"];
   const faces = Object.fromEntries(PEOPLE_FACES.map(id => [id, { calm: load(`${id}-calm`), scared: load(`${id}-scared`), wrong: load(`${id}-wrong`), leer: load(`${id}-leer`), close: load(`${id}-close`) }]));
   const beast = load("kallikantzaros");
-  let W = 0, H = 0, wall, room, door, box;
+  // The room is a rendered picture at three hours: night, and dusk and morning for when the day breaks.
+  // The places below are pixels of that picture.
+  const photo = name => { const i = new Image(); i.src = `room-${name}.webp`; return i; };
+  const HOURS = [photo("night"), photo("dusk"), photo("morning")];
+  const DOOR = { x: 432, y: 216, w: 294, h: 458 }, FACE = { x: 530, y: 267 };
+  // The glass of the two leaves. When two stand outside, the post between the leaves is out of the way.
+  const PAIR = [-.09, .72];   // where two stand, in widths of the pane from a single face
+  const GLASS = [[458, 251, 143, 275], [649, 251, 43, 275]], WIDE = [[458, 251, 234, 275]];
+  let W = 0, H = 0, box, at = { k: 1, x: 0, y: 0 };
+  // From a place in the picture to a place on the canvas.
+  const place = (x, y, w, h) => ({ x: at.x + x * at.k, y: at.y + y * at.k, w: w * at.k, h: h * at.k });
+  const panes = () => (s.second ? WIDE : GLASS).map(p => place(...p));
+  const glazed = () => { c.beginPath(); for (const p of panes()) c.rect(p.x, p.y, p.w, p.h); };
   const flakes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: .05 + Math.random() * .1, r: .6 + Math.random() * 1.5 }));
   const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
-  function layer(draw) {
-    const l = document.createElement("canvas");
-    l.width = cv.width; l.height = cv.height;
-    const g = l.getContext("2d");
-    g.scale(cv.width / W, cv.height / H);
-    draw(g);
-    return l;
-  }
 
   function resize() {
     const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
@@ -27,88 +30,65 @@ const Scene = (() => {
     W = r.width; H = r.height;
     cv.width = Math.round(W * d); cv.height = Math.round(H * d);
     c.setTransform(d, 0, 0, d, 0, 0);
-    const h = H * .93, w = Math.min(h * .72, W * .7);
-    box = { x: (W - w) / 2, y: H * .07, w, h };
-    box.win = { x: box.x + w * .27, y: box.y + h * .13, w: w * .46, h: h * .36 };
-    wall = layer(drawWall);
-    room = layer(g => { drawWall(g); drawFrame(g); });
-    door = layer(drawDoor);
+    // The picture covers the canvas with the door in the middle, but never so large that the glass is cut.
+    const k = Math.min(Math.max(H / 660, W / 1080), H / 520);
+    const x = Math.min(0, Math.max(W - 1080 * k, W / 2 - 576 * k));
+    at = { k, x: 1080 * k < W ? (W - 1080 * k) / 2 : x, y: Math.min(0, Math.max(H - 840 * k, H / 2 - 420 * k)) };
+    box = place(DOOR.x, DOOR.y, DOOR.w, DOOR.h);
+    // What the faces and the marks are measured against: its middle is where a face belongs.
+    box.win = place(FACE.x - 71.5, FACE.y, 143, 223);
   }
 
-  function drawWall(g) {
-    const r = rnd(77);
-    g.fillStyle = "#2a1512"; g.fillRect(0, 0, W, H);
-    const rows = 9, rh = H / rows;
-    for (let y = 0; y < rows; y++) {
-      let x = -r() * 50;
-      while (x < W) {
-        const w = 42 + r() * 56, tone = 38 + r() * 26;
-        g.fillStyle = `rgb(${tone + 34},${tone + 6},${tone - 4})`;
-        g.beginPath(); g.roundRect(x + 2, y * rh + 2, w - 4, rh - 4, 9); g.fill();
-        g.fillStyle = "#0004";
-        g.beginPath(); g.roundRect(x + 2, y * rh + rh * .62, w - 4, rh * .38 - 2, 9); g.fill();
-        x += w;
-      }
-    }
+  // The room at this hour.
+  function room() {
+    c.fillStyle = "#0b0605"; c.fillRect(0, 0, W, H);
+    const d = s.dawn * 2;
+    HOURS.forEach((img, i) => {
+      const a = i ? Math.min(1, Math.max(0, d - i + 1)) : 1;
+      if (!a || !img.complete || !img.naturalWidth) return;
+      c.globalAlpha = a;
+      c.drawImage(img, at.x, at.y, 1080 * at.k, 840 * at.k);
+    });
+    c.globalAlpha = 1;
   }
 
-  function drawFrame(g) {
-    // Door frame, with the hole left open for the night outside.
-    const b = box, f = b.w * .09;
-    g.fillStyle = "#1c0c08"; g.fillRect(b.x - f, b.y - f, b.w + f * 2, H);
-    g.fillStyle = "#4a2618"; g.fillRect(b.x - f, b.y - f, f * .8, H); g.fillRect(b.x + b.w + f * .2, b.y - f, f * .8, H);
-    g.fillStyle = "#5c3120"; g.fillRect(b.x - f * 1.4, b.y - f * 1.2, b.w + f * 2.8, f);
-    g.clearRect(b.x, b.y, b.w, b.h + H * .1);
+  // What is seen through the doorway once it is not only the glass that shows it: the view in the glass, made as
+  // large as the doorway.
+  function outside(alpha) {
+    const d = s.dawn * 2;
+    c.globalAlpha = alpha;
+    c.fillStyle = "#07090b"; c.fillRect(box.x, box.y, box.w, box.h);
+    HOURS.forEach((img, i) => {
+      const a = i ? Math.min(1, Math.max(0, d - i + 1)) : 1;
+      if (!a || !img.complete || !img.naturalWidth) return;
+      c.globalAlpha = alpha * a;
+      c.drawImage(img, 466, 255, 50, 268, box.x, box.y, box.w, box.h);
+    });
+    c.globalAlpha = 1;
   }
 
-  function drawDoor(g) {
-    const b = box, w = b.win, r = rnd(31), n = 5, pw = b.w / n;
-    for (let i = 0; i < n; i++) {
-      const x = b.x + i * pw, t = r() * 14;
-      g.fillStyle = `rgb(${104 + t},${54 + t * .6},${34 + t * .4})`; g.fillRect(x, b.y, pw, b.h + H * .1);
-      g.fillStyle = "#1c0b07"; g.fillRect(x + pw - 2, b.y, 2.5, b.h + H * .1);
-      g.fillStyle = "#ffb07a22"; g.fillRect(x, b.y, 1.5, b.h + H * .1);
-      g.strokeStyle = "#2c120b66"; g.lineWidth = 1;
-      for (let k = 0; k < 7; k++) {
-        const gx = x + 4 + r() * (pw - 8), gy = b.y + r() * b.h;
-        g.beginPath(); g.moveTo(gx, gy); g.bezierCurveTo(gx + 3, gy + 20, gx - 3, gy + 40, gx + 1, gy + 50 + r() * 50); g.stroke();
-      }
-    }
-    for (const y of [b.y + b.h * .06, b.y + b.h * .62]) {
-      g.fillStyle = "#170d0c"; g.fillRect(b.x, y, b.w * .9, b.h * .045);
-      g.beginPath(); g.arc(b.x + b.w * .9, y + b.h * .0225, b.h * .04, 0, 7); g.fill();
-      g.fillStyle = "#6b4a3f"; g.fillRect(b.x, y, b.w * .9, 1.5);
-      for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(b.x + b.w * (.08 + k * .19), y + b.h * .022, 2.6, 0, 7); g.fill(); }
-    }
-    // Ring handle
-    g.strokeStyle = "#120908"; g.lineWidth = 6;
-    g.beginPath(); g.arc(b.x + b.w * .86, b.y + b.h * .56, b.w * .055, 0, 7); g.stroke();
-    g.strokeStyle = "#8b6352"; g.lineWidth = 1.5;
-    g.beginPath(); g.arc(b.x + b.w * .86, b.y + b.h * .56, b.w * .055, 3.4, 5.4); g.stroke();
-    // Window frame, then cut the panes
-    const p = b.w * .035;
-    g.fillStyle = "#2b130c"; g.fillRect(w.x - p, w.y - p, w.w + p * 2, w.h + p * 2);
-    g.fillStyle = "#8a4c2f"; g.fillRect(w.x - p, w.y - p, w.w + p * 2, 2);
-    g.clearRect(w.x, w.y, w.w, w.h);
-    g.fillStyle = "#2b130c";
-    g.fillRect(w.x, w.y + w.h * .8, w.w, 6);   // one low bar, so the faces can be read
+  // The door itself, cut out of the picture, with holes where the glass is.
+  function door() {
+    const img = HOURS[0];
+    if (!img.complete || !img.naturalWidth) return;
+    c.save();
+    c.beginPath(); c.rect(box.x, box.y, box.w, box.h);
+    for (const p of panes()) c.rect(p.x, p.y, p.w, p.h);
+    c.clip("evenodd");
+    room();
+    c.restore();
   }
 
   function drawNight(t) {
-    const b = box, w = b.win;
-    const sky = c.createLinearGradient(0, b.y, 0, b.y + b.h);
-    const mix = (n, d) => n.map((v, i) => Math.round(v + (d[i] - v) * s.dawn));
-    sky.addColorStop(0, `rgb(${mix([38, 58, 58], [214, 170, 160])})`);
-    sky.addColorStop(.6, `rgb(${mix([128, 152, 143], [246, 224, 208])})`);
-    c.fillStyle = sky; c.fillRect(b.x, b.y, b.w, b.h + H * .1);
-    c.fillStyle = `rgb(${mix([30, 44, 43], [130, 116, 118])})`;
-    for (const [x, h] of [[.1, .3], [.3, .2], [.72, .24], [.94, .33]]) {
-      const px = w.x + w.w * x, base = w.y + w.h * 1.05;
-      c.beginPath(); c.moveTo(px, base - b.h * h); c.lineTo(px + b.w * .1, base); c.lineTo(px - b.w * .1, base); c.fill();
-    }
+    const w = box.win;
+    c.save();
+    c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
+    // With the door shut the picture's own view stays. It gives way as the door swings, or for two.
+    const open = s.second ? 1 : Math.min(1, s.ajar * 6);
+    if (open) outside(open);
     if (s.visitor && s.near > .01) {
       // Whoever is coming in is drawn later, in front of the door.
-      if (s.second) { if (s.entering !== s.visitor) figure(t, s.visitor, -.23, .8); if (s.entering !== s.second) figure(t, s.second, .23, .8); }
+      if (s.second) { if (s.entering !== s.visitor) figure(t, s.visitor, PAIR[0], .8); if (s.entering !== s.second) figure(t, s.second, PAIR[1], .8); }
       else if (s.entering !== s.visitor) {
         const v = s.visitor, shown = v.detail && !v.choice && s.near > .5 && !s.ajar && !(v.goal < 1);
         if (shown && v.detail === "shadow") shadow(v);
@@ -120,16 +100,17 @@ const Scene = (() => {
     c.fillStyle = "#eef4ef";
     for (const f of flakes) {
       const y = calm.matches ? f.y : (f.y + t * f.v) % 1, x = (f.x + (calm.matches ? 0 : Math.sin(t * .6 + f.y * 9) * .03) + 1) % 1;
-      c.globalAlpha = .8;
-      c.beginPath(); c.arc(b.x + x * b.w, b.y + y * b.h, f.r, 0, 7); c.fill();
+      c.globalAlpha = .55;
+      c.beginPath(); c.arc(box.x + x * box.w, box.y + y * box.h, f.r * .7, 0, 7); c.fill();
     }
     c.globalAlpha = 1;
+    c.restore();
   }
 
   // Small things to notice at the window. Anyone may have them, and only on a false one can they be wrong:
   // a shadow with horns, or a palm left on the glass with one finger too many.
   function shadow(v) {
-    const w = box.win, x = w.x + w.w * .8, y = w.y + w.h * .34, u = w.h * .18;
+    const w = box.win, x = box.x + box.w * .8, y = w.y + w.h * .42, u = w.h * .17;
     c.save();
     c.globalAlpha = Math.min(1, s.near * 1.2); c.fillStyle = c.strokeStyle = "#1c2524"; c.lineCap = "round";
     c.beginPath(); c.ellipse(x, y, u * .62, u * .8, .08, 0, 7); c.fill();
@@ -143,7 +124,7 @@ const Scene = (() => {
   }
   const prints = {};
   function hand(v) {
-    const w = box.win, n = v.wrong ? 5 : 4, u = w.h * .84;   // and a thumb; large enough to be counted on a phone
+    const w = box.win, n = v.wrong ? 5 : 4, u = w.h * .66;   // and a thumb; large enough to be counted on a phone
     if (!prints[n]) {
       const l = document.createElement("canvas"), g = l.getContext("2d"), r = rnd(11);
       l.width = l.height = 130;
@@ -164,7 +145,7 @@ const Scene = (() => {
     }
     c.save();
     c.globalAlpha = .74 * Math.min(1, s.near * 1.2);
-    c.translate(w.x + w.w * .37, w.y + w.h * .52); c.rotate(-.12);
+    c.translate(w.x + w.w * .32, w.y + w.h * .72); c.rotate(-.12);
     c.drawImage(prints[n], -u / 2, -u / 2, u, u);
     c.restore();
   }
@@ -204,16 +185,31 @@ const Scene = (() => {
     }
     c.save();
     c.globalAlpha = s.palm * .7;
-    c.translate(w.x + w.w * (s.upside ? .18 : .66), w.y + w.h * (s.upside ? .55 : .42)); c.rotate(s.upside ? -.5 : .15);
+    c.translate(w.x + w.w * (s.upside ? .22 : .7), w.y + w.h * (s.upside ? .7 : .55)); c.rotate(s.upside ? -.5 : .15);
     c.drawImage(mark, -u / 2, -u / 2, u, u);
     c.restore();
   }
 
   function frost() {
-    const w = box.win;
-    const ice = c.createRadialGradient(w.x + w.w / 2, w.y + w.h / 2, 0, w.x + w.w / 2, w.y + w.h / 2, w.h * .75);
-    ice.addColorStop(0, "#c9dcd6ee"); ice.addColorStop(1, "#eef6f2");
-    c.fillStyle = ice; c.fillRect(w.x, w.y, w.w, w.h);
+    for (const w of panes()) {
+      const ice = c.createRadialGradient(w.x + w.w / 2, w.y + w.h / 2, 0, w.x + w.w / 2, w.y + w.h / 2, w.h * .6);
+      ice.addColorStop(0, "#c9dcd6ee"); ice.addColorStop(1, "#eef6f2");
+      c.fillStyle = ice; c.fillRect(w.x, w.y, w.w, w.h);
+      // Ferns of ice creeping in from the edges.
+      const r = rnd(9);
+      c.save(); c.beginPath(); c.rect(w.x, w.y, w.w, w.h); c.clip();
+      c.strokeStyle = "#ffffffb0"; c.lineWidth = 1; c.beginPath();
+      for (let i = 0; i < 70; i++) {
+        const side = i % 4, x = w.x + (side < 2 ? r() * w.w : side === 2 ? 0 : w.w), y = w.y + (side > 1 ? r() * w.h : side ? w.h : 0);
+        const to = Math.atan2(w.y + w.h / 2 - y, w.x + w.w / 2 - x) + (r() - .5) * 1.6, long = 7 + r() * w.w * .22;
+        c.moveTo(x, y); c.lineTo(x + Math.cos(to) * long, y + Math.sin(to) * long);
+        for (const [m, at] of [[-1, .4], [1, .65]]) {
+          const bx = x + Math.cos(to) * long * at, by = y + Math.sin(to) * long * at;
+          c.moveTo(bx, by); c.lineTo(bx + Math.cos(to + m) * long * .35, by + Math.sin(to + m) * long * .35);
+        }
+      }
+      c.stroke(); c.restore();
+    }
   }
 
   // The mood never tells who is false: everyone is calm, and everyone looks afraid when the fire runs low or
@@ -322,7 +318,8 @@ const Scene = (() => {
     return { x: W / 2 + (i - (s.circle.length - 1) / 2) * gap, chin: H * (i === 1 ? .47 : .53), S };
   };
   function fireside(t) {
-    c.drawImage(wall, 0, 0, W, H);
+    room();
+    c.fillStyle = "#0b060599"; c.fillRect(0, 0, W, H);
     for (const i of [1, 0, 2]) {
       const v = s.circle[i], { x, chin, S } = seat(i), a = S * .3, top = chin + S * .02;
       // The chair: two posts and the slats between them.
@@ -350,7 +347,7 @@ const Scene = (() => {
 
   // Someone who was let in walks over the threshold towards you, a little larger with each step, and is past.
   function comingIn(t) {
-    const v = s.entering, k = s.enter, w = box.win, dx = s.second ? (v === s.second ? .23 : -.23) : 0;
+    const v = s.entering, k = s.enter, w = box.win, dx = s.second ? PAIR[v === s.second ? 1 : 0] : 0;
     const x = w.x + w.w * (.5 + dx), floor = box.y + box.h, big = 1 + k * .7;
     const bob = calm.matches ? 0 : Math.abs(Math.sin(k * Math.PI * 4)) * box.h * .015;
     c.save();
@@ -372,27 +369,22 @@ const Scene = (() => {
     c.restore();
   }
 
+  // The hearth of the picture lights the room from the left. As the fire sinks the dark closes in on it.
   function light(t) {
     const flick = calm.matches ? 0 : Math.sin(t * 9) * .02 + Math.sin(t * 23 + 1) * .015;
-    const f = Math.max(.05, s.fire + flick), R = Math.max(W, H) * (.5 + f * .75);
-    const g = c.createRadialGradient(W / 2, H * 1.12, H * .1, W / 2, H * 1.12, R);
-    g.addColorStop(0, `rgba(255,112,44,${.34 * f})`);
-    g.addColorStop(.45, `rgba(60,16,8,${.5 - f * .28})`);
-    g.addColorStop(1, `rgba(12,4,4,${.94 - f * .3})`);
-    c.globalAlpha = 1 - s.dawn * .6;
+    const f = Math.max(0, Math.min(1, s.fire + (s.fire ? flick : 0)));
+    const h = place(95, 640, 0, 0), dark = (1 - f) ** 1.6 * (1 - s.dawn * .6), R = Math.max(W, H) * (.35 + f);
+    const g = c.createRadialGradient(h.x, h.y, 0, h.x, h.y, R);
+    g.addColorStop(0, `rgba(10,3,3,${.93 * dark})`);
+    g.addColorStop(.5, `rgba(10,3,3,${.8 * dark})`);
+    g.addColorStop(1, `rgba(10,3,3,${Math.min(.95, .97 * dark + .06 * (1 - s.dawn))})`);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.globalAlpha = 1;
-    // Flames licking up from the hearth at the bottom edge
-    const n = Math.ceil(W / 26);
-    for (const [color, hgt, off] of [["#a92a10", .3, 0], ["#ff6a2b", .2, 1.7], ["#ffc163", .1, 3.1]]) {
-      c.fillStyle = color; c.beginPath(); c.moveTo(0, H);
-      for (let i = 0; i <= n; i++) {
-        const wob = calm.matches ? Math.sin(i * 2.1 + off) : Math.sin(t * (5 + i % 3) + i * 2.1 + off);
-        const mid = 1 - Math.abs(i / n - .5) * .9;
-        c.quadraticCurveTo((i - .5) * W / n, H, i * W / n, H - Math.min(H, 360) * hgt * f * mid * (.62 + wob * .38));
-      }
-      c.lineTo(W, H); c.fill();
-    }
+    // Its warmth, which breathes with the flames.
+    const glow = c.createRadialGradient(h.x, h.y, 0, h.x, h.y, R * .8);
+    glow.addColorStop(0, `rgba(255,112,44,${Math.max(0, .3 * f + flick * 2 * f)})`); glow.addColorStop(1, "rgba(255,112,44,0)");
+    c.save(); c.globalCompositeOperation = "lighter";
+    c.fillStyle = glow; c.fillRect(0, 0, W, H);
+    c.restore();
   }
 
   // The window is too small to read a face on a phone, so what matters comes out of it: the room goes dark
@@ -462,6 +454,7 @@ const Scene = (() => {
     c.save();
     c.translate(W / 2 + (w.x + w.w / 2 - W / 2) * (1 - s.push), w.y + w.h / 2 + (H * .47 - w.y - w.h / 2) * s.push);
     c.scale(near, near); c.translate(-w.x - w.w / 2, -w.y - w.h / 2);
+    room();
     drawNight(t);
     if (s.palm) palm();
     const j = calm.matches ? 0 : s.shake * Math.sin(t * 90) * 4;
@@ -470,9 +463,10 @@ const Scene = (() => {
     c.translate(box.x + j, 0); c.scale(1 - s.ajar * .72, 1); c.translate(-box.x, 0);
     // The ice is on the glass, so it swings with the door. It clears a little when there is something to see.
     if (s.frost) { c.globalAlpha = 1 - s.thaw * .75; frost(); c.globalAlpha = 1; }
-    c.drawImage(door, 0, 0, W, H);
+    // The night's shade on whoever is behind the glass.
+    c.fillStyle = `rgba(20,30,50,${.14 * (1 - s.dawn)})`; glazed(); c.fill();
+    door();
     c.restore();
-    c.drawImage(room, 0, 0, W, H);
     if (s.entering) comingIn(t);
     c.restore();
     light(t); veil(t);
