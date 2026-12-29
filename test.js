@@ -203,6 +203,11 @@ async function finale(browser, lang) {
   await page.evaluate(() => { const v = peek().g.list[0]; Object.assign(v, { fake: false, shaken: false, faults: [] }); });
   for (const n of [0, 2, 3]) { await page.fill("#line", await page.evaluate(n => peek().g.list[0].asks[n], n)); await page.click("#say"); await page.waitForFunction(() => peek().g.busy); await ready(page); }
   check(await page.evaluate(() => document.getElementById("hint").textContent === LANG[document.documentElement.lang].T.hints.said), "the hint forgets that the word was said");
+  // The title lists all four endings once one has been found, and marks those found. Before that, none.
+  check(!await page.evaluate(() => peek().keep.done.length) && !await page.evaluate(() => { document.getElementById("end").hidden = true; return !document.getElementById("endings").hidden; }), "endings are listed before any was found");
+  await page.evaluate(() => localStorage.setItem("dodeka-nychtes", JSON.stringify({ done: ["keeper", "chimney"] })));
+  await page.reload();
+  check(await page.isVisible("#endings") && await page.locator("#endingList li").count() === 4 && await page.locator("#endingList li.found").count() === 2, "the title does not list the endings");
   console.log(`finale-${lang}: checked`);
   await page.close();
 }

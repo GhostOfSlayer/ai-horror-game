@@ -624,6 +624,8 @@ const T = {
     keeper: ["The keeper", "You opened, and it really was you outside. You let yourself in, the lost word came back to you, and the kallikantzaroi left at Epiphany. You lost some people, but you saved more. In the morning the village is at your door: from next year you keep the fire, as your grandmother did."],
     empty: ["The empty village", "You opened, and it really was you outside. You are safe, and the kallikantzaroi left at Epiphany. But those you left in the snow or gave to the chimney outnumber those you saved. Nobody comes to find you. The village doors hang open."]
   },
+  endingsHead: n => `Endings: ${n} of 4`,
+  endingHint: { chimney: "On the last night, don't open.", grandma: "Leave nobody in the snow, and give nobody to the chimney.", keeper: "Lose some, but save more.", empty: "Lose more than you save." },
   pause: "Pause", pausedText: "The fire holds. Nobody is knocking.", resume: "Continue", back: "Back",
   leave: "Title screen", leaveSure: "Sure? The night will start over",
   version: v => `Version ${v}`, update: "Check for updates", updateCheck: "Checking...", updateNone: "You have the latest version.",

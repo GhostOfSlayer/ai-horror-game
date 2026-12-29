@@ -190,6 +190,18 @@
     $("wood").textContent = T.wood(2);
     $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false; Sound.mood(.3, 0);
     calmScene(); Scene.frost = false;
+    endings();
+  }
+  // From the first ending on, the title shows all four: those found by name, the others by how to reach them.
+  function endings() {
+    $("endings").hidden = !keep.done.length;
+    $("endingsHead").textContent = T.endingsHead(keep.done.length);
+    $("endingList").replaceChildren(...Object.entries(T.endings).map(([id, [name]]) => {
+      const li = document.createElement("li"), found = keep.done.includes(id);
+      li.textContent = found ? `✓ ${name}` : T.endingHint[id];
+      li.className = found ? "found" : "";
+      return li;
+    }));
   }
   window.claude?.use?.("sample").then(s => { if (s) { ask = s; $("aiRow").hidden = false; } }).catch(() => {});
 
