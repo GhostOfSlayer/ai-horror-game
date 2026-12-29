@@ -444,20 +444,42 @@ const Scene = (() => {
       const f = flakes[i], [x, y] = p(20 + f.x * 270, 375 + ((f.y + move * t * f.v * 3) % 1) * 330);
       c.globalAlpha = .75 * s.hearth; c.beginPath(); c.arc(x, y, f.r * 2.4 * k, 0, 7); c.fill();
     }
-    // The flames, as high as the fire is strong: soft tongues of light with no edge to them.
-    c.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 11; i++) {
-      const rise = (t * move * (.7 + (i % 4) * .17) + i * .37) % 1, side = Math.abs(i - 5) / 5;
-      const [x, y] = p(55 + i * 19 + move * Math.sin(t * 4 + i * 2) * 8, 725 - side * 20 - rise * (20 + 150 * s.fire) * (1 - side * .5));
-      const wide = (30 - rise * 18) * k, g = c.createRadialGradient(0, 0, 0, 0, 0, wide);
-      g.addColorStop(0, rise < .35 ? "#ffe0a0f0" : "#ff7a22d8"); g.addColorStop(1, "#d0300800");
-      c.save(); c.translate(x, y); c.scale(1, 2.2);
-      c.globalAlpha = s.hearth * Math.min(1, s.fire * 2.5) * (1 - rise); c.fillStyle = g;
-      c.fillRect(-wide, -wide, wide * 2, wide * 2);
-      c.restore();
-    }
+    flames(t);
     c.restore();
   }
+  // The flames over the logs, as high as the fire is strong. Painted very small and then stretched, which takes the
+  // edge off them in every browser.
+  let blaze = null;
+  function flames(t) {
+    const k = at.k, move = calm.matches ? 0 : 1, W0 = 64, H0 = 80;   // the small canvas: a quarter of 256 x 320 of the picture
+    if (!blaze) { blaze = document.createElement("canvas"); blaze.width = W0; blaze.height = H0; }
+    const g = blaze.getContext("2d");
+    g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W0, H0);
+    g.globalCompositeOperation = "lighter";
+    // Red outside, orange within, almost white at the heart. Each tongue leans and leaps on its own.
+    for (const [color, size, spread] of [["#c8300cd0", 1, 1], ["#ff7d1ad8", .7, .85], ["#ffd873e0", .42, .6]]) {
+      for (let i = 0; i < 7; i++) {
+        const side = (i - 3) / 3, flick = move * (Math.sin(t * (6.3 + i % 3 * 1.7) + i * 2.1) * .2 + Math.sin(t * 13.7 + i * 5) * .1);
+        const tall = (8 + 62 * s.fire) * size * (1 - Math.abs(side) * .5) * (1 + flick), wide = 8 * (size * .5 + .5);
+        const x = W0 / 2 + side * 21 * spread, y = H0 - 5 - Math.abs(side) * 4, sway = move * Math.sin(t * 3.4 + i * 1.3) * 5;
+        g.fillStyle = color; g.beginPath(); g.moveTo(x - wide, y);
+        g.bezierCurveTo(x - wide, y - tall * .45, x + sway * .3 - 1, y - tall * .55, x + sway, y - tall);
+        g.bezierCurveTo(x + sway * .2 + 3, y - tall * .5, x + wide, y - tall * .4, x + wide, y);
+        g.quadraticCurveTo(x, y + 5, x - wide, y); g.fill();
+      }
+    }
+    // Sparks going up.
+    g.fillStyle = "#ffd27a";
+    for (let i = 0; i < 9; i++) {
+      const up = (t * move * (.45 + i % 4 * .12) + i * .31) % 1;
+      g.globalAlpha = (1 - up) * Math.min(1, s.fire * 1.5);
+      g.fillRect(W0 / 2 + Math.sin(i * 7 + t * move * 2) * (8 + up * 18), H0 - 20 - up * 56, 1, 1.6);
+    }
+    g.globalAlpha = 1;
+    c.globalAlpha = s.hearth * Math.min(1, .35 + s.fire * 1.5) * (s.fire ? .9 : 0);
+    c.drawImage(blaze, at.x + (150 - W0 * 2) * k, at.y + (748 - H0 * 4) * k, W0 * 4 * k, H0 * 4 * k);
+  }
+
   // Where the eye is while it is turned to the fireplace: how much larger, and on which point of the canvas.
   function gaze() {
     const n = Math.max(1, Math.min(W / 380, H / 420) / at.k), cx = Math.max(170, W / (2 * at.k * n));   // never past the left edge of the picture
