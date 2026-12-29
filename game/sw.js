@@ -3,7 +3,7 @@
 // used only when there is no connection.
 const CACHE = "os-ta-fota";
 const FILES = ["./", "index.html", "style.css", "feedback.js", "lang/el.js", "lang/en.js", "sound.js", "scene.js", "nights.js", "analytics.js", "game.js",
-  "manifest.webmanifest", "sounds/claws1.mp3", "sounds/claws2.mp3", "sounds/claws3.mp3", "sounds/laugh.mp3", "sounds/ring.mp3", "icons/icon-192.png", "icons/icon-512.png",
+  "manifest.webmanifest", "room-night.webp", "room-dusk.webp", "room-morning.webp", "sounds/claws1.mp3", "sounds/claws2.mp3", "sounds/claws3.mp3", "sounds/laugh.mp3", "sounds/ring.mp3", "icons/icon-192.png", "icons/icon-512.png",
   "faces/kallikantzaros.webp", ..."stathis lenio vaso giorgis antonis marina fotis elpida grandma".split(" ").flatMap(n => ["calm", "scared", "wrong", "leer", "close"].map(m => `faces/${n}-${m}.webp`))];
 self.addEventListener("install", e => {
   self.skipWaiting();
