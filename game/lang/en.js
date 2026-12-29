@@ -503,7 +503,7 @@ const T = {
   aiText: "Visitors answer with AI (uses your Claude limit)", small: "Wear headphones. There are sudden scares. Progress is saved every morning.",
   bookTitle: "Grandma's notebook", older: "Older pages", neighbours: "The neighbours", fire: "Fire", sieve: "Sieve", bookButton: "Notebook", say: "Say it",
   lineLabel: "What you say to the visitor", tabsLabel: "Who you are talking to", viewLabel: "A wooden door with a small window. It is snowing outside.",
-  play: "Play", cont: n => `Continue: night ${n} of 12`, restart: "Start over", restartSure: "Sure? Progress is erased", lighting: "Lighting the fire",
+  play: "Play", pick: "Choose a night", pickNight: n => `Night ${n}`, pickText: "The nights you have already reached. The house holds whoever was in it then.", cont: n => `Continue: night ${n} of 12`, restart: "Start over", restartSure: "Sure? Progress is erased", lighting: "Lighting the fire",
   aiPing: "Reply with just the word: yes", aiFail: "The AI did not answer. Visitors will use ready-made lines.",
   nightHead: (date, n, title) => `${date}. Night ${n}: ${title}.`, whisper: m => `From the chimney, a whisper: “${m}”`, shut: "Close the notebook",
   open: "Open", away: "Send away", putOut: "Put them out", give: "Give", refuse: "Refuse", sure: name => `Sure?${name}`,
