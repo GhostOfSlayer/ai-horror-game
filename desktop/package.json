@@ -1,0 +1,31 @@
+{
+  "name": "os-ta-fota",
+  "version": "1.1.0",
+  "description": "Ως τα Φώτα, the game as a Windows program",
+  "author": "GhostOfSlayer",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "node prepare.js && electron .",
+    "dist": "node prepare.js && electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "io.github.ghostofslayer.ostafota",
+    "productName": "Ως τα Φώτα",
+    "files": [
+      "main.js",
+      "update.js",
+      "app/**"
+    ],
+    "win": {
+      "icon": "../game/icons/icon-512.png"
+    },
+    "portable": {
+      "artifactName": "OsTaFota.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
