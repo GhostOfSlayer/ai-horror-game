@@ -14,6 +14,7 @@
     "productName": "Ως τα Φώτα",
     "files": [
       "main.js",
+      "update.js",
       "app/**"
     ],
     "win": {
