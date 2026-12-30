@@ -43,7 +43,7 @@ Twelve nights, four endings, progress saved on your phone. Pick your language on
 - 12 νύχτες, καθεμία με κάτι καινούργιο
 - 4 διαφορετικά τέλη
 - Αποθήκευση της προόδου στο κινητό σου
-- Σκηνικό φτιαγμένο με κώδικα και πορτρέτα των επισκεπτών φτιαγμένα με AI (Google Flow)
+- Δωμάτιο από 3D render, χιόνι, πάγος και φλόγες με κώδικα, πορτρέτα των επισκεπτών με AI (Google Flow)
 
 🎧 Παίζεται καλύτερα με ακουστικά, σε σκοτεινό δωμάτιο. Έχει ξαφνικά τρομάγματα.
 
@@ -51,6 +51,7 @@ Twelve nights, four endings, progress saved on your phone. Pick your language on
 
 - **Game, story and claw recordings · Παιχνίδι, ιστορία και ήχοι από νύχια:** [GhostOfSlayer](https://github.com/GhostOfSlayer)
 - **Portraits · Πορτρέτα:** AI (Google Flow)
+- **Room · Δωμάτιο:** 3D render by an acquaintance of the creator, licence still missing · από γνωστό του δημιουργού, η άδεια λείπει ([details](game/CREDITS.md))
 - **Laugh · Γέλιο:** ["Evil Laughter"](https://opengameart.org/content/evil-laughter) by qubodup, CC0
 - **Bell · Καμπανάκι:** ["100 CC0 SFX"](https://opengameart.org/content/100-cc0-sfx) by rubberduck, CC0
 - **Fonts · Γραμματοσειρές:** GFS Didot, Literata (Google Fonts)
@@ -79,6 +80,8 @@ Plain HTML, CSS and JavaScript, no build step. To run locally, open `game/index.
 | `game/sound.js` | Sound |
 
 Test the whole game in both languages with `node test.js` (needs Playwright). The code contains spoilers.
+
+The plan of the work is in `docs/PLANO.md`.
 
 On GitHub Pages visitors answer with ready-made lines. Free AI answers only work when the game is opened inside Claude.
 

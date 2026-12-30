@@ -31,6 +31,8 @@
     <button id="pause" type="button" hidden data-t="pause">Παύση</button>
   </section>
 
+  <canvas id="over" aria-hidden="true" hidden></canvas>
+
   <section id="talk">
     <div id="tabs" role="group" data-label="tabsLabel" aria-label="Σε ποιον μιλάς" hidden></div>
     <div id="log" aria-live="polite"></div>
@@ -53,6 +55,7 @@
       <div id="langs" class="langs" role="group" aria-label="Γλώσσα / Language"><button type="button" value="el" lang="el">Ελληνικά</button><button type="button" value="en" lang="en">English</button></div>
       <h1 data-t="title">Ως τα Φώτα</h1>
       <p data-t="intro">Χριστούγεννα, στο σπίτι της γιαγιάς, ψηλά στο βουνό. Ο δρόμος έκλεισε από το χιόνι. Κάποιος θα χτυπήσει.</p>
+      <p id="tonight" hidden></p>
       <button id="play" type="button" class="main">Παίξε</button>
       <button id="pick" type="button" class="wide" hidden data-t="pick">Διάλεξε νύχτα</button>
       <button id="restart" type="button" hidden>Από την αρχή</button>
@@ -81,6 +84,7 @@
 
   <section id="end" class="sheet" hidden>
     <div>
+      <canvas id="endArt" aria-hidden="true" hidden></canvas>
       <h2 id="endTitle"></h2>
       <p id="endText"></p>
       <ul id="truths"></ul>
