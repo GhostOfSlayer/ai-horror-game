@@ -81,7 +81,7 @@ Plain HTML, CSS and JavaScript, no build step. To run locally, open `game/index.
 
 Test the whole game in both languages with `node test.js` (needs Playwright). The code contains spoilers.
 
-The plan of the work is in `docs/PLANO.md`.
+The plan of the work is in `docs/PLANO_MEGALI.md`.
 
 On GitHub Pages visitors answer with ready-made lines. Free AI answers only work when the game is opened inside Claude.
 

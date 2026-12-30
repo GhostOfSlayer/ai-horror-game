@@ -17,7 +17,7 @@ async function open(browser, name, viewport, mockAI, lang = "el") {
   // Faster clock, and a hook that lets the test see who is fake.
   await page.route("**/game.js", r => r.fulfill({ contentType: "text/javascript", body: fs.readFileSync(dir + "game.js", "utf8")
     .replace("new Promise(r => setTimeout(r, ms))", "new Promise(r => setTimeout(r, ms / 25))")
-    .replace(/\n  title\(\);\n}/, "\n  window.peek = () => ({ g, keep });\n  window.visitor = (night, id, fake) => { heard.asked = {}; g = { night, over: true, events: [{ type: \"one\" }], n: 1 }; const p = id === \"grandma\" ? GRANDMA : person(id); const v = speaker(p, fake, undefined, p.tales && pick(p.tales)); return { v, say: q => readyReply(v, q) }; };\n  window.sitting = (ids, bad) => witnesses(ids.map(person), bad);\n  title();\n}") }));
+    .replace(/\n  title\(\);\n}/, "\n  window.peek = () => ({ g, keep });\n  window.visitor = (night, id, fake) => { heard.asked = {}; g = { night, over: true, events: [{ type: \"one\" }], n: 1, said: [], news: 0, taught: true, voice: NIGHTS[night].voice }; const p = id === \"grandma\" ? GRANDMA : person(id); const v = speaker(p, fake, undefined, p.tales && pick(p.tales)); return { v, say: q => readyReply(v, q) }; };\n  window.sitting = (ids, bad) => witnesses(ids.map(person), bad);\n  title();\n}") }));
   if (mockAI) await page.addInitScript(() => { window.claude = { use: async n => n === "sample" ? async () => ({ text: "Τρεις, σου λέω." }) : null }; });
   await page.addInitScript(l => localStorage.getItem("dodeka-glossa") || localStorage.setItem("dodeka-glossa", l), lang);
   await page.goto("http://game.test/index.html");
@@ -520,9 +520,15 @@ async function doubting(browser, lang) {
       // The player may have no button for a fact, so its question must be there.
       if (facts.some(f => !topicAsk(p, f))) { unfair.push(p.id + " has no button for a fact"); break; }
       const said = word !== undefined && L.saysThree(say(topicAsk(p, word)));
-      // Three questions, and then the fire: both facts, the story told at the door, and whether they draw back from it.
-      const story = !p.tales || p.tales.some(t => t[0] === say(L.T.storyAsk));
-      const human = said || facts.map(f => p.facts[f].right.includes(say(topicAsk(p, f)))).every(Boolean) && story && (night < 4 || v.drawn !== "back");
+      // What a careful player has: the facts, the story, the one thing more that the story invites, and the fire.
+      const told = say(L.T.storyAsk), story = !p.tales || p.tales.some(t => told.startsWith(t[0]));
+      let more = true;
+      if (v.hook) {
+        if (!L.T.hooks[v.hook].some(h => told.endsWith(h))) unfair.push(p.id + " ends a story without saying what to ask");
+        const answer = say(L.T.follow[v.hook]);
+        more = (v.hook === "road" ? L.T.news[0].agree : v.hook === "after" ? L.T.after.human : L.T.seen.human).includes(answer);
+      }
+      const human = said || facts.map(f => p.facts[f].right.includes(say(topicAsk(p, f)))).every(Boolean) && story && more && (night < 4 || v.drawn !== "back");
       if (night === 5 && v.kind === "fire") unfair.push(p.id + " needs the fire on the night of ice");
       // Where only two questions are allowed, the facts give nobody away: the story and the fire must be enough.
       if ([6, 9, 10].includes(night) && v.kind === "fact" && p.id !== "grandma") unfair.push(p.id + " needs a third question on night " + (night + 1));
@@ -531,7 +537,7 @@ async function doubting(browser, lang) {
       if (fake && night >= 4) kinds[v.kind] = (kinds[v.kind] || 0) + 1;
       if (human === fake || said && fake) unfair.push(`${p.id} fake=${fake}`);
     }
-    for (const k of ["fact", "story", "fire"]) if (!kinds[k]) unfair.push("nobody is given away by " + k);
+    for (const k of ["fact", "story", "fire", "follow"]) if (!kinds[k]) unfair.push("nobody is given away by " + k);
     // By the fire: with one liar among the three, what they say must fit only one of them.
     for (let i = 0; i < 400; i++) {
       const three = ids.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]), bad = i % 3;
@@ -539,8 +545,28 @@ async function doubting(browser, lang) {
       const fits = [0, 1, 2].filter(x => said.every((s, j) => j === x || [0, 1, 2].every(k => !(L.T.vouch.some(l => l(the(k)) === s) && k === x) && !(L.T.accuse(the(k)) === s && k !== x))));
       if (String(fits) !== String(bad) || new Set(said).size !== 3) { unfair.push("by the fire: " + said.join(" / ")); break; }
     }
-    return { worst, empty, unfair: [...new Set(unfair)] };
+    // No fixed order of moves may settle everyone from the fifth night on. A recipe asks for the story and always the
+    // same thing more, throws wood, asks a fact where there is room, hangs the sieve on one in three, and takes
+    // whoever nothing caught for a person.
+    let recipe = [0];
+    for (const which of ["road", "who", "after"]) for (const night of [4, 5, 6, 9, 10]) {
+      let right = 0;
+      const all = 3000;
+      for (let i = 0; i < all; i++) {
+        const p = L.PEOPLE[i % L.PEOPLE.length], fake = Math.random() < .5, { v, say } = visitor(night, p.id, fake);
+        const told = say(L.T.storyAsk), answer = say(L.T.follow[which]);
+        const innocent = which === "road" ? [...L.T.news[0].agree, L.T.nothingMore.road] : which === "after" ? [...L.T.after.human, L.T.nothingMore.after] : [...L.T.seen.human, L.T.nothingMore.who];
+        const fact = Object.keys(p.facts)[i % 2], roomForFact = night === 4 || night === 5;
+        const caught = !p.tales.some(t => told.startsWith(t[0])) || !innocent.includes(answer) || v.drawn === "back" || v.wrong
+          || roomForFact && !p.facts[fact].right.includes(say(topicAsk(p, fact))) || fake && i % 3 === 0;   // the sieve
+        if (caught === fake) right++;
+      }
+      if (right / all > recipe[0]) recipe = [right / all, `night ${night + 1}, ${which}`];
+    }
+    return { worst, empty, recipe, unfair: [...new Set(unfair)] };
   });
+  console.log(`doubt-${lang}: the best recipe is right for ${Math.round(r.recipe[0] * 100)}% (${r.recipe[1]})`);
+  if (r.recipe[0] > .85) problems.push(`doubt-${lang}: a recipe tells ${Math.round(r.recipe[0] * 100)}% apart (${r.recipe[1]})`);
   if (r.worst[0] > .85) problems.push(`doubt-${lang}: one question tells ${Math.round(r.worst[0] * 100)}% apart: ${r.worst[1]}`);
   if (r.empty) problems.push(`doubt-${lang}: ${r.empty} empty answers`);
   if (r.unfair.length) problems.push(`doubt-${lang}: cannot be told with three questions: ${r.unfair}`);
@@ -563,6 +589,8 @@ function words() {
     }
     const lies = [...L.PEOPLE, L.GRANDMA].flatMap(p => p.lines.flatMap(l => l.slice(1).filter((_, i) => i % 2))).concat(L.COMMON.flatMap(c => c[2]), L.SHRUG[1], L.GRANDMA.hello, L.T.carolFake,
       [...L.PEOPLE, L.GRANDMA].flatMap(p => [...Object.values(p.facts).flatMap(f => [...f.right, ...f.wrong]), ...Object.values(p.dodges).flat()]));
+    lies.push(...L.T.news.flatMap(n => [n.report, ...n.clash, ...n.agree]), ...L.T.seen.spy, ...L.T.after.fake, ...Object.values(L.T.hooks).flat(), ...Object.values(L.T.nothingMore));
+    if (L.T.news.length !== LANG.el.T.news.length) problems.push(code + ": news missing");
     for (const s of lies) if (L.saysThree(s)) problems.push(`${code}: a fake line says the word: ${s}`);
     for (const p of L.PEOPLE) {
       for (const [i, l] of p.lines.entries()) {

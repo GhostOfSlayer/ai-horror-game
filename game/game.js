@@ -39,7 +39,7 @@
   let paused = null, unpause;   // a promise while the game is paused, and what fulfils it
 
   // ---------- what is kept between nights (written only at dawn or death) ----------
-  const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, lunges: 0, gone: 0, done: [], top: 0, at: {} });
+  const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], notes: null, death: {}, handed: false, lunges: 0, gone: 0, done: [], top: 0, at: {} });
   let keep = fresh();
   try { keep = { ...keep, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
   const OLD_ENDINGS = { "Η θέση στην καμινάδα": "chimney", "Η Τριανταφυλλιά": "grandma", "Ο φύλακας": "keeper", "Το άδειο χωριό": "empty" };
@@ -80,28 +80,35 @@
     if (type === "inside") return "alibi";
     if (!learned() || p.id === "grandma") return "fact";
     if (night.mute) return "knocks";
-    if (g.night === 4 && !g.taught) { g.taught = true; return "story"; }   // the page of that night speaks of it
-    if (!night.frost && !g.shy && chance(night.few ? .5 : .3)) { g.shy = true; return "fire"; }
-    if (night.few) return "story";
-    return chance(.5) ? "story" : "fact";
+    if (g.night === 4 && !g.taught) { g.taught = true; return "follow"; }   // the page of that night speaks of it
+    // Most are found out only by the one thing more that their own story invites. So that no order of questions
+    // settles everyone, the other ways are kept few.
+    if (!night.frost && !g.shy && chance(.08)) { g.shy = true; return "fire"; }
+    const x = Math.random();
+    if (x < .06) return "story";
+    if (x < .11 && !night.few && !night.voice) return "fact";
+    return "follow";
   }
   // When the fire flares: a person never draws back from it.
   function drawnTo(fake, kind) {
     if (kind === "fire") return "back";
     const x = Math.random();
-    return x < (fake ? .3 : .6) ? "near" : fake && x > .7 ? "back" : "still";
+    return x < (fake ? .3 : .6) ? "near" : fake && !learned() && x > .7 ? "back" : "still";
   }
   // From the third night some visitors have a shadow or a hand to be seen at the glass. It is wrong only on a
   // false one, and not always. The notebook says nothing of it, and there is always another way to tell.
   function detailOf(p, fake) {
     if (g.night < 2 || p.id === "grandma" || NIGHTS[g.night].frost || !chance(.6)) return {};
-    return { detail: chance(.5) ? "hand" : "shadow", wrong: fake && chance(.6) };
+    return { detail: chance(.5) ? "hand" : "shadow", wrong: fake && chance(learned() ? .1 : .6) };
   }
   // tales: what agrees with the greeting and what does not, for those who gave a reason for being outside.
   const speaker = (p, fake, tab, tales) => {
     const shaken = !fake && !early() && chance(.5);   // too frightened to get the word out
     const kind = fake ? tell(p) : "";
-    return { ...p, fake, tab, kind, tale: tales?.[kind === "story" ? 1 : 0], visit: visitsOf(p.id), asked: 0, history: [], knows: true, shaken, sings: !fake && !shaken,
+    // A story told on a learned night ends so as to invite one question more. People and the others end theirs alike.
+    const hook = learned() && tales && !NIGHTS[g.night].mute && g.events[g.n - 1]?.type !== "inside" ? pick(["road", "who", "after"]) : "";
+    const tale = tales?.[kind === "story" ? 1 : 0];
+    return { ...p, fake, tab, kind, hook, tale: hook ? `${tale} ${pick(T.hooks[hook])}` : tale, visit: visitsOf(p.id), asked: 0, history: [], knows: true, shaken, sings: !fake && !shaken,
       names: !fake && p.id !== "grandma" && chance(g.night < 9 ? .2 : .5),   // calls the grandmother by her name
       slip: fake && (early() || chance(.4)),                                                               // lets one strange line out
       leans: early() ? fake : chance(fake ? .45 : .2), shivers: early() ? !fake : chance(fake ? .4 : .8),
@@ -110,7 +117,8 @@
   // Which facts of the notebook a false one gets wrong: from the third night only one, the one asked less so far.
   function faults(p) {
     const topics = shuffle(Object.keys(p.facts)), times = i => heard.asked[`${p.id}/${i}`] || 0;
-    return early() ? topics : topics.sort((a, b) => times(a) - times(b)).slice(0, 1);
+    // From the fifth night, one question is all there may be room for: both facts are wrong then.
+    return early() || learned() ? topics : topics.sort((a, b) => times(a) - times(b)).slice(0, 1);
   }
   // The grandmother's own name may be spoken by the player without cost.
   const playerSaysThree = t => saysThree(plain(t).replace(T.herName, ""));
@@ -130,9 +138,29 @@
     if (v.slip && !(v.slipped && !early())) { v.slipped = true; return turn(key + "/slip", fake); }
     return turn(key, human.filter(l => hasName(l) ? v.names : !saysThree(l) || !v.fake && !v.shaken));
   }
+  // Which of the three things more is being asked, if any.
+  const followOf = (v, text) => v.hook && Object.keys(T.followLike).find(k => T.followLike[k].test(plain(text)));
+  // One thing more about the story. Only what the story pointed at has anything in it, and only one is answered.
+  function followUp(v, which) {
+    if (v.followed) return T.nothingMore[which];
+    v.followed = true;
+    if (which !== v.hook) return T.nothingMore[which];
+    const lies = v.fake && v.kind === "follow";
+    if (lies) v.caught = true;
+    if (which === "road") {
+      const news = T.news[g.news ?? 0];
+      return turn("road/" + (g.news ?? 0) + (lies ? "/clash" : "/agree"), lies ? news.clash : news.agree);
+    }
+    if (which === "after") return turn(lies ? "after/fake" : "after/human", lies ? T.after.fake : T.after.human);
+    if (!lies) return turn("seen/human", T.seen.human);
+    // What it heard down the chimney, if there is anything to have heard.
+    const asked = g.said.concat(keep.lines).filter(l => !playerSaysThree(l));
+    return asked.length && chance(.4) ? T.seen.heard(pick(asked)) : turn("seen/spy", T.seen.spy);
+  }
   // A ready-made answer.
   function readyReply(v, text) {
-    const t = plain(text), n = topicOf(v, text);
+    const t = plain(text), n = topicOf(v, text), more = followOf(v, text);
+    if (more) return followUp(v, more);
     // caught: a false one has said the thing that gives it away, so the morning can say that it did.
     if (v.tale && T.story.test(t)) { if (v.kind === "story") v.caught = true; return v.tale; }
     if (v.witness && T.beside.test(t)) { v.caught = true; return v.witness; }
@@ -272,6 +300,13 @@
       b.onclick = () => question(t);
       return b;
     }));
+    // Once the story has been told, the three things more that can be asked about it, until one is.
+    if (v.hook && !v.followed && used.has(T.storyAsk)) for (const t of Object.values(T.follow).reverse()) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "follow"; b.textContent = t;
+      b.onclick = () => question(t);
+      $("chips").prepend(b);
+    }
     if (g.night >= 3 && !g.advised && ["one", "phone", "return"].includes(g.events[g.n - 1].type) && fireside().length) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "hearth"; b.textContent = T.hearthAsk;
@@ -350,8 +385,20 @@
       const t = document.createElement("dt"), d = document.createElement("dd");
       t.textContent = p.name; d.textContent = n >= 3 ? `${p.note} ${T.knownBy(p, person(BOND[p.id]))}` : p.note; return [t, d];
     }));
+    heardPages(n);
     $("notebook").hidden = false;
     $("notebook").scrollTop = 0;
+  }
+
+  // What has been said, kept by the notebook so that nothing has to be learned by heart.
+  function heardPages(n) {
+    const before = keep.notes?.night === n - 1 ? keep.notes.lines : [], tonight = g && g.night === n && !g.over ? g.notes : [];
+    $("heard").hidden = !before.length && !tonight.length;
+    $("heardList").replaceChildren(...[[T.heardTonight, tonight], [T.heardBefore, before]].filter(x => x[1].length).flatMap(([head, lines]) => {
+      const h = document.createElement("h4");
+      h.textContent = head;
+      return [h, ...lines.map(l => { const p = document.createElement("p"); p.textContent = l; return p; })];
+    }));
   }
 
   // ---------- the night ----------
@@ -376,7 +423,7 @@
     const me = ++run, n = keep.night, night = NIGHTS[n];
     Analytics.once(`night-${n + 1}`);
     g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, over: false, busy: true,
-      said: [], met: [], entered: [], hurt: [], heardFrom: [], advised: false, voice: night.voice,
+      notes: [], said: [], met: [], entered: [], hurt: [], heardFrom: [], advised: false, voice: night.voice,
       // Older saves could hold someone in both lists: whoever was left out later is lost.
       saved: keep.saved.filter(id => !keep.frozen.includes(id)), frozen: [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
     calmScene(); Object.assign(Scene, { frost: !!night.frost, near: 0, target: 0, shake: 0 });
@@ -405,8 +452,22 @@
       if (who.length) { const id = pick(who); fromHearth(id, turn(`hearth/${id}`, person(id).hearth.night)); }
       else if (!g.saved.length) add(T.hearthEmpty, "note");
     }
+    village(night);
     next(me);
   }
+
+  // What someone tells of the village before dark, on the nights when the false ones know the notebook. A false one
+  // may later say otherwise.
+  function village(night) {
+    if (!learned() || night.mute || !night.events.some(e => e.type === "one" || e.type === "return")) return;
+    g.news = Math.floor(Math.random() * T.news.length);
+    const tonight = night.events.flatMap(e => e.ids || [e.id]), free = id => !tonight.includes(id) && !g.frozen.includes(id);
+    const inside = fireside().filter(free), line = T.news[g.news].report;
+    const who = person(pick(inside.length ? inside : ALL().filter(free).length ? ALL().filter(free) : ALL()));
+    if (inside.length) fromHearth(who.id, line); else add(T.newsCall(who.the, line), "note");
+    note(who.name, line);
+  }
+  const note = (name, line) => { g.notes.push(`${name}: «${line}»`); };
 
   async function knock(times, me) {
     for (let i = 0; i < times; i++) {
@@ -554,7 +615,7 @@
         hello = who.hello;
         if (who === g.list[1]) hello += T.rival(who.rival.the);
       }
-      if (hello) { who.history.push({ text: hello }); await speak(hello, who, me); }
+      if (hello) { who.history.push({ text: hello }); if (learned()) note(who.tab || who.name, hello); await speak(hello, who, me); }
       else { await knock(1, me); add(T.mute, "note"); }
     }
     if (me !== run || g.over) return;
@@ -669,7 +730,7 @@
       return saysThree(text) ? T.chimneyShush : T.chimneyEcho(pick(keep.lines.length ? keep.lines : [text]));
     }
     // What decides who is who is always a ready line, so that the signs stay fair with AI too.
-    const topic = topicOf(v, text), ruled = v.id === "grandma" || v.tale && T.story.test(plain(text)) || v.witness && T.beside.test(plain(text)) || topic >= 0 && (v.facts[topic] || isWord(v, topic));
+    const topic = topicOf(v, text), ruled = v.id === "grandma" || followOf(v, text) || v.tale && T.story.test(plain(text)) || v.witness && T.beside.test(plain(text)) || topic >= 0 && (v.facts[topic] || isWord(v, topic));
     if (!useAI || ruled) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
     const extra = [
@@ -732,6 +793,7 @@
       dots.remove();
       if (g.over) return;
       v.history.push({ text: out });
+      if (learned() && (followOf(v, text) || T.story.test(plain(text)))) note(v.tab || v.name, out);
       if (saysThree(out)) v.said = true;   // it counts even if they were asked something else since
       hint(v.said ? "said" : v.asked >= questions() ? "decide" : "more");
       // A small tell: after the last question the head leans, more often on a false one.
@@ -1097,6 +1159,7 @@
   function commit() {
     keep.saved = g.saved; keep.frozen = g.frozen; keep.handed = g.handed;
     keep.lines = keep.lines.concat(g.said).slice(-60);
+    keep.notes = { night: g.night, lines: g.notes.slice(-12) };
     delete keep.death[g.night];
   }
   let brag = "";
@@ -1247,6 +1310,7 @@
         handed: x.handed === true, lunges: x.lunges > 0 ? 2 : 0, gone: x.gone > 0 ? 3 : 0,
         saved: known(x.saved, ALL()), frozen: known(x.frozen, ALL()), done: [...new Set(known(x.done, Object.keys(T.endings)))],
         lines: x.lines.filter(l => typeof l === "string").slice(-60).map(l => l.slice(0, 80)),
+        notes: Number.isInteger(x.notes?.night) && Array.isArray(x.notes.lines) ? { night: x.notes.night, lines: x.notes.lines.filter(l => typeof l === "string").slice(-12).map(l => l.slice(0, 400)) } : null,
         death: Object.fromEntries(Object.entries(x.death).filter(([n, m]) => NIGHTS[n] && typeof m === "string").map(([n, m]) => [n, m.slice(0, 200)]))
       };
     } catch { return null; }

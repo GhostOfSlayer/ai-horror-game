@@ -42,6 +42,9 @@ button:disabled,input:disabled{opacity:.45;cursor:default}
 #chips{display:flex;flex-wrap:wrap;gap:6px 5px}
 #chips button{flex:1 0 auto;max-width:100%;font-size:calc(11px + 3.5px*var(--fs,1));min-height:42px;padding:4px 6px;background:none}
 #chips .hearth{border-color:#ff6a2b;color:#ffc163}
+#chips .follow{border-color:var(--snow);color:var(--snow)}
+#heardList h4{margin:8px 0 2px}
+#heardList p{margin:0 0 6px}
 #ask{display:flex;gap:8px}
 #line{flex:1;font-size:calc(16px*var(--fs,1));background:#0c0504;border:1px solid var(--line);padding:8px 12px}
 #line::placeholder{color:#a98b79}
