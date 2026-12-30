@@ -57,8 +57,8 @@ async function night(page, smart, shot) {
     const tab = i => page.click(`#tabs button >> nth=${i}`);
     if (s.type === "inside") { await tab(smart ? fakeAt : humanAt); await twice(page, "away"); }
     else if (s.type === "chimney") {
-      // Refusing is a struggle for the fire, which has its own test. Here the fire is full.
-      await page.evaluate(() => { peek().g.fire = 100; });
+      // Refusing is a struggle for the fire, which has its own test. Here the fire is full, and the player keeps blowing.
+      await page.evaluate(() => { peek().g.fire = 100; const blow = setInterval(() => peek().g.over ? clearInterval(blow) : document.getElementById("blow").click(), 4); });
       await twice(page, smart ? "away" : "open");
     }
     else if (s.type === "self") await twice(page, smart ? "open" : "away");
@@ -76,7 +76,8 @@ async function night(page, smart, shot) {
 
 // Saying no to the chimney: a low fire dies if nobody blows on it, and holds if somebody does.
 async function chimney(browser) {
-  for (const blows of [false, true]) {
+  // The last of them has a full fire and throws logs on it, but never blows.
+  for (const [blows, fire] of [[false, 30], [true, 30], [false, 100]]) {
     const page = await open(browser, "chimney", { width: 360, height: 640 });
     await page.addInitScript(() => localStorage.setItem("dodeka-nychtes", JSON.stringify({ night: 10, saved: ["stathis"] })));
     await page.reload();
@@ -85,10 +86,11 @@ async function chimney(browser) {
     await page.evaluate(() => { peek().g.list[0].fake = false; });
     await twice(page, "open");
     await page.waitForFunction(() => { const { g } = peek(); return g.list[0].id === "chimney" && !g.busy; }, null, { timeout: 20000 });
-    await page.evaluate(blows => {
-      peek().g.fire = 30;
+    await page.evaluate(([blows, fire]) => {
+      Object.assign(peek().g, { fire, wood: 3 });
+      if (fire === 100) setInterval(() => peek().g.fire < 70 && document.getElementById("wood").click(), 4);
       if (blows) setInterval(() => document.getElementById("blow").click(), 4);
-    }, blows);
+    }, [blows, fire]);
     await twice(page, "away");
     await page.waitForSelector("#end:not([hidden])", { timeout: 20000 });
     const title = await page.innerText("#endTitle"), held = !/φωτιά|fire/i.test(title);
@@ -186,6 +188,8 @@ async function finale(browser, lang) {
   }
   // Typed answers, and the word that goes as it is typed.
   await begin({ night: 11, lines: [], saved: ["stathis", "vaso"], frozen: ["fotis"] });
+  // Two of these answers are trees: the word they share must not confuse them.
+  await page.evaluate(() => { const [ask, right, wrong] = LANG[document.documentElement.lang].T.quiz.find(q => /Fotis|Φώτης/.test(q[0])); peek().g.list[0].quiz[0] = { ask, options: [{ text: right, ok: true }, ...wrong.map(text => ({ text, ok: false }))] }; });
   await page.fill("#line", "xyz"); await page.click("#say");
   check(await page.evaluate(() => peek().g.list[0].quiz.length) === 3, "nonsense was taken for an answer");
   for (let i = 0; i < 2; i++) {
