@@ -542,6 +542,8 @@ const T = {
   hurt: the => `By the fire, ${the} turns away from you, and will not speak to you again tonight.`,
   wanted: "Don't give me up. You opened to me then, don't shut me out now.", lastDoubt: "That's you knocking. Then who have we been sitting with all these nights?",
   shield: "Those you saved stand in front of the fire. The wind breaks against them.",
+  // The same, when they were never asked what would have shown it.
+  wouldGive: { fact: " Did not know everything the notebook tells.", story: " Asked how it ended up outside, it would have mixed up its story.", fire: " Knew everything, but drew back from the fire.", alibi: " Asked who was sitting beside it, it would have lied." },
   gaveAway: { fact: " Got something wrong that the notebook tells.", story: " Mixed up its story: one thing at the door, another when asked.", fire: " Knew everything, but drew back from the fire.", alibi: " Knew everything, but lied about who was sitting where." }, wood: n => `Add wood (${n})`,
   fireOut: ["The fire went out", "Something slid down the chimney. In the dark you never saw what.", "Last time you let the fire go out."],
   ring: "The telephone rings. At the same moment, there is a knock at the door.", phoneRule: name => `Both ends say they are ${name}. Only one is telling the truth. Talk to both, but remember: only the door can be opened.`,

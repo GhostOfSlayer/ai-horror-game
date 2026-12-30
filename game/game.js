@@ -133,13 +133,16 @@
   // A ready-made answer.
   function readyReply(v, text) {
     const t = plain(text), n = topicOf(v, text);
-    if (v.tale && T.story.test(t)) return v.tale;
-    if (v.witness && T.beside.test(t)) return v.witness;
+    // caught: a false one has said the thing that gives it away, so the morning can say that it did.
+    if (v.tale && T.story.test(t)) { if (v.kind === "story") v.caught = true; return v.tale; }
+    if (v.witness && T.beside.test(t)) { v.caught = true; return v.witness; }
     if (n >= 0) {
       const key = `${v.id}/${n}`, [human, fake] = sides(v.lines[n]), fact = v.facts?.[n];
       if (fact) {
         heard.asked[key] = (heard.asked[key] || 0) + 1; remember();
-        return turn(key, v.faults.includes(String(n)) ? fact.wrong : fact.right);
+        const wrong = v.faults.includes(String(n));
+        if (wrong) v.caught = true;
+        return turn(key, wrong ? fact.wrong : fact.right);
       }
       if (!isWord(v, n)) return chat(v, key, human, fake);
       if (v.fake ? early() : !v.shaken) return (v.fake ? fake : human)[v.visit % human.length];
@@ -545,8 +548,9 @@
     if (me !== run || g.over) return;
     if (e.type === "pair") add(T.pairRule, "note");
     // Someone who was saved and knocks again has left the fire in the meantime.
-    // Said twice in a game: after that it is understood.
-    if (e.type === "one" && g.saved.includes(v.id) && keep.gone < 2) { keep.gone++; add(T.seatEmpty(v.the), "note"); }
+    // Said a few times in a game: after that it is understood.
+    if (["one", "pair", "phone"].includes(e.type)) for (const p of new Map(g.list.map(x => [x.id, x])).values())
+      if (g.saved.includes(p.id) && keep.gone < 3) { keep.gone++; add(T.seatEmpty(p.the), "note"); }
     if (v.wants) fromHearth(v.wants, T.wanted);
     if (v.self && fireside().length) fromHearth(pick(fireside()), T.lastDoubt);
     if (v.self) { v.quiz = quiz(); v.trust = 0; await wait(700); await speak(`${T.quizIntro} ${v.quiz[0].ask}`, v, me); if (me !== run || g.over) return; }
@@ -1008,7 +1012,7 @@
         : v.choice === "away" ? (v.fake ? T.didAwayFake : T.didAwayHuman)
         : "";
       const seen = v.wrong && !v.rival && !v.witness && v.tab !== T.phone ? T.noticed[v.detail] : "";
-      const how = (v.fake && learned() && T.gaveAway[v.kind] || "") + seen;
+      const how = (v.fake && learned() && (v.caught ? T.gaveAway : T.wouldGive)[v.kind] || "") + seen;
       li.append(b, what + did + how);
       return li;
     }));
@@ -1225,7 +1229,7 @@
       return {
         night: x.night, top: Number.isInteger(x.top) && x.top > x.night && x.top < NIGHTS.length ? x.top : x.night,
         at: Object.fromEntries(Object.entries(x.at || {}).filter(([n]) => NIGHTS[n]).map(([n, h]) => [n, { saved: known(h.saved, ALL()), frozen: known(h.frozen, ALL()), handed: h.handed === true }])),
-        handed: x.handed === true, lunges: x.lunges > 0 ? 2 : 0, gone: x.gone > 0 ? 2 : 0,
+        handed: x.handed === true, lunges: x.lunges > 0 ? 2 : 0, gone: x.gone > 0 ? 3 : 0,
         saved: known(x.saved, ALL()), frozen: known(x.frozen, ALL()), done: [...new Set(known(x.done, Object.keys(T.endings)))],
         lines: x.lines.filter(l => typeof l === "string").slice(-60).map(l => l.slice(0, 80)),
         death: Object.fromEntries(Object.entries(x.death).filter(([n, m]) => NIGHTS[n] && typeof m === "string").map(([n, m]) => [n, m.slice(0, 200)]))
