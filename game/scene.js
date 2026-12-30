@@ -1,6 +1,6 @@
 // Draws the room, the visitor behind the glass of the door and the firelight on one canvas.
 const Scene = (() => {
-  const cv = document.getElementById("view"), c = cv.getContext("2d");
+  const cv = document.getElementById("view"), c = cv.getContext("2d"), ctx = c;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null };
   // The portraits, one for each neighbour and mood. Until one has loaded, the hooded shape stands in for it.
@@ -311,6 +311,20 @@ const Scene = (() => {
     c.fillStyle = fog; c.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
+  // With the door open a portrait ends at the chest, and its lower edge sinks into the dark of the night outside.
+  let cut = null;
+  function sunk(img) {
+    if (!cut) cut = document.createElement("canvas");
+    const n = img.width;
+    if (cut.width !== n) cut.width = cut.height = n;
+    const g = cut.getContext("2d");
+    g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, n, n); g.drawImage(img, 0, 0);
+    const fade = g.createLinearGradient(0, n * .62, 0, n * .97);
+    fade.addColorStop(0, "#000"); fade.addColorStop(1, "#0000");
+    g.globalCompositeOperation = "destination-in"; g.fillStyle = fade; g.fillRect(0, 0, n, n);
+    return cut;
+  }
+
   function figure(t, v, dx, scale) {
     const w = box.win, k = s.near, move = calm.matches ? 0 : 1;
     v.at = (v.at || 1) + ((v.goal || 1) - (v.at || 1)) * .05;   // nearer to the fire, or further from it
@@ -325,13 +339,12 @@ const Scene = (() => {
       const S = u * (v.id === "lenio" ? 1.95 : 1.75), chin = w.h * (v.id === "lenio" ? .76 : .72);
       c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + chin);
       c.rotate(v.tilt || 0);
-      // Seen when the door opens. The threshold is where the door ends.
-      body(v.self ? "fotis" : v.id, S, box.y + box.h - w.y - chin);
-      c.drawImage(img, -S / 2, -S * .528, S, S);
+      const seen = s.ajar || s.entering === v ? sunk(img) : img;
+      c.drawImage(seen, -S / 2, -S * .528, S, S);
       if (v.self) { c.globalAlpha *= .5; breath(t, 0, -S * .08, S * .07); c.restore(); return; }
       // Added once more, faintly: the light of the room on the face. Dark cloth stays dark.
       c.globalCompositeOperation = "lighter"; c.globalAlpha *= .35;
-      c.drawImage(img, -S / 2, -S * .528, S, S);
+      c.drawImage(seen, -S / 2, -S * .528, S, S);
       c.restore();
       return;
     }
@@ -340,8 +353,7 @@ const Scene = (() => {
     c.fillStyle = "#0b0d0d";
     c.beginPath(); c.moveTo(-u * .52, u * .2); c.bezierCurveTo(-u * .5, -u * .35, -u * .25, -u * .42, 0, -u * .45);
     c.bezierCurveTo(u * .25, -u * .42, u * .5, -u * .35, u * .52, u * .2); c.fill();
-    // The coat below the window only shows when the door is open.
-    c.fillRect(-u * .52, u * .19, u * 1.04, u * 2);
+    if (!s.ajar) c.fillRect(-u * .52, u * .19, u * 1.04, u * 2);
     c.translate(0, -u * .42); c.rotate(v.tilt || 0);
     c.fillStyle = "#0b0d0d";
     c.beginPath(); c.moveTo(-u * .25, u * .12); c.bezierCurveTo(-u * .34, -u * .3, -u * .14, -u * .5, 0, -u * .5);
@@ -361,16 +373,20 @@ const Scene = (() => {
     const S = Math.min(H * .74, W * .6), gap = Math.min(W * .315, S * .64);
     return { x: W / 2 + (i - (s.circle.length - 1) / 2) * gap, chin: H * (i === 1 ? .47 : .53), S };
   };
+  // A chair seen from the fire: two posts and the slats between them.
+  function chair(c, x, top, S, floor, wood = "#1a0c08", slat = "#3a1c11") {
+    const a = S * .3;
+    c.fillStyle = wood;
+    for (const m of [-1, 1]) { c.beginPath(); c.roundRect(x + m * a - a * .09, top - S * .1, a * .18, floor, 5); c.fill(); }
+    c.fillStyle = slat;
+    for (const y of [0, .17, .34]) { c.beginPath(); c.roundRect(x - a, top + S * y, a * 2, S * .07, 4); c.fill(); }
+  }
   function fireside(t) {
     room();
     c.fillStyle = "#0b060599"; c.fillRect(0, 0, W, H);
     for (const i of [1, 0, 2]) {
-      const v = s.circle[i], { x, chin, S } = seat(i), a = S * .3, top = chin + S * .02;
-      // The chair: two posts and the slats between them.
-      c.fillStyle = "#1a0c08";
-      for (const m of [-1, 1]) { c.beginPath(); c.roundRect(x + m * a - a * .09, top - S * .1, a * .18, H, 5); c.fill(); }
-      c.fillStyle = "#3a1c11";
-      for (const y of [0, .17, .34]) { c.beginPath(); c.roundRect(x - a, top + S * y, a * 2, S * .07, 4); c.fill(); }
+      const v = s.circle[i], { x, chin, S } = seat(i), top = chin + S * .02;
+      chair(c, x, top, S, H);
       const img = v && faces[v.id]?.[mood(v)];
       if (!img?.complete || !img.naturalWidth) continue;
       v.at = (v.at || 1) + (1 + ((v.goal || 1) - 1) * .6 - (v.at || 1)) * .05;
@@ -402,11 +418,11 @@ const Scene = (() => {
   }
 
   // The kallikantzaros, rushing at the glass: it grows until its face fills the screen.
-  function face(k) {
+  function face(k, c, W, H) {
     c.fillStyle = "#050202"; c.fillRect(0, 0, W, H);
     if (!beast.complete || !beast.naturalWidth) return;
     // Where the face is in the picture, as parts of its width and height.
-    const fx = .51, fy = .38, h = Math.min(W, H * 1.2) * (1.3 + k * 1.3), w = h * beast.naturalWidth / beast.naturalHeight;
+    const fx = .51, fy = .38, h = (W < H ? Math.max(W, H * .55) : Math.min(W, H * 1.2)) * (1.3 + k * 1.3), w = h * beast.naturalWidth / beast.naturalHeight;
     c.save();
     if (s.mirror) { c.translate(W, 0); c.scale(-1, 1); c.rotate(-.12); }
     c.drawImage(beast, W / 2 - w * fx, H * .5 - h * fy, w, h);
@@ -450,8 +466,9 @@ const Scene = (() => {
   // The flames over the logs, as high as the fire is strong. Painted very small and then stretched, which takes the
   // edge off them in every browser.
   let blaze = null;
-  function flames(t) {
-    const k = at.k, move = calm.matches ? 0 : 1, W0 = 64, H0 = 80;   // the small canvas: a quarter of 256 x 320 of the picture
+  // Also used for the pictures of the endings, with their own canvas, view and strength.
+  function flames(t, c = ctx, view = at, show = s.hearth, fire = s.fire) {
+    const at = view, k = at.k, move = calm.matches ? 0 : 1, W0 = 64, H0 = 80;   // the small canvas: a quarter of 256 x 320 of the picture
     if (!blaze) { blaze = document.createElement("canvas"); blaze.width = W0; blaze.height = H0; }
     const g = blaze.getContext("2d");
     g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W0, H0);
@@ -460,7 +477,7 @@ const Scene = (() => {
     for (const [color, size, spread] of [["#c8300cd0", 1, 1], ["#ff7d1ad8", .7, .85], ["#ffd873e0", .42, .6]]) {
       for (let i = 0; i < 7; i++) {
         const side = (i - 3) / 3, flick = move * (Math.sin(t * (6.3 + i % 3 * 1.7) + i * 2.1) * .2 + Math.sin(t * 13.7 + i * 5) * .1);
-        const tall = (8 + 62 * s.fire) * size * (1 - Math.abs(side) * .5) * (1 + flick), wide = 8 * (size * .5 + .5);
+        const tall = (8 + 62 * fire) * size * (1 - Math.abs(side) * .5) * (1 + flick), wide = 8 * (size * .5 + .5);
         const x = W0 / 2 + side * 21 * spread, y = H0 - 5 - Math.abs(side) * 4, sway = move * Math.sin(t * 3.4 + i * 1.3) * 5;
         g.fillStyle = color; g.beginPath(); g.moveTo(x - wide, y);
         g.bezierCurveTo(x - wide, y - tall * .45, x + sway * .3 - 1, y - tall * .55, x + sway, y - tall);
@@ -472,11 +489,11 @@ const Scene = (() => {
     g.fillStyle = "#ffd27a";
     for (let i = 0; i < 9; i++) {
       const up = (t * move * (.45 + i % 4 * .12) + i * .31) % 1;
-      g.globalAlpha = (1 - up) * Math.min(1, s.fire * 1.5);
+      g.globalAlpha = (1 - up) * Math.min(1, fire * 1.5);
       g.fillRect(W0 / 2 + Math.sin(i * 7 + t * move * 2) * (8 + up * 18), H0 - 20 - up * 56, 1, 1.6);
     }
     g.globalAlpha = 1;
-    c.globalAlpha = s.hearth * Math.min(1, .35 + s.fire * 1.5) * (s.fire ? .9 : 0);
+    c.globalAlpha = show * Math.min(1, .35 + fire * 1.5) * (fire ? .9 : 0);
     c.drawImage(blaze, at.x + (150 - W0 * 2) * k, at.y + (748 - H0 * 4) * k, W0 * 4 * k, H0 * 4 * k);
   }
 
@@ -527,12 +544,12 @@ const Scene = (() => {
     }
   }
 
-  function closeUp(t) {
+  function closeUp(t, c, W, H) {
     const w = box.win, v = s.leer, img = v ? faces[v.id]?.close : beast;
     if (!img?.complete || !img.naturalWidth) return;
     const in1 = Math.min(1, s.close), k = in1 * in1 * (3 - 2 * in1) + Math.max(0, s.close - 1) * 1.6, mix = (a, b) => a + (b - a) * k;
     const move = calm.matches ? 0 : 1, breath = 1 + move * Math.sin(t * 2.2) * .012, jolt = move * s.shake * Math.sin(t * 90) * 6;
-    c.fillStyle = `rgba(5,2,2,${Math.min(1, .96 * k)})`; c.fillRect(0, 0, W, H);
+    c.fillStyle = `rgba(5,2,2,${Math.min(1, 1.05 * k)})`; c.fillRect(0, 0, W, H);
     c.save();
     c.globalAlpha = Math.min(1, s.close * 2.5);
     if (v) {
@@ -540,7 +557,8 @@ const Scene = (() => {
       const p = w.h * (v.id === "lenio" ? .72 * 1.95 : 1.75), chin = w.y + w.h * (v.id === "lenio" ? .76 : .72);
       // By the fire it starts from their chair.
       const place = s.indoors && s.circle?.includes(v) && seat(s.circle.indexOf(v));
-      const size = mix((place ? place.S : p) * .42, Math.min(H * 1.16, W * 1.25)) * breath;
+      // It covers the screen: on a tall phone the sides of the picture are cut, on a wide one the top and bottom.
+      const size = mix((place ? place.S : p) * .42, W < H ? Math.min(H, W * 1.85) : Math.min(W, H * 1.4)) * breath;
       c.drawImage(img, mix(place ? place.x : w.x + w.w / 2, W / 2) + jolt - size / 2, mix(place ? place.chin - place.S * .128 : s.indoors ? H * .6 : chin - p * .128, H * .48) - size / 2, size, size);
     } else {
       const h = mix(w.h * 2.1, Math.min(H * 2.1, W * 2.4)) * breath, bw = h * img.naturalWidth / img.naturalHeight;
@@ -552,6 +570,77 @@ const Scene = (() => {
     c.restore();
   }
 
+  // A second canvas over everything, text and buttons too, for what comes right up to the player. The game never
+  // calls for either when the player has asked for milder scares.
+  const over = document.getElementById("over"), o = over.getContext("2d");
+  function overlay(t) {
+    const on = s.scare || s.close;
+    over.hidden = !on;
+    if (!on) return;
+    const r = over.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (over.width !== w || over.height !== h) { over.width = w; over.height = h; }
+    o.setTransform(d, 0, 0, d, 0, 0); o.clearRect(0, 0, r.width, r.height);
+    if (s.scare) face(s.scare, o, r.width, r.height); else closeUp(t, o, r.width, r.height);
+  }
+
+  // The picture of an ending, put together from what the game already has: the room, the portraits, the fire.
+  s.art = (cv, kind, saved) => {
+    const c = cv.getContext("2d"), W = cv.width = 640, H = cv.height = 400;
+    const ready = i => i.complete && i.naturalWidth;
+    // A part of the picture of the room, as wide as the canvas.
+    const crop = (x, y, w) => {
+      const k = W / w, view = { x: -x * k, y: -y * k, k };
+      c.fillStyle = "#0b0605"; c.fillRect(0, 0, W, H);
+      if (ready(HOURS[0])) c.drawImage(HOURS[0], view.x, view.y, 1080 * k, 840 * k);
+      return view;
+    };
+    const shade = a => { c.fillStyle = `rgba(8,4,3,${a})`; c.fillRect(0, 0, W, H); };
+    if (kind === "keeper" || kind === "empty") {
+      const view = crop(0, 270, 912), full = kind === "keeper";
+      shade(full ? .1 : .3);
+      flames(1.7, c, view, 1, full ? .85 : .2);
+      // Those who were saved, or the chairs they would have sat in.
+      const who = full ? saved.filter(id => faces[id]).slice(0, 6) : [null, null, null];
+      const step = Math.min(150, 390 / who.length), S = Math.min(215, step * 1.75);
+      who.forEach((id, i) => {
+        const x = 445 + (i - (who.length - 1) / 2) * step, chin = full ? 232 + (i % 2) * 26 : 215 + (i === 1 ? 0 : 18), size = id === "lenio" ? S * .88 : S;
+        chair(c, x, chin + S * .08, full ? S : 190, H, full ? undefined : "#4a2616", full ? undefined : "#7a4526");
+        if (id && ready(faces[id].calm)) c.drawImage(sunk(faces[id].calm), x - size / 2, chin - size * .528 + (id === "lenio" ? S * .08 : 0), size, size);
+      });
+    } else if (kind === "chimney") {
+      const view = crop(0, 290, 576), k = view.k;
+      shade(.2);
+      if (ready(beast)) {
+        const h = 440 * k, bw = h * beast.naturalWidth / beast.naturalHeight;
+        c.save(); c.beginPath(); c.rect(0, view.y + 374 * k, 330 * k, H); c.clip();
+        c.translate(view.x + 170 * k, view.y + 520 * k); c.rotate(Math.PI);
+        c.drawImage(beast, -bw / 2, -h * .37, bw, h);
+        c.restore();
+      }
+      flames(1.7, c, view, .8, .55);
+    } else {
+      // Yourself, on the other side of the glass.
+      const view = crop(283, 216, 584), k = view.k;
+      shade(.25);
+      const was = [s.reveal, s.ajar];
+      Object.assign(s, { reveal: .8, ajar: 0 });
+      const me = own();
+      [s.reveal, s.ajar] = was; shown = -1;
+      const pane = [view.x + 458 * k, view.y + 251 * k, 143 * k, 275 * k];
+      c.save(); c.beginPath(); c.rect(...pane); c.clip();
+      if (me) {
+        const size = pane[3] * 1.3;
+        c.drawImage(me, pane[0] + pane[2] / 2 - size / 2, pane[1] + pane[3] * .42 - size * .36, size, size);
+      }
+      c.fillStyle = "#eef4ef"; c.globalAlpha = .55;
+      for (const f of flakes) { c.beginPath(); c.arc(pane[0] + f.x * pane[2], pane[1] + f.y * pane[3], f.r, 0, 7); c.fill(); }
+      c.restore();
+    }
+    const edge = c.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .62);
+    edge.addColorStop(0, "rgba(8,3,3,0)"); edge.addColorStop(1, "rgba(8,3,3,.85)");
+    c.fillStyle = edge; c.fillRect(0, 0, W, H);
+  };
+
   let last = 0;
   function frame(ms) {
     requestAnimationFrame(frame);
@@ -561,11 +650,11 @@ const Scene = (() => {
     s.shake *= Math.exp(-dt * 11);
     if (s.scare) {
       s.scare = Math.min(1, s.scare + dt * (calm.matches ? 9 : 4.5));
-      face(s.scare); return;
+      overlay(t); return;
     }
     if (s.lunge) s.lunge = Math.min(1, s.lunge + dt * (calm.matches ? 12 : 7));
     if (s.circle) {
-      fireside(t); light(t); veil(t);
+      fireside(t); light(t); veil(t); overlay(t);
       return;
     }
     // The eye goes to the window, with the frame still around it: whatever is there is outside.
@@ -590,13 +679,12 @@ const Scene = (() => {
     if (s.hearth) chimney(t);
     if (s.entering) comingIn(t);
     c.restore();
-    light(t); veil(t);
+    light(t); veil(t); overlay(t);
   }
-  // What is laid over everything else.
+  // What is laid over the scene.
   function veil(t) {
     if (s.dim) { c.fillStyle = `rgba(4,2,2,${s.dim})`; c.fillRect(0, 0, W, H); }
     if (s.eyes) eyes();
-    if (s.close) closeUp(t);
   }
 
   new ResizeObserver(resize).observe(cv);

@@ -627,6 +627,7 @@ const T = {
     empty: ["The empty village", "You opened, and it really was you outside. You are safe, and the kallikantzaroi left at Epiphany. But those you left in the snow or gave to the chimney outnumber those you saved. Nobody comes to find you. The village doors hang open."]
   },
   endingsHead: n => `Endings: ${n} of 4`,
+  tonight: (n, title) => `Tonight: night ${n}, ${title}`, epiphany: "Today is Epiphany.",
   endingHint: { chimney: "On the last night, don't open.", grandma: "Leave nobody in the snow, and give nobody to the chimney.", keeper: "Lose some, but save more.", empty: "Lose more than you save." },
   pause: "Pause", pausedText: "The fire holds. Nobody is knocking.", resume: "Continue", back: "Back",
   leave: "Title screen", leaveSure: "Sure? The night will start over",

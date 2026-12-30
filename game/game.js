@@ -193,7 +193,17 @@
     $("wood").textContent = T.wood(2);
     $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false; Sound.mood(.3, 0);
     calmScene(); Scene.frost = false;
+    tonight();
     endings();
+  }
+  // From Christmas to Epiphany the title says which night it is out there. It opens and locks nothing. The small
+  // hours still belong to the evening before.
+  function tonight() {
+    const d = new Date(Date.now() - 6 * 36e5), month = d.getMonth(), day = d.getDate();
+    const n = month === 11 && day >= 25 ? day - 24 : month === 0 && day <= 5 ? day + 7 : 0;
+    const text = n ? T.tonight(n, NIGHT_TEXT[n - 1].title) : month === 0 && day === 6 ? T.epiphany : "";
+    $("tonight").hidden = !text;
+    $("tonight").textContent = text;
   }
   // From the first ending on, the title shows all four: those found by name, the others by how to reach them.
   function endings() {
@@ -372,6 +382,7 @@
     calmScene(); Object.assign(Scene, { frost: !!night.frost, near: 0, target: 0, shake: 0 });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     struggling(false);
+    $("scene").classList.remove("hearth");
     $("sieve").hidden = !NIGHTS.slice(0, n + 1).some(x => x.sieve);
     labels(T.open, T.away);
     heat(0); controls(false);
@@ -522,6 +533,7 @@
     else labels(T.open, T.away);
     if (e.type === "phone") { Sound.ring(); await wait(3000); }
     // The eye leaves the door: it is in the fireplace, head down.
+    $("scene").classList.toggle("hearth", e.type === "chimney");
     if (e.type === "chimney") { Sound.scratch(); await glide("hearth", 1, 900, me); await glide("hang", .7, 900, me); }
     if (atDoor) {
       // Three knocks can only be a person. Two can be anyone.
@@ -909,6 +921,7 @@
       await wait(1200);
       await glide("hang", 0, 700, me);
       await glide("hearth", 0, 900, me);
+      $("scene").classList.remove("hearth");
       await wait(400);
       return me === run && next(me);
     }
@@ -1017,7 +1030,9 @@
       return li;
     }));
   }
-  function show(heading, text, echo, button) {
+  function show(heading, text, echo, button, art) {
+    $("endArt").hidden = !art;
+    if (art) Scene.art($("endArt"), art, [...new Set(g.saved)]);
     $("endTitle").textContent = heading; $("endText").textContent = text;
     $("echo").textContent = echo; $("again").textContent = button;
     Feedback.rec(`== ${heading} ==`);
@@ -1119,7 +1134,7 @@
     // Every night has been reached, so all of them stay open to choose.
     keep = { ...fresh(), done: keep.done, top: NIGHTS.length - 1, at: keep.at }; store();
     brag = T.bragEnd(found);
-    show(...T.endings[end], T.found(found), T.toStart);
+    show(...T.endings[end], T.found(found), T.toStart, end);
   }
 
   // ---------- pause ----------

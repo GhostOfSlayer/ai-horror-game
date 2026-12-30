@@ -157,6 +157,36 @@ async function death(browser) {
   await page.close();
 }
 
+// What comes right up to the player covers the whole screen, unless milder scares were asked for. And the title says
+// which night it is, from Christmas to Epiphany only.
+async function covering(browser) {
+  const check = (ok, what) => { if (!ok) problems.push("cover: " + what); };
+  for (const calm of [false, true]) {
+    const page = await open(browser, "cover", { width: 390, height: 844 });
+    await page.evaluate(calm => localStorage.setItem("dodeka-rythmiseis", JSON.stringify({ calm })), calm);
+    await page.reload(); await page.click("#play"); await page.click("#shut"); await ready(page);
+    await page.evaluate(() => {
+      peek().g.list[0].fake = true;
+      window.covered = 0;
+      const look = () => { const o = document.getElementById("over"), r = o.getBoundingClientRect(); if (!o.hidden) window.covered = Math.max(window.covered, r.height / innerHeight); requestAnimationFrame(look); };
+      look();
+    });
+    await twice(page, "open");
+    await page.waitForSelector("#end:not([hidden])", { timeout: 20000 });
+    const covered = await page.evaluate(() => window.covered);
+    check(calm ? covered === 0 : covered === 1, `${calm ? "mild" : "full"} scare covered ${covered} of the screen`);
+    await page.close();
+  }
+  const page = await open(browser, "tonight", { width: 360, height: 640 });
+  for (const [date, want] of [["2026-12-24T22:00", ""], ["2026-12-25T20:00", "νύχτα 1,"], ["2026-12-31T20:00", "νύχτα 7, Τα κάλαντα"], ["2027-01-01T02:00", "νύχτα 7,"], ["2027-01-05T20:00", "νύχτα 12,"], ["2027-01-06T12:00", "τα Φώτα"], ["2027-01-07T12:00", ""]]) {
+    await page.clock.setFixedTime(new Date(date)); await page.reload();
+    const got = await page.isVisible("#tonight") ? await page.innerText("#tonight") : "";
+    check(want ? got.includes(want) : !got, `${date} says "${got}"`);
+  }
+  console.log("cover: checked");
+  await page.close();
+}
+
 // Someone let in one night and left outside on a later one is lost, and only lost. The morning says so even if
 // another was rescued. And a death on the last night starts that night again.
 async function losing(browser) {
@@ -208,6 +238,7 @@ async function finale(browser, lang) {
     if (act) await twice(page, act);
     const got = await end();
     check(got === want, `${name}: ended with ${got}, not ${want}`);
+    check(await page.isVisible("#endArt") === (want !== "cast"), name + ": the picture of the ending");
     if (want === "cast") { await page.click("#again"); check(await page.isVisible("#notebook"), "being put out does not start the night again"); }
   }
   // Typed answers, and the word that goes as it is typed.
@@ -587,7 +618,8 @@ function words() {
     updating(browser),
     moving(browser),
     chimney(browser),
-    leaving(browser)
+    leaving(browser),
+    covering(browser)
   ]);
   await browser.close();
   console.log(problems.length ? problems.join("\n") : "no problems");
