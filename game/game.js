@@ -475,11 +475,13 @@
     $("blow").hidden = !on;
   }
   // The chimney does not take no for an answer: it blows on the fire for seven seconds, and the player blows back.
-  // Each of those who were saved stands in the way of some of the wind.
+  // Each of those who were saved stands in the way of some of the wind. When nobody blows back for a second and a
+  // half, the wind grows and grows: not even a full fire with logs to spare lasts the seven seconds by itself.
   async function blowOut(me) {
     const guests = Math.min(new Set(g.saved).size, 6), gust = (prefs.calm ? 4 : 6) - guests * .25;
     // The button first, so that the last line is not left under it.
     struggling(true); Sound.gust();
+    let still = 0; g.blown = false;
     add(T.refused, "note");
     if (guests) add(T.shield, "note");
     add(T.blowNow, "note");
@@ -488,7 +490,8 @@
       if (me !== run || g.over) return;
       if (i % 4 === 3) Sound.gust();
       Scene.shake = .5;
-      heat(-gust);
+      still = g.blown ? 0 : still + 1; g.blown = false;
+      heat(-gust - Math.max(0, still - 3) * 2.2);
       if (g.over) return;
       // The lower the fire, the further down it comes.
       Scene.hang = .5 + .5 * (1 - g.fire / 100);
@@ -566,8 +569,10 @@
   }
   // What was typed instead of tapped: the answer that shares a word with it, or nothing if none or several do.
   function meant(text) {
-    const stems = o => plain(o.text).split(/[^\p{L}]+/u).filter((x, i, all) => x.length > 3 || all.length === 1).map(x => x.slice(0, 4));
-    const hits = current().quiz[0].options.filter(o => stems(o).some(x => plain(text).includes(x)));
+    // The last word counts however short it is. A word that two answers share tells nothing: two of them are trees.
+    const stems = o => plain(o.text).split(/[^\p{L}]+/u).filter((x, i, all) => x.length > 3 || i === all.length - 1).map(x => x.slice(0, 4));
+    const options = current().quiz[0].options, all = options.flatMap(o => [...new Set(stems(o))]);
+    const hits = options.filter(o => stems(o).some(x => all.indexOf(x) === all.lastIndexOf(x) && plain(text).includes(x)));
     return hits.length === 1 ? hits[0] : null;
   }
   async function answer(o) {
@@ -1411,7 +1416,7 @@
     }
   };
   $("sieve").onclick = sieve;
-  $("blow").onclick = () => { if (g && !g.over && !paused) { Sound.crackle(); heat(3); } };
+  $("blow").onclick = () => { if (g && !g.over && !paused) { Sound.crackle(); g.blown = true; heat(3); } };
   // By the fire, a tap on a face turns to them, like the tab with their name.
   $("view").onclick = e => {
     const i = Scene.seatAt?.(e.offsetX) ?? -1;
