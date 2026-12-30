@@ -101,6 +101,30 @@ async function chimney(browser) {
   console.log("chimney: checked");
 }
 
+// Someone saved who knocks at a pair or with the telephone has left the fire, and the morning says of a false one only
+// what the player heard.
+async function leaving(browser) {
+  for (const [night, id] of [[3, "vaso"], [2, "marina"]]) {
+    const page = await open(browser, "leaving", { width: 360, height: 640 });
+    await page.addInitScript(s => localStorage.setItem("dodeka-nychtes", JSON.stringify(s)), { night, saved: [id] });
+    await page.reload(); await page.click("#play"); await page.click("#shut"); await ready(page);
+    const said = await page.evaluate(id => document.getElementById("log").textContent.split(LANG.el.T.seatEmpty(LANG.el.PEOPLE.find(p => p.id === id).the)).length - 1, id);
+    if (said !== 1) problems.push(`leaving: ${id} left the fire and it was said ${said} times`);
+    await page.close();
+  }
+  for (const asked of [false, true]) {
+    const page = await open(browser, "caught", { width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem("dodeka-nychtes", JSON.stringify({ night: 5 })));
+    await page.reload(); await page.click("#play"); await page.click("#shut"); await ready(page);
+    await page.evaluate(() => Object.assign(peek().g.list[0], { fake: true, kind: "story" }));
+    if (asked) { await page.click("#chips button:not(.hearth) >> nth=0"); await ready(page); }
+    await page.evaluate(() => { peek().g.fire = 1; }); await page.waitForSelector("#end:not([hidden])", { timeout: 20000 });
+    if (!await page.evaluate(asked => document.getElementById("truths").textContent.includes(LANG.el.T[asked ? "gaveAway" : "wouldGive"].story), asked)) problems.push(`caught: the morning does not fit what was heard (asked: ${asked})`);
+    await page.close();
+  }
+  console.log("leaving: checked");
+}
+
 async function campaign(browser, name, viewport, { mockAI, from = 0, frozen = [], shots, lang }) {
   const page = await open(browser, name, viewport, mockAI, lang);
   // Seed the saved progress before the page's scripts run.
@@ -562,7 +586,8 @@ function words() {
     settingsExtras(browser),
     updating(browser),
     moving(browser),
-    chimney(browser)
+    chimney(browser),
+    leaving(browser)
   ]);
   await browser.close();
   console.log(problems.length ? problems.join("\n") : "no problems");
