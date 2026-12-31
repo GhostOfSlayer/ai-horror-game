@@ -527,6 +527,42 @@ const T = {
     fake: ["Then I went home, slept in the warm, and here I am.", "Then? I never went out. I am talking to you from my bed.", "Then I sat in the snow since morning and never felt the cold."]
   },
   newsCall: (the, line) => `${the} rang before dark: “${line}”`,
+  woodIn: n => `Those you saved brought wood (${n}). They need warmth too, so the fire burns faster.`,
+  asksWood: the => `${the[0].toUpperCase() + the.slice(1)} is shivering by the fire: “I am freezing. Put a log on for me.”`,
+  giveTo: acc => `A log for ${acc}`,
+  warmed: the => `The fire rises. ${the[0].toUpperCase() + the.slice(1)} comes round: “Tonight I will look properly. Ask me and I will not be wrong.”`,
+  moreHearth: {
+    stathis: { yes: ["Stands the way our own stand. Open.", "If it were something else my hair would be up. A person."], no: ["The sheep only stand so when they smell a wolf. No.", "No. I know the night."] },
+    lenio: { yes: ["Looks like the ones who smile at me at the bakery. Open.", "Really cold. I can see it."], no: ["The eyes never blink. No!", "Hide with me. Don't open."] },
+    vaso: { yes: ["The breath steams as a person's does. Open.", "I know that look of the cold. Let them in."], no: ["The voice comes out with no breath in it. No, my chick.", "I don't like the look of it. Leave it out."] },
+    giorgis: { yes: ["I feel nothing wicked. Open.", "Spoke like a Christian. Let them in."], no: ["Something in the voice I don't like. No.", "The lamp shook while it spoke. Don't open."] },
+    antonis: { yes: ["That is how someone knocks who wants to get warm. Open.", "I know that one from my rounds. One of ours."], no: ["Smiled a bit more than you should. No.", "I don't take delivery of those. Don't open."] },
+    marina: { yes: ["What was said holds together. I would open.", "I find no contradiction. A person."], no: ["Something in the words does not fit. No.", "Too careful with them. Don't open."] },
+    fotis: { yes: ["Nobody can act the cold like that. Open.", "I was like that out there. Let them in."], no: ["Not who they say. No.", "Say what you like of me, but don't let that in."] },
+    elpida: { yes: ["I have seen frozen people. That is one. Open.", "Plain enough: a person."], no: ["Does not leave tracks as it should. No.", "I still have the shovel. Don't open."] }
+  },
+  scenes: [
+    { who: ["stathis", "fotis"], lines: ["I knew your father young. You have the same stubbornness.", "Thank you. I think."] },
+    { who: ["lenio", "marina"], lines: ["Miss, may I say the Epiphany poem?", "Softly, so they don't hear us outside."] },
+    { who: ["vaso", "giorgis"], lines: ["Father, I delivered the whole village and you baptised it.", "Let the night pass and we will count them."] },
+    { who: ["antonis", "elpida"], lines: ["When the road opens you go first and I follow.", "If you don't load me with parcels again."] },
+    { who: ["stathis", "vaso"], lines: ["Vaso, your hands are shaking.", "Watch your own. Take your tea."] },
+    { who: ["lenio", "antonis"], lines: ["Is there a letter for me?", "There is. It says go to sleep, even if you won't."] },
+    { who: ["giorgis", "marina"], lines: ["Teacher, do you believe in all this?", "I believe in whatever knocks at the door."] },
+    { who: ["elpida", "fotis"], lines: ["You walked up here? You are mad.", "I had someone to see."] }
+  ],
+  hiddenHead: "Hidden pages",
+  hidden: [
+    "The first year I kept the fire I was twenty. I opened to one I should not have. I have counted ever since.",
+    "Your grandfather used to say the kallikantzaroi are not wicked, only hungry. I believed him until that winter.",
+    "When you were little someone knocked with your voice while you slept beside me. I never told you.",
+    "The chimney remembers. Whatever you say near it, it keeps. That is why I spoke little over the twelve days.",
+    "If ever I knock, don't ask whether I died. Ask about the cup.",
+    "I left the notebook here for you to find. I knew the house would keep you."
+  ],
+  daily: "Tonight's night", dailyHead: d => `Tonight's night, ${d}. The same for everyone.`,
+  dailyPage: "Tonight the notebook has one page for everyone. Three will knock. What I wrote for the night the one you left came back holds. Your progress does not change.",
+  dailyDone: "Tonight's night is over", dailyShare: (d, marks, fire) => `Until Epiphany, the night of ${d}: ${marks} fire ${fire}%.`,
   heardHead: "What was said", heardTonight: "Tonight", heardBefore: "The night before", herName: /triantafyl[a-z]*/g,
   acc: p => p.the,
   title: "Until Epiphany", intro: "Christmas, at your grandmother's house, high in the mountains. The snow has closed the road. Someone is going to knock.",
@@ -552,6 +588,7 @@ const T = {
   asleep: "I had dozed off. I heard the door, but I didn't see who went out.",
   // What the buttons say, so that all the questions fit on a phone. The whole question is what gets asked.
   short: {
+    "What did you see on the road?": "On the road?", "Who did you see?": "Saw who?",
     "Tell me about your children.": "Children?", "Where do you live?": "Home?", "What happened to Mourgos?": "Mourgos?", "How old are you?": "Age?",
     "How are your brothers and sisters?": "Siblings?", "What are you afraid of?": "Fear?", "Who is feeding your cats?": "Cats?", "How many years have you been a midwife?": "Midwife?",
     "What happened to your leg?": "Leg?", "Did you ring the bell tonight?": "Bell?", "Where are your glasses?": "Glasses?", "Say a prayer.": "Prayer?",

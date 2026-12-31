@@ -187,6 +187,37 @@ async function covering(browser) {
   await page.close();
 }
 
+// Logs stay from night to night and are never fewer than two, a second game has another order, and tonight's night is
+// the same for everyone and keeps nothing.
+async function later(browser) {
+  const check = (ok, what) => { if (!ok) problems.push("later: " + what); };
+  const page = await open(browser, "later", { width: 360, height: 640 });
+  const begin = async (save, button = "play") => {
+    await page.evaluate(s => { localStorage.clear(); localStorage.setItem("dodeka-glossa", "el"); localStorage.setItem("dodeka-nychtes", JSON.stringify(s)); }, save);
+    await page.reload(); await page.click("#" + button); await page.click("#shut"); await ready(page);
+    return page.evaluate(() => { const { g, keep } = peek(); return { wood: g.wood, events: g.events.map(e => [e.type, e.id || e.ids, e.fake]), perm: keep.perm, keep }; });
+  };
+  for (const [save, want] of [[{ night: 3 }, 2], [{ night: 3, wood: 0 }, 2], [{ night: 3, wood: 4 }, 4], [{ night: 3, wood: 0, saved: ["stathis", "vaso", "lenio", "marina"] }, 4], [{ night: 3, wood: 99 }, 6]]) {
+    const got = (await begin(save)).wood;
+    check(got === want, `${JSON.stringify(save)} starts with ${got} logs`);
+  }
+  check((await begin({ night: 0 })).perm === null, "the first game is shuffled");
+  const again = await begin({ night: 0, done: ["keeper"] });
+  check(again.perm?.length === 9 || again.perm?.length === new Set(again.perm).size, "no new order after an ending");
+  await page.clock.install({ time: new Date("2026-12-31T21:00:00") });
+  const save = { night: 6, done: ["keeper"], saved: ["stathis"] };
+  const one = await begin(save, "daily"), two = await begin(save, "daily");
+  check(JSON.stringify(one.events) === JSON.stringify(two.events), "tonight's night is not the same twice");
+  await page.evaluate(() => { peek().g.fire = .05; });
+  await page.waitForSelector("#end:not([hidden])", { timeout: 20000 });
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem("dodeka-nychtes")));
+  check(JSON.stringify(after) === JSON.stringify(save), "tonight's night changed the progress: " + JSON.stringify(after));
+  const brag = await page.innerText("#echo");
+  check(/31\/12/.test(brag) && !/Στάθ|Λενι|Βάσ|Γιώργ|Αντών|Μαρίν|Φώτη|Ελπίδ/.test(brag), "what is shared gives someone away: " + brag);
+  console.log("later: checked");
+  await page.close();
+}
+
 // Someone let in one night and left outside on a later one is lost, and only lost. The morning says so even if
 // another was rescued. And a death on the last night starts that night again.
 async function losing(browser) {
@@ -647,7 +678,8 @@ function words() {
     moving(browser),
     chimney(browser),
     leaving(browser),
-    covering(browser)
+    covering(browser),
+    later(browser)
   ]);
   await browser.close();
   console.log(problems.length ? problems.join("\n") : "no problems");
