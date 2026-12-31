@@ -83,6 +83,55 @@ const Sound = (() => {
     s.connect(f).connect(g).connect(out); s.start(at, Math.random() * 2); s.stop(at + len);
   };
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  // A place round the house, from the left (-1) to the right (1). It goes through the bed, so that a hush takes it too.
+  const place = side => {
+    const pan = ac.createStereoPanner?.();
+    if (!pan) return bed;
+    pan.pan.value = side; pan.connect(bed);
+    return pan;
+  };
+  // Noise or a note that rises and falls softly at a place, through one filter.
+  const far = (src, type, freq, q, peak, at, len, to, rise = .3) => {
+    const f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + len * rise); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+    src.connect(f).connect(g).connect(to);
+    src.start(at); src.stop(at + len);
+  };
+  const air = () => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; return s; };
+  const note = (type, from, to, at, len) => {
+    const o = ac.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(from, at); o.frequency.exponentialRampToValueAtTime(to, at + len);
+    return o;
+  };
+  // What is heard round the house now and then. None of it is a knock or a step, which mean something in the game.
+  const AROUND = [
+    (t, to) => far(air(), "lowpass", 340, .7, .28, t, 1.6, to),                                                     // snow sliding off the roof
+    (t, to) => far(note("sawtooth", 118, 92, t, .7), "bandpass", 620, 5, .12, t, .7, to),                           // a beam
+    (t, to) => { for (const at of [0, .34, 1.3]) far(note("sawtooth", 430, 270, t + at, .18), "lowpass", 800, 1, .045, t + at, .18, to, .15); },   // a dog, far off
+    (t, to) => far(air(), "bandpass", 520 + Math.random() * 300, 3, .3, t, 2.8, to, .5),                            // wind on that side
+    (t, to) => far(note("sine", 2350, 2300, t, .5), "highpass", 900, .7, .035, t, .5, to, .03),                     // ice
+  ];
+  // A few bars on something like a lyra, over one held note, in the mode of the old songs.
+  const PHRASES = {
+    night: [[0, 1, 2, 1, 0], [4, 3, 2, 1, 2], [2, 3, 4, 3, 2, 1, 0]],
+    low: [[2, 1, 0]], warm: [[0, 2, 3, 4]], dawn: [[0, 2, 4, 5, 4, 5]],
+  };
+  const SCALE = [293.66, 311.13, 369.99, 392, 440, 587.33];
+  const play = (kind, loud) => {
+    let t = ac.currentTime + .1;
+    const notes = pick(PHRASES[kind]), begun = t;
+    notes.forEach((n, i) => {
+      const len = i === notes.length - 1 ? 2.4 : .55 + Math.random() * .35, hz = SCALE[n];
+      const o = note("sawtooth", hz * .985, hz, t, .12), shake = ac.createOscillator(), depth = ac.createGain();
+      shake.frequency.value = 5.4; depth.gain.value = hz * .009; shake.connect(depth).connect(o.frequency);
+      shake.start(t); shake.stop(t + len);
+      far(o, "lowpass", 1500, 2.2, loud, t, len, bed, .25);
+      t += len * .9;
+    });
+    for (const hz of [146.83, 220]) far(note("triangle", hz, hz, begun, 1), "lowpass", 600, .7, loud * .5, begun, t - begun + 2, bed);
+  };
+  let nextSound = 0, nextTune = 0;
   const ready = fn => (...a) => { if (ac && ac.state === "running") fn(...a); };
   return {
     start, set,
@@ -95,6 +144,15 @@ const Sound = (() => {
       const t = ac.currentTime;
       blaze.setTargetAtTime(.05 + fire * .3, t, 1); drone.setTargetAtTime(tension * (soft ? .03 : .075), t, 1.5);
     }),
+    // Called while a night goes on. It keeps its own time: a sound every while, and seldom a tune.
+    around: ready(() => {
+      const t = ac.currentTime;
+      nextSound ||= t + 6; nextTune ||= t + 20;
+      if (t < quiet) return;
+      if (t >= nextSound) { pick(AROUND)(t, place((Math.random() < .5 ? -1 : 1) * (.45 + Math.random() * .5))); nextSound = t + 9 + Math.random() * 14; }
+      if (t >= nextTune) { play("night", soft ? .025 : .035); nextTune = t + 50 + Math.random() * 45; }
+    }),
+    tune: ready(kind => play(kind, .06)),
     // Someone breathing on the other side of the door. The same for everyone, because it proves nothing.
     breath: ready((loud = .16) => { const t = ac.currentTime; swell(820, 1.4, loud, t, 1.1); swell(520, 1.6, loud * .8, t + 1.25, 1.5); }),
     crackle: ready(() => ac.currentTime > quiet && hiss("highpass", 1800 + Math.random() * 2500, 1, .05 + Math.random() * .08, ac.currentTime, .03)),

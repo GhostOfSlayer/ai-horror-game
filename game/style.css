@@ -42,6 +42,9 @@ button:disabled,input:disabled{opacity:.45;cursor:default}
 #chips{display:flex;flex-wrap:wrap;gap:6px 5px}
 #chips button{flex:1 0 auto;max-width:100%;font-size:calc(11px + 3.5px*var(--fs,1));min-height:42px;padding:4px 6px;background:none}
 #chips .hearth{border-color:#ff6a2b;color:#ffc163}
+#chips .follow{border-color:var(--snow);color:var(--snow)}
+#heardList h4{margin:8px 0 2px}
+#heardList p{margin:0 0 6px}
 #ask{display:flex;gap:8px}
 #line{flex:1;font-size:calc(16px*var(--fs,1));background:#0c0504;border:1px solid var(--line);padding:8px 12px}
 #line::placeholder{color:#a98b79}
@@ -60,6 +63,10 @@ dd{margin:0}
 #end{background:var(--bg)}
 #endArt{display:block;max-width:100%;max-height:38vh;margin:0 auto 16px;border-radius:6px}
 #tonight{font-size:calc(14px*var(--fs,1));color:var(--snow);margin:-6px 0 12px}
+#endLine{min-height:1.5em;margin:-8px 0 12px;font-style:italic;text-align:center;color:#e8c9a0}
+/* The scene is seen first, and what it meant is read after it. */
+#end.scene :is(#endText,#truths,#echo){animation:after .9s 8s both}
+@keyframes after{from{opacity:0}}
 #end>div{margin-block:auto}
 #truths{padding:0;margin:0 0 18px;list-style:none}
 #truths li{padding:10px 0;border-top:1px solid var(--line)}

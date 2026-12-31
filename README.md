@@ -42,6 +42,8 @@ Twelve nights, four endings, progress saved on your phone. Pick your language on
 
 - 12 νύχτες, καθεμία με κάτι καινούργιο
 - 4 διαφορετικά τέλη
+- Δεύτερο παιχνίδι με άλλη σειρά και κρυφές σελίδες, και «Σημερινή νύχτα» ίδια για όλους
+- Πληκτρολόγιο και πλήρης οθόνη στον υπολογιστή
 - Αποθήκευση της προόδου στο κινητό σου
 - Δωμάτιο από 3D render, χιόνι, πάγος και φλόγες με κώδικα, πορτρέτα των επισκεπτών με AI (Google Flow)
 
@@ -81,7 +83,7 @@ Plain HTML, CSS and JavaScript, no build step. To run locally, open `game/index.
 
 Test the whole game in both languages with `node test.js` (needs Playwright). The code contains spoilers.
 
-The plan of the work is in `docs/PLANO.md`.
+The plan of the work is in `docs/PLANO_MEGALI.md`.
 
 On GitHub Pages visitors answer with ready-made lines. Free AI answers only work when the game is opened inside Claude.
 

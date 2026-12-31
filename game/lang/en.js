@@ -223,7 +223,7 @@ const NIGHT_TEXT = [
   { date: "26 December", title: "The sieve", page: "Hang the sieve on the door. A person will call you mad. The other kind will stop to count the holes and never finish. Once a night, because while it hangs there the house freezes." },
   { date: "27 December", title: "Two at the door", page: "Sometimes they come two together. One will tell you not to trust the other. Talk to both. If you open while both stand there, both come in. First send the false one away, then open to the other. And if you do not hear “three”, don't be hasty: fear can take a person's tongue too. Ask what I have written beside their name. The false one will get something wrong." },
   { date: "28 December", title: "The telephone", page: "The telephone still works. If you hear on the line the one who is standing at the door, one of the two is lying. And take care: every night they listen to what you ask, and learn the right answer. Ask something you haven't asked before. Those you saved are sitting by the fire: once a night, ask them too. They are frightened and make mistakes. Only someone who knows the other well is never fooled, and I have written it beside the name." },
-  { date: "29 December", title: "The one you left", page: "What you left outside comes back. And from tonight some of them know everything I have written about each neighbour. So remember what they said when they knocked, and ask how they ended up outside: a false one may mix up its story. If every answer is right, add wood and watch. A person never draws back from the fire. One that knows it all and is not a person always does." },
+  { date: "29 December", title: "The one you left", page: "What you left outside comes back. And from tonight some of them know everything I have written about each neighbour. So ask how they ended up outside, and hear how they finish. Then ask them one more thing on top of that, only one. A false one will muddle its own story, or know what nobody outside could know, or say of the village something other than what was heard before dark. The notebook keeps what you hear. And add wood: a person never draws back from the fire." },
   { date: "30 December", title: "Ice on the glass", page: "Tonight the glass will freeze over. The fire will not show you who draws back tonight, but their mouths will betray them somewhere: in what I have written, or in their own story. About now your own voice begins to go as well. Do not waste questions: keep the sieve and the fireside for whoever you cannot get to." },
   { date: "31 December", title: "The carols", page: "In our village the carol goes: “Three kings from the East came, with three gifts they came.” Make them sing it. Whoever sings the numbers too is a person. Whoever drops them may only be frozen stiff, so ask how they ended up outside as well." },
   { date: "1 January", title: "Inside", page: "Someone went out for wood and came back. It was not the same one who came back. By now it knows by heart all I have written here. Ask each of them who was sitting beside them. People will tell the truth, and it will lie. Find who it is, and put them out. Put out the wrong one and you are left alone with it." },
@@ -500,7 +500,70 @@ const INSIDE = {
 const quoted = line => `“${line}”` + (/[.;!?…]$/.test(line) ? "" : ".");
 
 const T = {
-  code: "en", herName: /triantafyl[a-z]*/g,
+  code: "en",
+  // What can be asked on top of a story: one of these, once. The story itself says which one is worth it.
+  follow: { road: "What did you see on the road?", who: "Who did you see?", after: "And then?" },
+  followLike: { road: /(see|notice) on the (road|way)/, who: /who did you see/, after: /^and then|what happened next/ },
+  hooks: {
+    road: ["And I noticed something on the road.", "And the road was not as I know it."],
+    who: ["And someone caught my eye.", "And I did not have it to myself out there."],
+    after: ["And it did not end there.", "But that was only the start."]
+  },
+  nothingMore: { road: "Snow. Nothing else.", who: "Nobody.", after: "Then what? I knocked." },
+  // What is said of the village before dark, what agrees with it and what does not.
+  news: [
+    { report: "I went by the bridge before dark. The snow has shut it, no one can cross.", agree: ["The bridge is still shut. I came round by the stream.", "The bridge is buried in snow. I went the long way."], clash: ["I came over the bridge, clear as in summer.", "The bridge was open. I came straight across."] },
+    { report: "The church lamp went out tonight. The whole slope is dark.", agree: ["Not a light in the church. I felt my way past it.", "The church was black. I could not even make out the bell tower."], clash: ["The church lamp was shining nicely. I saw it from far off.", "Light in the church, plenty of it. It led me here."] },
+    { report: "The bakery oven was never lit today. The wood got wet.", agree: ["The bakery was cold and shut. It smelled of nothing.", "I passed the bakery. Dark, not a wisp of smoke."], clash: ["The oven was burning, I could smell warm bread all the way here.", "There was a fire at the bakery. I stopped to warm myself."] },
+    { report: "The fountain has been frozen since noon. Not a drop comes out.", agree: ["The fountain is one lump of ice.", "Icicles hanging at the fountain. No water anywhere."], clash: ["I drank from the fountain on the way. It ran as usual.", "I could hear the fountain running all along the road."] }
+  ],
+  seen: {
+    human: ["Nobody. Only snow and a lantern far off.", "A shadow behind the fence. I did not stop to look.", "Only tracks. A goat's, it seemed to me."],
+    spy: ["Nobody. Only you last night, dozing off in your chair.", "Nobody. Only your grandmother, sitting beside you tonight.", "You. Before I had even come up, I could hear you counting your logs."],
+    heard: q => `Nobody. But I heard you asking: “${q}”`
+  },
+  after: {
+    human: ["Then I saw your light and came straight here.", "Then I could not feel my feet, and came to the first door with a light.", "Then nothing good. I was cold until I got here."],
+    fake: ["Then I went home, slept in the warm, and here I am.", "Then? I never went out. I am talking to you from my bed.", "Then I sat in the snow since morning and never felt the cold."]
+  },
+  newsCall: (the, line) => `${the} rang before dark: “${line}”`,
+  woodIn: n => `Those you saved brought wood (${n}). They need warmth too, so the fire burns faster.`,
+  asksWood: the => `${the[0].toUpperCase() + the.slice(1)} is shivering by the fire: “I am freezing. Put a log on for me.”`,
+  giveTo: acc => `A log for ${acc}`,
+  warmed: the => `The fire rises. ${the[0].toUpperCase() + the.slice(1)} comes round: “Tonight I will look properly. Ask me and I will not be wrong.”`,
+  moreHearth: {
+    stathis: { yes: ["Stands the way our own stand. Open.", "If it were something else my hair would be up. A person."], no: ["The sheep only stand so when they smell a wolf. No.", "No. I know the night."] },
+    lenio: { yes: ["Looks like the ones who smile at me at the bakery. Open.", "Really cold. I can see it."], no: ["It looks like it's counting me. No!", "Hide with me. Don't open."] },
+    vaso: { yes: ["The breath steams as a person's does. Open.", "I know that look of the cold. Let them in."], no: ["The voice comes out with no breath in it. No, my chick.", "I don't like the look of it. Leave it out."] },
+    giorgis: { yes: ["I feel nothing wicked. Open.", "Spoke like a Christian. Let them in."], no: ["Something in the voice I don't like. No.", "The lamp shook while it spoke. Don't open."] },
+    antonis: { yes: ["That is how someone knocks who wants to get warm. Open.", "I know that one from my rounds. One of ours."], no: ["Smiled a bit more than you should. No.", "I don't take delivery of those. Don't open."] },
+    marina: { yes: ["What was said holds together. I would open.", "I find no contradiction. A person."], no: ["Something in the words does not fit. No.", "Too careful with them. Don't open."] },
+    fotis: { yes: ["Nobody can act the cold like that. Open.", "I was like that out there. Let them in."], no: ["Not who they say. No.", "Say what you like of me, but don't let that in."] },
+    elpida: { yes: ["I have seen frozen people. That is one. Open.", "Plain enough: a person."], no: ["Does not leave tracks as it should. No.", "I still have the shovel. Don't open."] }
+  },
+  scenes: [
+    { who: ["stathis", "fotis"], lines: ["I knew your father young. You have the same stubbornness.", "Thank you. I think."] },
+    { who: ["lenio", "marina"], lines: ["Miss, may I say the Epiphany poem?", "Softly, so they don't hear us outside."] },
+    { who: ["vaso", "giorgis"], lines: ["Father, I delivered the whole village and you baptised it.", "Let the night pass and we will count them."] },
+    { who: ["antonis", "elpida"], lines: ["When the road opens you go first and I follow.", "If you don't load me with parcels again."] },
+    { who: ["stathis", "vaso"], lines: ["Vaso, your hands are shaking.", "Watch your own. Take your tea."] },
+    { who: ["lenio", "antonis"], lines: ["Is there a letter for me?", "There is. It says go to sleep, even if you won't."] },
+    { who: ["giorgis", "marina"], lines: ["Teacher, do you believe in all this?", "I believe in whatever knocks at the door."] },
+    { who: ["elpida", "fotis"], lines: ["You walked up here? You are mad.", "I had someone to see."] }
+  ],
+  hiddenHead: "Hidden pages",
+  hidden: [
+    "The first year I kept the fire I was twenty. I opened to one I should not have. I have counted ever since.",
+    "Your grandfather used to say the kallikantzaroi are not wicked, only hungry. I believed him until that winter.",
+    "When you were little someone knocked with your voice while you slept beside me. I never told you.",
+    "The chimney remembers. Whatever you say near it, it keeps. That is why I spoke little over the twelve days.",
+    "If ever I knock, don't ask whether I died. Ask about the cup.",
+    "I left the notebook here for you to find. I knew the house would keep you."
+  ],
+  daily: "Tonight's night", dailyHead: d => `Tonight's night, ${d}. The same for everyone.`,
+  dailyPage: "Tonight the notebook has one page for everyone. Three will knock. What I wrote for the night the one you left came back holds. Your progress does not change.",
+  dailyDone: "Tonight's night is over", dailyShare: (d, marks, fire) => `Until Epiphany, the night of ${d}: ${marks} fire ${fire}%.`,
+  heardHead: "What was said", heardTonight: "Tonight", heardBefore: "The night before", herName: /triantafyl[a-z]*/g,
   acc: p => p.the,
   title: "Until Epiphany", intro: "Christmas, at your grandmother's house, high in the mountains. The snow has closed the road. Someone is going to knock.",
   aiText: "Visitors answer with AI (uses your Claude limit)", small: "Wear headphones. There are sudden scares. Progress is saved every morning.",
@@ -525,6 +588,7 @@ const T = {
   asleep: "I had dozed off. I heard the door, but I didn't see who went out.",
   // What the buttons say, so that all the questions fit on a phone. The whole question is what gets asked.
   short: {
+    "What did you see on the road?": "On the road?", "Who did you see?": "Saw who?",
     "Tell me about your children.": "Children?", "Where do you live?": "Home?", "What happened to Mourgos?": "Mourgos?", "How old are you?": "Age?",
     "How are your brothers and sisters?": "Siblings?", "What are you afraid of?": "Fear?", "Who is feeding your cats?": "Cats?", "How many years have you been a midwife?": "Midwife?",
     "What happened to your leg?": "Leg?", "Did you ring the bell tonight?": "Bell?", "Where are your glasses?": "Glasses?", "Say a prayer.": "Prayer?",
@@ -543,8 +607,8 @@ const T = {
   wanted: "Don't give me up. You opened to me then, don't shut me out now.", lastDoubt: "That's you knocking. Then who have we been sitting with all these nights?",
   shield: "Those you saved stand in front of the fire. The wind breaks against them.",
   // The same, when they were never asked what would have shown it.
-  wouldGive: { fact: " Did not know everything the notebook tells.", story: " Asked how it ended up outside, it would have mixed up its story.", fire: " Knew everything, but drew back from the fire.", alibi: " Asked who was sitting beside it, it would have lied." },
-  gaveAway: { fact: " Got something wrong that the notebook tells.", story: " Mixed up its story: one thing at the door, another when asked.", fire: " Knew everything, but drew back from the fire.", alibi: " Knew everything, but lied about who was sitting where." }, wood: n => `Add wood (${n})`,
+  wouldGive: { fact: " Did not know everything the notebook tells.", story: " Asked how it ended up outside, it would have mixed up its story.", fire: " Knew everything, but drew back from the fire.", alibi: " Asked who was sitting beside it, it would have lied.", follow: " Asked one thing more about its story, it would have given itself away." },
+  gaveAway: { fact: " Got something wrong that the notebook tells.", story: " Mixed up its story: one thing at the door, another when asked.", fire: " Knew everything, but drew back from the fire.", alibi: " Knew everything, but lied about who was sitting where.", follow: " Gave itself away when you asked one thing more." }, wood: n => `Add wood (${n})`,
   fireOut: ["The fire went out", "Something slid down the chimney. In the dark you never saw what.", "Last time you let the fire go out."],
   ring: "The telephone rings. At the same moment, there is a knock at the door.", phoneRule: name => `Both ends say they are ${name}. Only one is telling the truth. Talk to both, but remember: only the door can be opened.`,
   openDoor: "Open the door", keepShut: "Keep it shut",
@@ -626,6 +690,12 @@ const T = {
     keeper: ["The keeper", "You opened, and it really was you outside. You let yourself in, the lost word came back to you, and the kallikantzaroi left at Epiphany. You lost some people, but you saved more. In the morning the village is at your door: from next year you keep the fire, as your grandmother did."],
     empty: ["The empty village", "You opened, and it really was you outside. You are safe, and the kallikantzaroi left at Epiphany. But those you left in the snow or gave to the chimney outnumber those you saved. Nobody comes to find you. The village doors hang open."]
   },
+  endLines: {
+    keeper: ["The wood catches.", "They come, one by one.", "Epiphany is breaking."],
+    empty: ["No one feeds the fire.", "The door opened by itself.", "Snow on the floor."],
+    grandma: ["Three knocks. Yours.", "“Come in.”", "The fire knows you."],
+    chimney: ["It is cold outside.", "Look in through the glass.", "Something is coming down.", "It sits where you sat."],
+  },
   endingsHead: n => `Endings: ${n} of 4`,
   tonight: (n, title) => `Tonight: night ${n}, ${title}`, epiphany: "Today is Epiphany.",
   endingHint: { chimney: "On the last night, don't open.", grandma: "Leave nobody in the snow, and give nobody to the chimney.", keeper: "Lose some, but save more.", empty: "Lose more than you save." },
@@ -643,6 +713,8 @@ const T = {
   settings: "Settings", volume: "Sound volume", calm: "Gentler scares, slower fire", buzz: "Vibrate on knocks",
   share: "Share", copied: "Copied",
   how: "How to play",
+  fullscreen: "Full screen (F)",
+  howKeys: ["Keyboard", "O open, X send away (both pressed twice). 1 to 9 the ready questions, Enter to type. W wood, K sieve, B blow, N notebook, ← → switch visitor, P or Esc pause, H how to play, S settings, D tonight’s night, F full screen."],
   howto: [
     ["Listen", "Someone knocks and says who they are. It may be a neighbour, or a kallikantzaros with the neighbour's voice."],
     ["Ask", "You have three questions for each visitor, and on some nights only two. On two nights your own voice goes as well, and your questions are counted for everyone together. A kallikantzaros cannot say “three”. Ask something whose answer holds it."],

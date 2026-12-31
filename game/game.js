@@ -22,7 +22,8 @@
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
     for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", T[el.dataset.label]);
     for (const b of document.querySelectorAll(".langs button")) b.setAttribute("aria-pressed", b.value === T.code);
-    $("howList").replaceChildren(...T.howto.map(([head, text]) => {
+    const rows = matchMedia("(pointer:fine)").matches ? [...T.howto, T.howKeys] : T.howto;
+    $("howList").replaceChildren(...rows.map(([head, text]) => {
       const li = document.createElement("li"), b = document.createElement("b");
       b.textContent = head; li.append(b, text); return li;
     }));
@@ -39,7 +40,7 @@
   let paused = null, unpause;   // a promise while the game is paused, and what fulfils it
 
   // ---------- what is kept between nights (written only at dawn or death) ----------
-  const fresh = () => ({ night: 0, saved: [], frozen: [], lines: [], death: {}, handed: false, lunges: 0, gone: 0, done: [], top: 0, at: {} });
+  const fresh = () => ({ night: 0, saved: [], frozen: [], wood: 2, perm: null, pages: 0, lines: [], notes: null, death: {}, handed: false, lunges: 0, gone: 0, done: [], top: 0, at: {} });
   let keep = fresh();
   try { keep = { ...keep, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
   const OLD_ENDINGS = { "Η θέση στην καμινάδα": "chimney", "Η Τριανταφυλλιά": "grandma", "Ο φύλακας": "keeper", "Το άδειο χωριό": "empty" };
@@ -54,8 +55,17 @@
     lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null });
   const scare = x => { if (!prefs.calm) Scene.scare = x; };
   const person = id => PEOPLE.find(p => p.id === id);
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  // Chance goes through here, so that tonight's night can be dealt the same to everyone.
+  let rnd = Math.random;
+  const seeded = seed => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = (t + Math.imul(t ^ t >>> 7, 61 | t)) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const dealt = (seed, make) => { const was = rnd; if (seed) rnd = seeded(seed); try { return make(); } finally { rnd = was; } };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const shuffle = a => a.map(x => [rnd(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   const acc = p => T.acc(p);
   const ALL = () => PEOPLE.map(p => p.id);
   // What has been heard so far, kept apart from progress: a replayed night or a new game sounds different too.
@@ -70,7 +80,7 @@
   const questions = () => NIGHTS[g.night].few ? 2 : 3;
   // On some nights the player's voice gives out: so many questions for everyone together.
   const spent = v => v.asked >= questions() || g.voice === 0;
-  const chance = x => Math.random() < x;
+  const chance = x => rnd() < x;
   // From the fifth night a false one may know all that the notebook says, and something else gives it away.
   // Each night can still be told: whoever answers both facts and their own story rightly is human, unless
   // they draw back from the fire. At most one a night is given away by the fire alone.
@@ -80,28 +90,35 @@
     if (type === "inside") return "alibi";
     if (!learned() || p.id === "grandma") return "fact";
     if (night.mute) return "knocks";
-    if (g.night === 4 && !g.taught) { g.taught = true; return "story"; }   // the page of that night speaks of it
-    if (!night.frost && !g.shy && chance(night.few ? .5 : .3)) { g.shy = true; return "fire"; }
-    if (night.few) return "story";
-    return chance(.5) ? "story" : "fact";
+    if (g.night === 4 && !g.taught) { g.taught = true; return "follow"; }   // the page of that night speaks of it
+    // Most are found out only by the one thing more that their own story invites. So that no order of questions
+    // settles everyone, the other ways are kept few.
+    if (!night.frost && !g.shy && chance(.08)) { g.shy = true; return "fire"; }
+    const x = rnd();
+    if (x < .06) return "story";
+    if (x < .11 && !night.few && !night.voice) return "fact";
+    return "follow";
   }
   // When the fire flares: a person never draws back from it.
   function drawnTo(fake, kind) {
     if (kind === "fire") return "back";
-    const x = Math.random();
-    return x < (fake ? .3 : .6) ? "near" : fake && x > .7 ? "back" : "still";
+    const x = rnd();
+    return x < (fake ? .3 : .6) ? "near" : fake && !learned() && x > .7 ? "back" : "still";
   }
   // From the third night some visitors have a shadow or a hand to be seen at the glass. It is wrong only on a
   // false one, and not always. The notebook says nothing of it, and there is always another way to tell.
   function detailOf(p, fake) {
     if (g.night < 2 || p.id === "grandma" || NIGHTS[g.night].frost || !chance(.6)) return {};
-    return { detail: chance(.5) ? "hand" : "shadow", wrong: fake && chance(.6) };
+    return { detail: chance(.5) ? "hand" : "shadow", wrong: fake && chance(learned() ? .1 : .6) };
   }
   // tales: what agrees with the greeting and what does not, for those who gave a reason for being outside.
   const speaker = (p, fake, tab, tales) => {
     const shaken = !fake && !early() && chance(.5);   // too frightened to get the word out
     const kind = fake ? tell(p) : "";
-    return { ...p, fake, tab, kind, tale: tales?.[kind === "story" ? 1 : 0], visit: visitsOf(p.id), asked: 0, history: [], knows: true, shaken, sings: !fake && !shaken,
+    // A story told on a learned night ends so as to invite one question more. People and the others end theirs alike.
+    const hook = learned() && tales && !NIGHTS[g.night].mute && g.events[g.n - 1]?.type !== "inside" ? pick(["road", "who", "after"]) : "";
+    const tale = tales?.[kind === "story" ? 1 : 0];
+    return { ...p, fake, tab, kind, hook, tale: hook ? `${tale} ${pick(T.hooks[hook])}` : tale, visit: visitsOf(p.id), asked: 0, history: [], knows: true, shaken, sings: !fake && !shaken,
       names: !fake && p.id !== "grandma" && chance(g.night < 9 ? .2 : .5),   // calls the grandmother by her name
       slip: fake && (early() || chance(.4)),                                                               // lets one strange line out
       leans: early() ? fake : chance(fake ? .45 : .2), shivers: early() ? !fake : chance(fake ? .4 : .8),
@@ -110,7 +127,8 @@
   // Which facts of the notebook a false one gets wrong: from the third night only one, the one asked less so far.
   function faults(p) {
     const topics = shuffle(Object.keys(p.facts)), times = i => heard.asked[`${p.id}/${i}`] || 0;
-    return early() ? topics : topics.sort((a, b) => times(a) - times(b)).slice(0, 1);
+    // From the fifth night, one question is all there may be room for: both facts are wrong then.
+    return early() || learned() ? topics : topics.sort((a, b) => times(a) - times(b)).slice(0, 1);
   }
   // The grandmother's own name may be spoken by the player without cost.
   const playerSaysThree = t => saysThree(plain(t).replace(T.herName, ""));
@@ -130,9 +148,29 @@
     if (v.slip && !(v.slipped && !early())) { v.slipped = true; return turn(key + "/slip", fake); }
     return turn(key, human.filter(l => hasName(l) ? v.names : !saysThree(l) || !v.fake && !v.shaken));
   }
+  // Which of the three things more is being asked, if any.
+  const followOf = (v, text) => v.hook && Object.keys(T.followLike).find(k => T.followLike[k].test(plain(text)));
+  // One thing more about the story. Only what the story pointed at has anything in it, and only one is answered.
+  function followUp(v, which) {
+    if (v.followed) return T.nothingMore[which];
+    v.followed = true;
+    if (which !== v.hook) return T.nothingMore[which];
+    const lies = v.fake && v.kind === "follow";
+    if (lies) v.caught = true;
+    if (which === "road") {
+      const news = T.news[g.news ?? 0];
+      return turn("road/" + (g.news ?? 0) + (lies ? "/clash" : "/agree"), lies ? news.clash : news.agree);
+    }
+    if (which === "after") return turn(lies ? "after/fake" : "after/human", lies ? T.after.fake : T.after.human);
+    if (!lies) return turn("seen/human", T.seen.human);
+    // What it heard down the chimney, if there is anything to have heard.
+    const asked = g.said.concat(keep.lines).filter(l => !playerSaysThree(l));
+    return asked.length && chance(.4) ? T.seen.heard(pick(asked)) : turn("seen/spy", T.seen.spy);
+  }
   // A ready-made answer.
   function readyReply(v, text) {
-    const t = plain(text), n = topicOf(v, text);
+    const t = plain(text), n = topicOf(v, text), more = followOf(v, text);
+    if (more) return followUp(v, more);
     // caught: a false one has said the thing that gives it away, so the morning can say that it did.
     if (v.tale && T.story.test(t)) { if (v.kind === "story") v.caught = true; return v.tale; }
     if (v.witness && T.beside.test(t)) { v.caught = true; return v.witness; }
@@ -156,10 +194,23 @@
 
   const swallow = (text, words) => text.replace(words, w => playerSaysThree(w) ? "" : w);
 
+  // ---------- a second game ----------
+  // Once an ending has been found, the neighbours change places: other visitors, other pairs, in another order.
+  // The mute night stays, because only some can answer it, and so does whoever comes last.
+  function nightOf(n) {
+    const night = NIGHTS[n], p = keep.perm;
+    if (!p || night.mute) return night;
+    const map = id => p[ALL().indexOf(id)] || id;
+    const events = night.events.map(e => e.ids ? { ...e, ids: e.ids.map(map) } : e.id ? { ...e, id: map(e.id) } : e);
+    if (events.every(e => e.type === "one")) events.push(...events.splice(0, 1 + n % 2));
+    return { ...night, events };
+  }
+  const isOrder = p => Array.isArray(p) && p.length === PEOPLE.length && new Set(p).size === p.length && p.every(id => ALL().includes(id));
+
   // ---------- choosing a night ----------
   // "at" keeps who was in the house as each night began, so that going back to one finds them as they were.
   // "top" is the furthest night reached: going back does not lose it.
-  const house = x => ({ saved: [...x.saved], frozen: [...x.frozen], handed: x.handed });
+  const house = x => ({ saved: [...x.saved], frozen: [...x.frozen], handed: x.handed, wood: x.wood ?? 2 });
   const reached = () => Math.min(NIGHTS.length - 1, Math.max(keep.top || 0, keep.night));
   function nights() {
     $("nightList").replaceChildren(...NIGHTS.slice(0, reached() + 1).map((x, i) => {
@@ -190,6 +241,7 @@
     $("restart").hidden = !keep.night && !keep.done.length;
     $("restart").textContent = T.restart;
     $("pick").hidden = !reached();
+    $("daily").hidden = !keep.done.length;
     $("wood").textContent = T.wood(2);
     $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false; Sound.mood(.3, 0);
     calmScene(); Scene.frost = false;
@@ -272,6 +324,19 @@
       b.onclick = () => question(t);
       return b;
     }));
+    if (g.asker && g.wood && !g.sure) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "hearth"; b.textContent = T.giveTo(acc(person(g.asker)));
+      b.onclick = warm;
+      $("chips").prepend(b);
+    }
+    // Once the story has been told, the three things more that can be asked about it, until one is.
+    if (v.hook && !v.followed && used.has(T.storyAsk)) for (const t of Object.values(T.follow).reverse()) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "follow"; b.textContent = t;
+      b.onclick = () => question(t);
+      $("chips").prepend(b);
+    }
     if (g.night >= 3 && !g.advised && ["one", "phone", "return"].includes(g.events[g.n - 1].type) && fireside().length) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "hearth"; b.textContent = T.hearthAsk;
@@ -279,10 +344,12 @@
       $("chips").prepend(b);
     }
     if (v.order.length > 3) for (const b of $("chips").children) { b.setAttribute("aria-label", b.textContent); b.textContent = T.short[b.textContent] || b.textContent; }
+    // More buttons take room from the talk: what was last said stays in sight.
+    $("log").scrollTop = 1e6;
   }
   // Those who were let in and are sitting by the fire now. Whoever has yet to knock tonight is not there.
   function fireside() {
-    const later = NIGHTS[g.night].events.flatMap(e => e.ids || [e.id]).filter(id => !g.entered.includes(id));
+    const later = g.tonight.events.flatMap(e => e.ids || [e.id]).filter(id => !g.entered.includes(id));
     return [...new Set(g.saved)].filter(id => !later.includes(id) && !g.hurt.includes(id) && !g.list.some(v => v.id === id));
   }
   const fromHearth = (id, line) => { g.heardFrom.push(id); add(T.fromHearth(person(id).the, line), "note"); };
@@ -295,10 +362,18 @@
     for (const id of shuffle(fireside()).sort((a, b) => (b === friend) - (a === friend)).slice(0, 3)) {
       await wait(700);
       if (me !== run || g.over) return;
-      const human = id === friend || chance(.75) ? !v.fake : v.fake;
-      fromHearth(id, person(id).hearth[human ? "yes" : "no"]);
+      const human = id === friend || id === g.sure || chance(.75) ? !v.fake : v.fake, say = human ? "yes" : "no";
+      fromHearth(id, turn(`hearth/${id}/${say}`, [person(id).hearth[say], ...T.moreHearth[id][say]]));
     }
     g.busy = false; chips(); controls(true);
+  }
+  // A log for whoever asked: they look closely tonight, and will not be wrong about the door.
+  function warm() {
+    if (!g || g.busy || g.over || g.sure || !g.wood) return;
+    g.wood--; g.sure = g.asker; g.hurt = g.hurt.filter(id => id !== g.asker);
+    Sound.log(); heat(5);
+    add(T.warmed(person(g.asker).the), "note");
+    chips(); controls(true);
   }
   function tabs() {
     Scene.sel = current();
@@ -339,32 +414,56 @@
 
   // ---------- the notebook ----------
   function notebook(n) {
-    $("page").textContent = NIGHT_TEXT[n].page;
-    $("older").hidden = !n;
+    $("page").textContent = g?.daily ? T.dailyPage : NIGHT_TEXT[n].page;
+    $("older").hidden = !n || !!g?.daily;
     $("older").open = false;
     $("oldPages").replaceChildren(...NIGHT_TEXT.slice(0, n).map(x => {
       const p = document.createElement("p"); p.textContent = x.page; return p;
     }).reverse());
-    const known = new Set(NIGHTS.slice(0, n + 1).flatMap(x => x.events.flatMap(e => e.ids || (e.id ? [e.id] : []))));
+    const known = new Set(NIGHTS.slice(0, n + 1).map((_, i) => nightOf(i)).concat(g?.daily ? [g.tonight] : []).flatMap(x => x.events.flatMap(e => e.ids || (e.id ? [e.id] : []))));
     $("people").replaceChildren(...PEOPLE.filter(p => known.has(p.id)).flatMap(p => {
       const t = document.createElement("dt"), d = document.createElement("dd");
       t.textContent = p.name; d.textContent = n >= 3 ? `${p.note} ${T.knownBy(p, person(BOND[p.id]))}` : p.note; return [t, d];
     }));
+    heardPages(n);
+    const found = keep.done.length ? T.hidden.slice(0, keep.pages) : [];
+    $("hidden").hidden = !found.length;
+    $("hiddenList").replaceChildren(...found.map(text => { const p = document.createElement("p"); p.textContent = text; return p; }));
     $("notebook").hidden = false;
     $("notebook").scrollTop = 0;
+  }
+
+  // What has been said, kept by the notebook so that nothing has to be learned by heart.
+  function heardPages(n) {
+    const before = keep.notes?.night === n - 1 ? keep.notes.lines : [], tonight = g && g.night === n && !g.over ? g.notes : [];
+    $("heard").hidden = !before.length && !tonight.length;
+    $("heardList").replaceChildren(...[[T.heardTonight, tonight], [T.heardBefore, before]].filter(x => x[1].length).flatMap(([head, lines]) => {
+      const h = document.createElement("h4");
+      h.textContent = head;
+      return [h, ...lines.map(l => { const p = document.createElement("p"); p.textContent = l; return p; })];
+    }));
   }
 
   // ---------- the night ----------
   // Who is fake among the plain visitors: at least one, and not all of them.
   function cast(night) {
     const plainOnes = night.events.filter(e => e.type === "one").length;
-    const fakes = plainOnes > 1 ? 1 + Math.floor(Math.random() * (plainOnes - 1)) : (Math.random() < .5 ? 1 : 0);
+    const fakes = plainOnes > 1 ? 1 + Math.floor(rnd() * (plainOnes - 1)) : (rnd() < .5 ? 1 : 0);
     const roles = shuffle([...Array(plainOnes)].map((_, i) => i < fakes));
     let i = 0;
     return night.events.map(e => e.type === "one" ? { ...e, fake: roles[i++] } : e);
   }
 
-  async function begin() {
+  // Never fewer than two logs, so that no night can be out of reach. Those by the fire gather a little more.
+  const MOST_LOGS = 6;
+  const gathered = () => Math.min(2, Math.floor(new Set(keep.saved).size / 2));
+  const logs = () => Math.min(MOST_LOGS, Math.max(2, keep.wood ?? 2) + gathered());
+  // Tonight's night is dealt from the date: the same visitors, the same false ones, for everyone. It keeps nothing.
+  const today = () => { const d = new Date(Date.now() - 6 * 36e5); return { seed: d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), date: `${d.getDate()}/${d.getMonth() + 1}` }; };
+  const DAILY_NIGHT = 4;
+
+  async function begin(daily) {
+    daily = daily === true ? today() : null;
     Sound.start();
     useAI = false;
     if (ask && $("ai").checked) {
@@ -373,12 +472,14 @@
       try { await ask(T.aiPing); useAI = true; } catch {}
       $("play").disabled = false;
     }
-    const me = ++run, n = keep.night, night = NIGHTS[n];
-    Analytics.once(`night-${n + 1}`);
-    g = { night: n, events: cast(night), n: 0, list: [], sel: 0, fire: 80, wood: 2, humans: 0, welcomed: 0, over: false, busy: true,
-      said: [], met: [], entered: [], hurt: [], heardFrom: [], advised: false, voice: night.voice,
+    const me = ++run, n = daily ? DAILY_NIGHT : keep.night;
+    if (!daily && keep.done.length && !keep.perm) { keep.perm = shuffle(ALL()); store(); }
+    const night = daily ? { events: dealt(daily.seed, () => shuffle(ALL()).slice(0, 3).map(id => ({ type: "one", id }))) } : nightOf(n);
+    if (!daily) Analytics.once(`night-${n + 1}`);
+    g = { daily, night: n, tonight: night, events: dealt(daily?.seed, () => cast(night)), n: 0, list: [], sel: 0, fire: 80, wood: daily ? 2 : logs(), humans: 0, welcomed: 0, over: false, busy: true,
+      notes: [], said: [], met: [], entered: [], hurt: [], heardFrom: [], advised: false, voice: night.voice,
       // Older saves could hold someone in both lists: whoever was left out later is lost.
-      saved: keep.saved.filter(id => !keep.frozen.includes(id)), frozen: [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
+      saved: daily ? [] : keep.saved.filter(id => !keep.frozen.includes(id)), frozen: daily ? [] : [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
     calmScene(); Object.assign(Scene, { frost: !!night.frost, near: 0, target: 0, shake: 0 });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     struggling(false);
@@ -388,13 +489,14 @@
     heat(0); controls(false);
     $("start").hidden = $("end").hidden = true; $("pause").hidden = $("fire").hidden = false;
     if ($("ai").checked && ask && !useAI) add(T.aiFail, "note");
-    add(T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
+    add(daily ? T.dailyHead(daily.date) : T.nightHead(NIGHT_TEXT[n].date, n + 1, NIGHT_TEXT[n].title), "note");
+    if (!daily && gathered()) add(T.woodIn(gathered()), "note");
     // Said while the rules are new. Later the warning before the last knock is enough.
     if (n < 2) add(T.mustLetIn, "note");
     if (night.few) add(T.few, "note");
     if (night.voice) add(T.voice(night.voice), "note");
     // Kept as it was said, so it is left out if the language has changed since.
-    if (keep.death[n] && /[α-ω]/i.test(keep.death[n]) === (T.code === "el")) add(T.whisper(keep.death[n]), "note");
+    if (!daily && keep.death[n] && /[α-ω]/i.test(keep.death[n]) === (T.code === "el")) add(T.whisper(keep.death[n]), "note");
     $("shut").textContent = T.shut;
     notebook(n);
     await new Promise(r => $("shut").addEventListener("click", r, { once: true }));
@@ -402,11 +504,32 @@
     // Someone who was let in has a word to say at nightfall. Not on the night when one of them is false.
     if (n && night.events[0].type !== "inside" && night.events[0].type !== "self") {
       const who = fireside();
-      if (who.length) { const id = pick(who); fromHearth(id, turn(`hearth/${id}`, person(id).hearth.night)); }
+      const scenes = T.scenes.filter(x => x.who.every(id => who.includes(id)));
+      if (scenes.length && chance(.7)) {
+        const scene = pick(scenes);
+        scene.who.forEach((id, i) => fromHearth(id, scene.lines[i]));
+      } else if (who.length) { const id = pick(who); fromHearth(id, turn(`hearth/${id}`, person(id).hearth.night)); }
       else if (!g.saved.length) add(T.hearthEmpty, "note");
     }
+    village(night);
+    // Now and then one of them asks for a log of their own. Nothing is owed: it can be left unanswered.
+    const cold = fireside();
+    if (n >= 2 && cold.length && chance(.35)) { g.asker = pick(cold); add(T.asksWood(person(g.asker).the), "note"); }
     next(me);
   }
+
+  // What someone tells of the village before dark, on the nights when the false ones know the notebook. A false one
+  // may later say otherwise.
+  function village(night) {
+    if (!learned() || night.mute || !night.events.some(e => e.type === "one" || e.type === "return")) return;
+    g.news = Math.floor(dealt(g.daily?.seed, () => rnd()) * T.news.length);
+    const tonight = night.events.flatMap(e => e.ids || [e.id]), free = id => !tonight.includes(id) && !g.frozen.includes(id);
+    const inside = fireside().filter(free), line = T.news[g.news].report;
+    const who = person(pick(inside.length ? inside : ALL().filter(free).length ? ALL().filter(free) : ALL()));
+    if (inside.length) fromHearth(who.id, line); else add(T.newsCall(who.the, line), "note");
+    note(who.name, line);
+  }
+  const note = (name, line) => { g.notes.push(`${name}: «${line}»`); };
 
   async function knock(times, me) {
     for (let i = 0; i < times; i++) {
@@ -433,7 +556,7 @@
   // Sets up who is at the door for one event. Returns the speakers.
   function arrive(e) {
     if (e.type === "one") {
-      const p = person(e.id), hellos = [p.hello, ...p.more], i = visitsOf(p.id) % hellos.length;
+      const p = person(e.id), hellos = [p.hello, ...p.more], i = (g.daily ? g.daily.seed : visitsOf(p.id)) % hellos.length;
       return [{ ...speaker(p, e.fake, undefined, p.tales[i]), hello: hellos[i] }];
     }
     if (e.type === "pair") {
@@ -449,7 +572,7 @@
     }
     if (e.type === "return") {
       // Never someone who knocks on their own account tonight: three of the same neighbour reads as a bug.
-      const tonight = NIGHTS[g.night].events.map(x => x.id), free = id => !tonight.includes(id);
+      const tonight = g.tonight.events.map(x => x.id), free = id => !tonight.includes(id);
       const left = g.frozen.filter(free), inside = g.saved.filter(free);
       // Nor someone who has just spoken from beside the fire, if there is anyone else.
       const silent = inside.filter(id => !g.heardFrom.includes(id));
@@ -520,7 +643,7 @@
     g.busy = true; controls(false); $("chips").replaceChildren(); $("tabs").hidden = true;
     await wait(1600);
     if (me !== run || g.over) return;
-    g.list = arrive(e); g.sel = 0;
+    g.list = dealt(g.daily && g.daily.seed * 10 + g.n, () => arrive(e)); g.sel = 0;
     for (const id of new Set(g.list.map(x => x.id))) heard.seen[id] = visitsOf(id) + 1;
     remember();
     const v = g.list[0], night = NIGHTS[g.night];
@@ -554,7 +677,7 @@
         hello = who.hello;
         if (who === g.list[1]) hello += T.rival(who.rival.the);
       }
-      if (hello) { who.history.push({ text: hello }); await speak(hello, who, me); }
+      if (hello) { who.history.push({ text: hello }); if (learned()) note(who.tab || who.name, hello); await speak(hello, who, me); }
       else { await knock(1, me); add(T.mute, "note"); }
     }
     if (me !== run || g.over) return;
@@ -669,7 +792,7 @@
       return saysThree(text) ? T.chimneyShush : T.chimneyEcho(pick(keep.lines.length ? keep.lines : [text]));
     }
     // What decides who is who is always a ready line, so that the signs stay fair with AI too.
-    const topic = topicOf(v, text), ruled = v.id === "grandma" || v.tale && T.story.test(plain(text)) || v.witness && T.beside.test(plain(text)) || topic >= 0 && (v.facts[topic] || isWord(v, topic));
+    const topic = topicOf(v, text), ruled = v.id === "grandma" || followOf(v, text) || v.tale && T.story.test(plain(text)) || v.witness && T.beside.test(plain(text)) || topic >= 0 && (v.facts[topic] || isWord(v, topic));
     if (!useAI || ruled) { await wait(500 + Math.random() * 600); return inside(readyReply(v, text)); }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
     const extra = [
@@ -732,6 +855,7 @@
       dots.remove();
       if (g.over) return;
       v.history.push({ text: out });
+      if (learned() && (followOf(v, text) || T.story.test(plain(text)))) note(v.tab || v.name, out);
       if (saysThree(out)) v.said = true;   // it counts even if they were asked something else since
       hint(v.said ? "said" : v.asked >= questions() ? "decide" : "more");
       // A small tell: after the last question the head leans, more often on a false one.
@@ -1030,8 +1154,22 @@
       return li;
     }));
   }
+  // The scene of an ending says when something happens in it, and is answered with a sound and a few words.
+  const ENDING_SOUNDS = {
+    keeper: { fire: () => Sound.log(), gather: () => { Sound.step(-.7); setTimeout(() => Sound.step(.7), 600); }, dawn: () => Sound.tune("dawn") },
+    empty: { fire: () => Sound.crackle(), door: () => Sound.creak(), out: () => { Sound.gust(); Sound.tune("low"); } },
+    grandma: { knock: () => [0, 550, 1100].forEach(ms => setTimeout(Sound.knock, ms)), door: () => Sound.creak(), inside: () => { Sound.log(); Sound.tune("warm"); } },
+    chimney: { outside: () => Sound.gust(), turn: () => Sound.hush(2.4), comes: () => Sound.drag(), eyes: () => { Sound.breath(.3); Sound.tune("low"); } },
+  };
+  Scene.oncue = (kind, name) => {
+    const at = Scene.cues[kind].findIndex(c => c[1] === name);
+    $("endLine").textContent = T.endLines[kind][at] || "";
+    ENDING_SOUNDS[kind]?.[name]?.();
+  };
   function show(heading, text, echo, button, art) {
     $("endArt").hidden = !art;
+    $("endLine").hidden = !art; $("endLine").textContent = "";
+    $("end").classList.toggle("scene", !!art && !prefs.calm);
     if (art) Scene.art($("endArt"), art, [...new Set(g.saved)]);
     $("endTitle").textContent = heading; $("endText").textContent = text;
     $("echo").textContent = echo; $("again").textContent = button;
@@ -1049,7 +1187,7 @@
     if (g.over) return;
     const me = run;
     g.over = true; controls(false); struggling(false); $("wood").disabled = $("pause").hidden = true;
-    keep.death[g.night] = memory; store();
+    if (!g.daily) { keep.death[g.night] = memory; store(); }
     document.activeElement?.blur();
     $("notebook").hidden = $("feedback").hidden = true;
     if (how === "dark") {
@@ -1092,11 +1230,14 @@
       await wait(1700);
     }
     brag = T.bragDeath(g.night + 1);
+    if (me === run && g.daily) return dailyEnd(heading, text);
     if (me === run) show(heading, text, "", T.again);
   }
   function commit() {
-    keep.saved = g.saved; keep.frozen = g.frozen; keep.handed = g.handed;
+    keep.saved = g.saved; keep.frozen = g.frozen; keep.handed = g.handed; keep.wood = Math.min(MOST_LOGS, g.wood);
+    if (keep.done.length) keep.pages = Math.min(T.hidden.length, (keep.pages || 0) + 1);
     keep.lines = keep.lines.concat(g.said).slice(-60);
+    keep.notes = { night: g.night, lines: g.notes.slice(-12) };
     delete keep.death[g.night];
   }
   let brag = "";
@@ -1109,12 +1250,22 @@
     try { await navigator.clipboard.writeText(text); button.textContent = T.copied; }
     catch { $("echo").textContent = text; }
   }
+  // What is shared says how it went and nothing about who was who.
+  function dailyEnd(heading, text) {
+    const marks = g.events.map((_, i) => {
+      const v = g.met[i];
+      return !v?.choice ? "⬛" : (v.choice === "open") !== v.fake ? "✅" : "❌";
+    }).join("");
+    brag = T.dailyShare(g.daily.date, marks, Math.round(g.fire));
+    show(heading, text, brag, T.toStart);
+  }
   async function dawn(me) {
     // Refusing everyone is not a way through.
     if (g.humans && !g.welcomed) return die(...T.alone, "dark");
     g.over = $("pause").hidden = true; Object.assign(Scene, { visitor: null, second: null }); $("chips").replaceChildren(); $("tabs").hidden = true;
     add(T.rooster, "note");
     for (let i = 0; i <= 60; i++) { if (me !== run) return; Scene.dawn = i / 60; await wait(40); }
+    if (g.daily) return dailyEnd(T.dailyDone, "");
     commit(); keep.night = g.night + 1; keep.top = reached(); keep.at[keep.night] = house(keep); store();
     Analytics.once(`dawn-${g.night + 1}`);
     // The best line to steal is a long one that the player wrote.
@@ -1132,7 +1283,7 @@
     Analytics.once(`ending-${end}`);
     const found = keep.done.length;
     // Every night has been reached, so all of them stay open to choose.
-    keep = { ...fresh(), done: keep.done, top: NIGHTS.length - 1, at: keep.at }; store();
+    keep = { ...fresh(), done: keep.done, pages: keep.pages, top: NIGHTS.length - 1, at: keep.at }; store();
     brag = T.bragEnd(found);
     show(...T.endings[end], T.found(found), T.toStart, end);
   }
@@ -1243,10 +1394,13 @@
       const known = (list, ids) => list.filter(id => ids.includes(id)).slice(0, 100);
       return {
         night: x.night, top: Number.isInteger(x.top) && x.top > x.night && x.top < NIGHTS.length ? x.top : x.night,
-        at: Object.fromEntries(Object.entries(x.at || {}).filter(([n]) => NIGHTS[n]).map(([n, h]) => [n, { saved: known(h.saved, ALL()), frozen: known(h.frozen, ALL()), handed: h.handed === true }])),
+        at: Object.fromEntries(Object.entries(x.at || {}).filter(([n]) => NIGHTS[n]).map(([n, h]) => [n, { saved: known(h.saved, ALL()), frozen: known(h.frozen, ALL()), handed: h.handed === true, wood: Number.isInteger(h.wood) ? Math.min(MOST_LOGS, h.wood) : 2 }])),
+        wood: Number.isInteger(x.wood) && x.wood >= 0 ? Math.min(MOST_LOGS, x.wood) : 2, perm: isOrder(x.perm) ? x.perm : null,
+        pages: Number.isInteger(x.pages) && x.pages > 0 ? Math.min(T.hidden.length, x.pages) : 0,
         handed: x.handed === true, lunges: x.lunges > 0 ? 2 : 0, gone: x.gone > 0 ? 3 : 0,
         saved: known(x.saved, ALL()), frozen: known(x.frozen, ALL()), done: [...new Set(known(x.done, Object.keys(T.endings)))],
         lines: x.lines.filter(l => typeof l === "string").slice(-60).map(l => l.slice(0, 80)),
+        notes: Number.isInteger(x.notes?.night) && Array.isArray(x.notes.lines) ? { night: x.notes.night, lines: x.notes.lines.filter(l => typeof l === "string").slice(-12).map(l => l.slice(0, 400)) } : null,
         death: Object.fromEntries(Object.entries(x.death).filter(([n, m]) => NIGHTS[n] && typeof m === "string").map(([n, m]) => [n, m.slice(0, 200)]))
       };
     } catch { return null; }
@@ -1360,6 +1514,36 @@
     return true;
   }
   addEventListener("keydown", e => { if (e.key === "Escape" && $("feedback").hidden) back(); });
+  // The whole window of a computer. Not every browser allows it, and then the button is not there.
+  const canFill = !!document.documentElement.requestFullscreen && document.fullscreenEnabled;
+  const fill = () => { if (!canFill) return; (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); };
+  $("full").hidden = !canFill || !matchMedia("(pointer:fine)").matches;
+  $("full").onclick = fill;
+  // A key for everything. They go by their place on the keyboard, so they work with Greek letters on as well.
+  const KEYS = { KeyO: "open", KeyX: "away", KeyN: "book", KeyW: "wood", KeyK: "sieve", KeyB: "blow", KeyP: "pause" };
+  const MENU = { KeyD: "daily", KeyH: ["startHow", "pausedHow"], KeyS: ["startSettings", "pausedSettings"] };
+  const press = id => { const b = $(id); if (b && !b.disabled && b.getClientRects().length) { b.click(); return true; } };
+  addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.matches("input:not([type=checkbox]):not([type=range]),textarea,select")) return;
+    if (e.code === "KeyF") return fill();
+    const sheet = [...document.querySelectorAll(".sheet")].find(x => !x.hidden);
+    if (sheet) {
+      if (e.code === "KeyN" && sheet.id === "notebook") press("shut");
+      else if (e.code === "KeyP" && sheet.id === "paused") press("resume");
+      else if (e.code === "Enter" && e.target === document.body) press({ start: "play", end: "again" }[sheet.id]);
+      else if (MENU[e.code] && (sheet.id === "start" || sheet.id === "paused")) [MENU[e.code]].flat().some(press);
+      return;
+    }
+    const digit = /^(Digit|Numpad)([1-9])$/.exec(e.code);
+    if (digit) $("chips").children[digit[2] - 1]?.click();
+    else if (KEYS[e.code]) press(KEYS[e.code]);
+    else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+      const tabs = [...$("tabs").children];
+      if ($("tabs").hidden || !tabs.length) return;
+      const now = tabs.findIndex(t => t.getAttribute("aria-pressed") === "true" || t.getAttribute("aria-selected") === "true");
+      tabs[(now + (e.code === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length].click();
+    } else if (e.code === "Enter" && e.target === document.body && !$("line").disabled) { e.preventDefault(); $("line").focus(); }
+  });
   // The phone's back button would leave the game. While there is something to step back from,
   // one extra history entry catches it. It is added after a tap, or browsers ignore it.
   let guarded = !!history.state?.guard;
@@ -1391,7 +1575,8 @@
   for (const b of $("langs").children) b.onclick = () => { chooseLang(b.value); title(); };
   for (const b of $("langRow").querySelectorAll("button")) b.onclick = () => switchLang(b.value);
   $("wipe").onclick = wipe;
-  $("play").onclick = begin;
+  $("play").onclick = () => begin();
+  $("daily").onclick = () => begin(true);
   $("share").onclick = share;
   $("volume").value = prefs.volume * 100; $("calm").checked = prefs.calm; $("buzz").checked = prefs.buzz;
   $("buzzRow").hidden = !navigator.vibrate;
@@ -1408,7 +1593,7 @@
   $("again").onclick = () => { if ($("again").textContent !== T.toStart) begin(); else title(); };
   $("restart").onclick = () => {
     if ($("restart").textContent !== T.restartSure) { $("restart").textContent = T.restartSure; return; }
-    keep = { ...fresh(), done: keep.done }; store(); title();
+    keep = { ...fresh(), done: keep.done, pages: keep.pages }; store(); title();
   };
   $("ask").onsubmit = e => {
     e.preventDefault();
@@ -1493,8 +1678,9 @@
     const type = g.events[g.n - 1]?.type, alone = g.busy || Date.now() < readUntil;
     if (!alone) {
       idle += .5;
-      heat(-FIRE_PER_SECOND / 2 * (prefs.calm ? .7 : 1 + Math.min(1, Math.max(0, idle - 10) / 20)));
+      heat(-FIRE_PER_SECOND / 2 * (1 + .05 * Math.min(MOST_LOGS, new Set(g.saved).size)) * (prefs.calm ? .7 : 1 + Math.min(1, Math.max(0, idle - 10) / 20)));
       if (g.over) return;
+      Sound.around();
       // Whoever is out there breathes while you think. Now and then everything goes quiet, and nothing happens.
       if (idle > 5 && idle % 6 === 0 && type !== "inside") Sound.breath();
       if (idle === 14 && !g.hushed && !prefs.calm) { g.hushed = true; Sound.hush(3); }
