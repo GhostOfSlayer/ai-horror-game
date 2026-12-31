@@ -22,7 +22,8 @@
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = T[el.dataset.t];
     for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", T[el.dataset.label]);
     for (const b of document.querySelectorAll(".langs button")) b.setAttribute("aria-pressed", b.value === T.code);
-    $("howList").replaceChildren(...T.howto.map(([head, text]) => {
+    const rows = matchMedia("(pointer:fine)").matches ? [...T.howto, T.howKeys] : T.howto;
+    $("howList").replaceChildren(...rows.map(([head, text]) => {
       const li = document.createElement("li"), b = document.createElement("b");
       b.textContent = head; li.append(b, text); return li;
     }));
@@ -1513,6 +1514,36 @@
     return true;
   }
   addEventListener("keydown", e => { if (e.key === "Escape" && $("feedback").hidden) back(); });
+  // The whole window of a computer. Not every browser allows it, and then the button is not there.
+  const canFill = !!document.documentElement.requestFullscreen && document.fullscreenEnabled;
+  const fill = () => { if (!canFill) return; (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); };
+  $("full").hidden = !canFill || !matchMedia("(pointer:fine)").matches;
+  $("full").onclick = fill;
+  // A key for everything. They go by their place on the keyboard, so they work with Greek letters on as well.
+  const KEYS = { KeyO: "open", KeyX: "away", KeyN: "book", KeyW: "wood", KeyK: "sieve", KeyB: "blow", KeyP: "pause" };
+  const MENU = { KeyD: "daily", KeyH: ["startHow", "pausedHow"], KeyS: ["startSettings", "pausedSettings"] };
+  const press = id => { const b = $(id); if (b && !b.disabled && b.getClientRects().length) { b.click(); return true; } };
+  addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.matches("input:not([type=checkbox]):not([type=range]),textarea,select")) return;
+    if (e.code === "KeyF") return fill();
+    const sheet = [...document.querySelectorAll(".sheet")].find(x => !x.hidden);
+    if (sheet) {
+      if (e.code === "KeyN" && sheet.id === "notebook") press("shut");
+      else if (e.code === "KeyP" && sheet.id === "paused") press("resume");
+      else if (e.code === "Enter" && e.target === document.body) press({ start: "play", end: "again" }[sheet.id]);
+      else if (MENU[e.code] && (sheet.id === "start" || sheet.id === "paused")) [MENU[e.code]].flat().some(press);
+      return;
+    }
+    const digit = /^(Digit|Numpad)([1-9])$/.exec(e.code);
+    if (digit) $("chips").children[digit[2] - 1]?.click();
+    else if (KEYS[e.code]) press(KEYS[e.code]);
+    else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+      const tabs = [...$("tabs").children];
+      if ($("tabs").hidden || !tabs.length) return;
+      const now = tabs.findIndex(t => t.getAttribute("aria-pressed") === "true" || t.getAttribute("aria-selected") === "true");
+      tabs[(now + (e.code === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length].click();
+    } else if (e.code === "Enter" && e.target === document.body && !$("line").disabled) { e.preventDefault(); $("line").focus(); }
+  });
   // The phone's back button would leave the game. While there is something to step back from,
   // one extra history entry catches it. It is added after a tap, or browsers ignore it.
   let guarded = !!history.state?.guard;

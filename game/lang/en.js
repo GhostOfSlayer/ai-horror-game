@@ -713,6 +713,8 @@ const T = {
   settings: "Settings", volume: "Sound volume", calm: "Gentler scares, slower fire", buzz: "Vibrate on knocks",
   share: "Share", copied: "Copied",
   how: "How to play",
+  fullscreen: "Full screen (F)",
+  howKeys: ["Keyboard", "O open, X send away (both pressed twice). 1 to 9 the ready questions, Enter to type. W wood, K sieve, B blow, N notebook, ← → switch visitor, P or Esc pause, H how to play, S settings, D tonight’s night, F full screen."],
   howto: [
     ["Listen", "Someone knocks and says who they are. It may be a neighbour, or a kallikantzaros with the neighbour's voice."],
     ["Ask", "You have three questions for each visitor, and on some nights only two. On two nights your own voice goes as well, and your questions are counted for everyone together. A kallikantzaros cannot say “three”. Ask something whose answer holds it."],

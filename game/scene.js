@@ -28,8 +28,21 @@ const Scene = (() => {
   const canvas = (w, h = w) => { const l = document.createElement("canvas"); l.width = w; l.height = h; return l; };
   const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+  // A device that cannot keep up gets a coarser picture, fewer flakes and half the frames, in two steps. It is
+  // judged by how long the frames really take, and it stays down until the page is loaded again.
+  s.low = 0;
+  const sharp = () => [Math.min(devicePixelRatio || 1, 2), 1, .75][s.low];
+  let before = 0, took = 0, frames = 0, drawnAt = 0;
+  function judge(ms) {
+    const gap = ms - before; before = ms;
+    if (gap > 500) return;   // the page was away
+    took += gap;
+    if (++frames < 90) return;
+    if (took / frames > 34 && s.low < 2) { s.low++; resize(); }
+    took = frames = 0;
+  }
   function resize() {
-    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    const r = cv.getBoundingClientRect(), d = sharp();
     if (!r.width || !r.height) return;
     W = r.width; H = r.height;
     cv.width = Math.round(W * d); cv.height = Math.round(H * d);
@@ -108,8 +121,8 @@ const Scene = (() => {
     }
     if (s.lurk) watcher(t);
     c.fillStyle = "#eef4ef";
-    for (const f of flakes) {
-      const y = calm.matches ? f.y : (f.y + t * f.v) % 1, x = (f.x + (calm.matches ? 0 : Math.sin(t * .6 + f.y * 9) * .03) + 1) % 1;
+    for (let i = 0; i < flakes.length; i += 1 + s.low) {
+      const f = flakes[i], y = calm.matches ? f.y : (f.y + t * f.v) % 1, x = (f.x + (calm.matches ? 0 : Math.sin(t * .6 + f.y * 9) * .03) + 1) % 1;
       c.globalAlpha = .55;
       c.beginPath(); c.arc(box.x + x * box.w, box.y + y * box.h, f.r * .7, 0, 7); c.fill();
     }
@@ -127,7 +140,7 @@ const Scene = (() => {
       g.fillStyle = soft; g.fillRect(0, 0, 24, 24);
     }
     const move = calm.matches ? 0 : 1;
-    for (let i = 0; i < 17; i++) {
+    for (let i = 0; i < 17; i += 1 + s.low) {
       const f = flakes[i], r = box.h * (.006 + (f.r - .6) * .007), y = (f.x + move * t * (.1 + f.v)) % 1.04 - .02;
       const x = (f.y + move * (Math.sin(t * .8 + i) * .02 + t * .03) + 1) % 1;
       c.globalAlpha = .75;
@@ -771,7 +784,7 @@ const Scene = (() => {
     const on = s.scare || s.close;
     over.hidden = !on;
     if (!on) return;
-    const r = over.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * d), h = Math.round(r.height * d);
+    const r = over.getBoundingClientRect(), d = sharp(), w = Math.round(r.width * d), h = Math.round(r.height * d);
     if (over.width !== w || over.height !== h) { over.width = w; over.height = h; }
     o.setTransform(d, 0, 0, d, 0, 0); o.clearRect(0, 0, r.width, r.height);
     if (s.scare) face(s.scare, o, r.width, r.height); else closeUp(t, o, r.width, r.height);
@@ -987,7 +1000,10 @@ const Scene = (() => {
   let last = 0;
   function frame(ms) {
     requestAnimationFrame(frame);
-    if (!W || document.hidden || s.paused || s.acting) return;   // the scene of an ending covers the room
+    if (!W || document.hidden || s.paused || s.acting) { before = ms; return; }   // the scene of an ending covers the room
+    judge(ms);
+    if (s.low && ms - drawnAt < 30) return;
+    drawnAt = ms;
     const t = ms / 1000, dt = Math.min(.05, t - last); last = t;
     s.near += (s.target - s.near) * Math.min(1, dt * 1.6);
     s.shake *= Math.exp(-dt * 11);

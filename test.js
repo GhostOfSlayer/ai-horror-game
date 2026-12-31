@@ -391,7 +391,7 @@ async function moving(browser) {
   await page.evaluate(p => localStorage.setItem("dodeka-nychtes", JSON.stringify(p)), mine);
   await page.reload();
   await page.click("#startHow");
-  check(await page.locator("#howList li").count() === 7, "the instructions are not all there");
+  check(await page.locator("#howList li").count() === await page.evaluate(() => LANG.el.T.howto.length + (matchMedia("(pointer:fine)").matches ? 1 : 0)), "the instructions are not all there");
   await page.screenshot({ path: "/tmp/w/howto.png" });
   await page.click("#howClose");
   await page.click("#startSettings"); await page.click("#backupOpen");
