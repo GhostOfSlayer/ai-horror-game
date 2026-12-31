@@ -533,7 +533,7 @@ const T = {
   warmed: the => `The fire rises. ${the[0].toUpperCase() + the.slice(1)} comes round: “Tonight I will look properly. Ask me and I will not be wrong.”`,
   moreHearth: {
     stathis: { yes: ["Stands the way our own stand. Open.", "If it were something else my hair would be up. A person."], no: ["The sheep only stand so when they smell a wolf. No.", "No. I know the night."] },
-    lenio: { yes: ["Looks like the ones who smile at me at the bakery. Open.", "Really cold. I can see it."], no: ["The eyes never blink. No!", "Hide with me. Don't open."] },
+    lenio: { yes: ["Looks like the ones who smile at me at the bakery. Open.", "Really cold. I can see it."], no: ["It looks like it's counting me. No!", "Hide with me. Don't open."] },
     vaso: { yes: ["The breath steams as a person's does. Open.", "I know that look of the cold. Let them in."], no: ["The voice comes out with no breath in it. No, my chick.", "I don't like the look of it. Leave it out."] },
     giorgis: { yes: ["I feel nothing wicked. Open.", "Spoke like a Christian. Let them in."], no: ["Something in the voice I don't like. No.", "The lamp shook while it spoke. Don't open."] },
     antonis: { yes: ["That is how someone knocks who wants to get warm. Open.", "I know that one from my rounds. One of ours."], no: ["Smiled a bit more than you should. No.", "I don't take delivery of those. Don't open."] },
@@ -689,6 +689,12 @@ const T = {
     grandma: ["Triantafyllia", "You opened, and it really was you outside. You let yourself in, the two of you became one again, and the word you had lost came back to you. The kallikantzaroi left at Epiphany with nothing, because you left no person in the snow and gave nobody to the chimney. On the last page of the notebook your grandmother writes: “I knew you would open.”"],
     keeper: ["The keeper", "You opened, and it really was you outside. You let yourself in, the lost word came back to you, and the kallikantzaroi left at Epiphany. You lost some people, but you saved more. In the morning the village is at your door: from next year you keep the fire, as your grandmother did."],
     empty: ["The empty village", "You opened, and it really was you outside. You are safe, and the kallikantzaroi left at Epiphany. But those you left in the snow or gave to the chimney outnumber those you saved. Nobody comes to find you. The village doors hang open."]
+  },
+  endLines: {
+    keeper: ["The wood catches.", "They come, one by one.", "Epiphany is breaking."],
+    empty: ["No one feeds the fire.", "The door opened by itself.", "Snow on the floor."],
+    grandma: ["Three knocks. Yours.", "“Come in.”", "The fire knows you."],
+    chimney: ["It is cold outside.", "Look in through the glass.", "Something is coming down.", "It sits where you sat."],
   },
   endingsHead: n => `Endings: ${n} of 4`,
   tonight: (n, title) => `Tonight: night ${n}, ${title}`, epiphany: "Today is Epiphany.",

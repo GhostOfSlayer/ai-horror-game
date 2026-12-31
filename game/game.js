@@ -1153,8 +1153,22 @@
       return li;
     }));
   }
+  // The scene of an ending says when something happens in it, and is answered with a sound and a few words.
+  const ENDING_SOUNDS = {
+    keeper: { fire: () => Sound.log(), gather: () => { Sound.step(-.7); setTimeout(() => Sound.step(.7), 600); }, dawn: () => Sound.tune("dawn") },
+    empty: { fire: () => Sound.crackle(), door: () => Sound.creak(), out: () => { Sound.gust(); Sound.tune("low"); } },
+    grandma: { knock: () => [0, 550, 1100].forEach(ms => setTimeout(Sound.knock, ms)), door: () => Sound.creak(), inside: () => { Sound.log(); Sound.tune("warm"); } },
+    chimney: { outside: () => Sound.gust(), turn: () => Sound.hush(2.4), comes: () => Sound.drag(), eyes: () => { Sound.breath(.3); Sound.tune("low"); } },
+  };
+  Scene.oncue = (kind, name) => {
+    const at = Scene.cues[kind].findIndex(c => c[1] === name);
+    $("endLine").textContent = T.endLines[kind][at] || "";
+    ENDING_SOUNDS[kind]?.[name]?.();
+  };
   function show(heading, text, echo, button, art) {
     $("endArt").hidden = !art;
+    $("endLine").hidden = !art; $("endLine").textContent = "";
+    $("end").classList.toggle("scene", !!art && !prefs.calm);
     if (art) Scene.art($("endArt"), art, [...new Set(g.saved)]);
     $("endTitle").textContent = heading; $("endText").textContent = text;
     $("echo").textContent = echo; $("again").textContent = button;
@@ -1635,6 +1649,7 @@
       idle += .5;
       heat(-FIRE_PER_SECOND / 2 * (1 + .05 * Math.min(MOST_LOGS, new Set(g.saved).size)) * (prefs.calm ? .7 : 1 + Math.min(1, Math.max(0, idle - 10) / 20)));
       if (g.over) return;
+      Sound.around();
       // Whoever is out there breathes while you think. Now and then everything goes quiet, and nothing happens.
       if (idle > 5 && idle % 6 === 0 && type !== "inside") Sound.breath();
       if (idle === 14 && !g.hushed && !prefs.calm) { g.hushed = true; Sound.hush(3); }
