@@ -46,7 +46,7 @@ function direct(t) {
   d.horn = sss(FALL + .55, FALL + 1.75, t); d.eyes = ss(9.85, 10.5, t);
   const blink = (a, q) => Math.exp(-Math.pow((t - a) / q, 4)); d.lid = Math.max(.12, blink(5.35, .09), blink(6.75, .08), blink(11.02, .10), ss(11.66, 11.9, t)); if (t > 9.6) d.lid = Math.max(blink(11.02, .11), ss(11.62, 11.86, t));
   d.breath = [3.05, 5.9, 7.6, 10.7].reduce((a, k) => a + (t > k - .2 ? ss(k - .2, k + .35, t) * Math.exp(-Math.max(0, t - k - .35) * 1.25) : 0), 0);
-  d.moon = (1 - .12 * ss(5, 6.5, t) - .34 * ss(FALL + .9, 10.2, t)) * (1 - .90 * ss(10.35, 11.4, t));
+  d.moon = (1 - .42 * ss(4.6, 6.4, t) - .06 * ss(FALL + .9, 10.2, t)) * (1 - .90 * ss(10.35, 11.4, t));
   // κάμερα: ένα πλάνο, από το τραπέζι προς την πόρτα
   const a = .10 * ss(0, 3.4, t) + .90 * sss(4.9, 9.9, t), hand = .006;
   d.cam = mix3([1.42, 1.44, 5.30], [.06, 1.43, 2.45], a); d.cam[0] += hand * (noise(t * .7) - .5) * 2; d.cam[1] += hand * (noise(t * .9 + 7) - .5) * 2 - .003 * d.jolt;
