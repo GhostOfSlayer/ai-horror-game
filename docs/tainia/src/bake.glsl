@@ -24,11 +24,11 @@ vec4 stone(vec2 u){
   e+=(rough-.5)*.10+(fine-.5)*.05;
   float body=smoothstep(.015,.17,e), dome=smoothstep(.0,.5,e);
   float tilt=dot(-mr,(rn.xy-.5))*.55;
-  float face=.56+.20*dome+tilt+.26*(rough-.5)+.14*(fine-.5)+.16*(chip-.55)+.14*(r2-.5);
-  float mort=.20+.20*(rough-.5)+.16*(fine-.5);
+  float face=.56+.13*dome+tilt+.34*(rough-.5)+.17*(fine-.5)+.30*(chip-.55)+.18*(r2-.5);
+  float mort=.27+.20*(rough-.5)+.16*(fine-.5);
   float h=mix(mort,face,body);
-  vec3 a=mix(vec3(.25,.215,.18),vec3(.44,.385,.31),rn.z); a=mix(a,vec3(.25,.25,.255),step(.72,r2)*.75); a=mix(a,vec3(.46,.33,.22),step(r2,.17)*.55);
-  a*=.68+.62*rough; a*=.82+.36*fine; a=mix(a,a*vec3(1.16,1.02,.8),smoothstep(.5,.75,fbm(u+.7,vec2(6.),3))*.6);
+  vec3 a=mix(vec3(.25,.215,.18),vec3(.44,.385,.31),rn.z); a=mix(a,vec3(.20,.205,.215),step(.66,r2)*.85); a=mix(a,vec3(.44,.28,.18),step(r2,.17)*.7); a=mix(a,vec3(.50,.47,.41),step(.40,r2)*step(r2,.50)*.7); a*=mix(.78,1.18,h1(id+33.));
+  a*=.55+.85*rough; a*=.80+.36*chip; a*=.82+.36*fine; a=mix(a,a*vec3(1.16,1.02,.8),smoothstep(.5,.75,fbm(u+.7,vec2(6.),3))*.6);
   a=mix(a,vec3(.47,.46,.38),smoothstep(.60,.74,fbm(u+.13,vec2(22.),4))*.35*body);
   vec3 mo=vec3(.40,.35,.285)*(.72+.5*fine);
   return vec4(mix(mo,a,body),clamp(h,0.,1.));
@@ -41,7 +41,7 @@ vec4 wood(vec2 u, float seed, float knots){
   float kn=0.; if(knots>0.){ vec2 k=u*vec2(7.,3.), i=floor(k); vec2 c=h2(mod(i,vec2(7.,3.))+seed*13.+5.); vec2 q=(fract(k)-.2-.6*c)*vec2(1.,2.2)/.17; float d=length(q); kn=exp(-d*d*2.2)*step(.66,h1(mod(i,vec2(7.,3.))+seed*7.)); ring=mix(ring,.5+.5*sin(d*16.),kn); }
   float crack=smoothstep(.70,.80,vn(vec2(x*90.,w.y*3.),vec2(90.,3.)))*smoothstep(.45,.7,vn(w*vec2(9.,6.),vec2(9.,6.)));
   float t=.16*ring+.60*grain+.26*pore-.20*kn;
-  vec3 a=mix(vec3(.095,.054,.033),vec3(.345,.208,.118),smoothstep(.18,.78,t));
+  vec3 a=mix(vec3(.125,.074,.046),vec3(.325,.200,.118),smoothstep(.12,.86,t));
   float worn=smoothstep(.46,.74,fbm(u+.77+seed*.1,vec2(7.,5.),5)+.16*(grain-.5)); a=mix(a,vec3(.34,.27,.20)*(.55+.8*grain),worn*.62); a*=mix(.62,1.12,fbm(u+.19,vec2(4.,3.),4)*1.4);
   a*=1.-.72*crack; a*=.86+.28*pore;
   return vec4(a,clamp(.55+.34*(grain-.5)+.22*(ring-.5)+.16*(pore-.5)-.5*crack-.15*kn,0.,1.));

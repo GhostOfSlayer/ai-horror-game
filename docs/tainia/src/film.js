@@ -21,11 +21,11 @@ const FIRE = [-2.18, .56, 2.02], KNOCKS = [1.75, 2.32], GHOST = 2.90, CATCH = 4.
 function direct(t) {
   const d = {};
   const flick = .90 + .16 * noise(t * 8.3) + .08 * noise(t * 19.1 + 5) - .08;
-  const up = ss(CATCH, CATCH + .75, t) * (1 + .32 * Math.exp(-Math.pow((t - CATCH - .85) / .38, 2))), down = 1 - sss(FALL, FALL + 2.0, t);
+  const up = ss(CATCH, CATCH + .62, t) * (1 + .40 * Math.exp(-Math.pow((t - CATCH - .80) / .42, 2))), down = 1 - sss(FALL, FALL + 2.0, t);
   d.fire = up * down * flick; d.flame = up * Math.pow(down, .75) * mix(.9, 1.08, noise(t * 3.1));
   const pulse = .75 + .35 * noise(t * 1.3) + .15 * noise(t * 4.1);
   d.ember = mix(.62 * pulse * (1 - .80 * ss(2.9, 3.75, t)), 1, ss(CATCH - .12, CATCH + .5, t)) * mix(1, .16, ss(FALL + .7, FALL + 2.3, t)) ;
-  d.fire = Math.max(d.fire, .022 * d.ember + .016 * ss(FALL + 1, FALL + 2, t) * (.7 + .5 * noise(t * 2.3)));
+  d.fire = Math.max(d.fire, .022 * d.ember + .034 * ss(FALL + 1, FALL + 2, t) * (.7 + .5 * noise(t * 2.3)));
   d.reach = mix(2.2, 7.2, ss(CATCH + .05, CATCH + 1.75, t) ** .9); d.front = mix(-.7, 7.0, ss(CATCH + .28, CATCH + 2.0, t) ** .92);
   const back = sss(FALL + .1, FALL + 2.0, t); d.reach = mix(d.reach, 4.2, back); d.front = mix(d.front, -.8, sss(FALL - .05, FALL + 1.85, t));
   const at = p => ss(.05, .75, d.front - Math.hypot(p[0] - FIRE[0], p[1] - FIRE[1], p[2] - FIRE[2]));
