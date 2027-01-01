@@ -43,8 +43,8 @@ vec4 wood(vec2 u, float seed, float knots){
   float t=.16*ring+.60*grain+.26*pore-.20*kn;
   vec3 a=mix(vec3(.125,.074,.046),vec3(.325,.200,.118),smoothstep(.12,.86,t));
   float worn=smoothstep(.46,.74,fbm(u+.77+seed*.1,vec2(7.,5.),5)+.16*(grain-.5)); a=mix(a,vec3(.34,.27,.20)*(.55+.8*grain),worn*.62); a*=mix(.62,1.12,fbm(u+.19,vec2(4.,3.),4)*1.4);
-  a*=1.-.72*crack; a*=.86+.28*pore;
-  return vec4(a,clamp(.55+.34*(grain-.5)+.22*(ring-.5)+.16*(pore-.5)-.5*crack-.15*kn,0.,1.));
+  a*=1.-.42*crack; a*=.86+.28*pore;
+  return vec4(a,clamp(.55+.34*(grain-.5)+.22*(ring-.5)+.16*(pore-.5)-.30*crack-.15*kn,0.,1.));
 }
 vec4 floorw(vec2 u){
   float N=16.; float i=floor(u.x*N), fx=fract(u.x*N); float off=h1(vec2(i,4.)); float v=u.y*2.+off; float j=floor(v), fy=fract(v); float id=h1(vec2(i,mod(j,2.)+9.));

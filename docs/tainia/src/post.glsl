@@ -3,7 +3,7 @@
 precision highp float; uniform sampler2D uS; uniform vec2 uRes; uniform float uFocus, uAp; in vec2 v; out vec4 o;
 float coc(float d){ return clamp(uAp*abs(1./uFocus-1./max(d,.2)),0.,.022)*uRes.y; }
 void main(){ vec4 c=texture(uS,v); float cs=coc(c.w); vec3 acc=c.rgb; float tot=1.; float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.28; float mx=.022*uRes.y; 
-  for(int i=1;i<46;i++){ float r=sqrt(float(i)/46.)*mx, a=float(i)*2.39996+j; vec4 s=textureLod(uS,v+vec2(cos(a),sin(a))*r/uRes,0.); float sc=coc(s.w); if(s.w>c.w) sc=min(sc,cs*1.6); float m=smoothstep(r-.6,r+.6,sc); acc+=min(s.rgb,vec3(14.))*m; tot+=m; }
+  for(int i=1;i<96;i++){ float r=sqrt(float(i)/96.)*mx, a=float(i)*2.39996+j; vec4 s=textureLod(uS,v+vec2(cos(a),sin(a))*r/uRes,0.); float sc=coc(s.w); if(s.w>c.w) sc=min(sc,cs*1.6); float m=smoothstep(r-.6,r+.6,sc); acc+=min(s.rgb,vec3(14.))*m; tot+=m; }
   o=vec4(acc/tot,c.w); }
 //@down
 #version 300 es
@@ -33,7 +33,7 @@ uniform vec3 uCam,uRight,uUp,uFwd; uniform float uTan,uAsp,uT,uFire,uFlame,uReac
 const vec3 FIRE=vec3(-2.18,.56,2.02); const vec3 MOON=normalize(vec3(.07,.56,-1.));
 float rect(vec2 p, vec2 b){ vec2 q=abs(p)-b; return length(max(q,0.))+min(max(q.x,q.y),0.); }
 void main(){ vec3 p; float sz; vec3 col; bool fall=aS.w>5., spark=aS.w>2.&&!fall; float k=fract(aS.w);
-  if(spark){ float life=1.1+k*1.3, f=fract(uT/life+aS.x), n=floor(uT/life+aS.x); float a=fract(sin(n*12.9+aS.y*78.2)*43758.5); p=vec3(-2.30,.42,2.02)+vec3((a-.5)*.22+.16*sin(f*5.+a*40.)*f+.25*f*f,f*(.7+.7*k)*1.25,(aS.z-.5)*.5+.12*sin(f*7.+a*20.)*f); sz=.0032*(1.-f*.5); float on=step(.35,a); col=vec3(1.,.36,.06)*uFlame*on*pow(1.-f,1.5)*16.; }
+  if(spark){ float life=1.1+k*1.3, f=fract(uT/life+aS.x), n=floor(uT/life+aS.x); float a=fract(sin(n*12.9+aS.y*78.2)*43758.5); p=vec3(-2.30,.42,2.02)+vec3((a-.5)*.22+.16*sin(f*5.+a*40.)*f+.25*f*f,f*(.7+.7*k)*1.25,(aS.z-.5)*.5+.12*sin(f*7.+a*20.)*f); sz=(.0012+.0022*k*k)*(1.-f*.5); float on=step(.35,a); col=mix(vec3(1.,.13,.012),vec3(1.,.34,.05),(1.-f)*(1.-f))*uFlame*on*pow(1.-f,1.3)*(2.5+6.*k); }
   else if(fall){ float kn=aS.w<7.?1.75:2.32, q0=fract(aS.x*37.7+aS.y*5.3), a=uT-kn-.02-.75*q0*q0; float tau=.10+.34*aS.y*aS.y, vt=9.8*tau; float y=vt*(a-tau*(1.-exp(-a/tau)))*.62; float cl=floor(aS.x*7.)/7.+.07; p=vec3(mix(-.80,.80,mix(aS.x,cl,.65*step(.4,aS.y)))+.06*sin(a*3.+aS.y*40.)*a,2.235-.05*aS.y-y,.085+.10*aS.z+.10*a*aS.z); sz=.0008+.0030*k*k*k; col=vec3(.50,.68,.92)*uMoon*(.14+.50*smoothstep(2.0,1.5,p.y))*smoothstep(0.,.10,a)*(p.y>.02?1.:0.)*(1.-smoothstep(1.0,1.8,a)); }
   else { p=vec3(mix(-2.6,2.4,aS.x),mix(.05,2.5,aS.y),mix(.15,5.0,aS.z)); p+=vec3(sin(uT*.23+k*40.)*.16+uT*.018,sin(uT*.19+k*70.)*.10-uT*.012,sin(uT*.27+k*90.)*.13); sz=.0011+.0015*k*k; vec3 L=FIRE-p; float d=length(L); float w=uFire*smoothstep(0.,.8,uReach-d)/(d*d+.4); vec2 q=p.xy+MOON.xy*(p.z/-MOON.z); float g=1.-smoothstep(-.03,.03,min(rect(q-vec2(-.2185,1.34),vec2(.3355,.65)),rect(q-vec2(.444,1.34),vec2(.101,.65)))); g*=smoothstep(.0,.08,length((q-uVis.xy+vec2(0.,.2))/vec2(1.,1.9))-.20); float cen=pow(max(dot(normalize(p-uCam),normalize(FIRE-p)),0.),2.); col=vec3(1.,.50,.18)*w*(.35+2.2*cen)+vec3(.45,.66,.95)*uMoon*g*.50; }
   vec3 d=p-uCam; float z=dot(d,uFwd); vec2 s=vec2(dot(d,uRight),dot(d,uUp))/(z*uTan); gl_Position=vec4(s.x/uAsp,s.y,0.,1.); if(z<.35) gl_Position=vec4(9.,9.,0.,1.);
