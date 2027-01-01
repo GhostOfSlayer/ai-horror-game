@@ -1,1 +1,26 @@
-function score() {}
+// Ο ήχος του φιλμ, κι αυτός μόνο με κώδικα. Παίζει σε όποιο ηχητικό πλαίσιο του δώσεις.
+function score(ac, to, t0) {
+  const out = ac.createGain(), lim = ac.createDynamicsCompressor(); out.gain.value = .9; lim.threshold.value = -12; lim.ratio.value = 6; out.connect(lim).connect(to);
+  const n = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = n.getChannelData(0); let s = 11; for (let i = 0; i < d.length; i++) d[i] = (s = s * 16807 % 2147483647) / 1073741824 - 1;
+  const r = () => (s = s * 16807 % 2147483647) / 2147483647, hall = ac.createConvolver(), ir = ac.createBuffer(2, ac.sampleRate * .9, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (r() * 2 - 1) * Math.exp(-i / ac.sampleRate * 7) * (i < 300 ? i / 300 : 1); } hall.buffer = ir; const wet = ac.createGain(); wet.gain.value = .16; hall.connect(wet).connect(out);
+  const T = t => t0 + t, curve = (p, pts) => { p.setValueAtTime(pts[0][1], T(pts[0][0])); for (const [t, v] of pts.slice(1)) p.linearRampToValueAtTime(v, T(t)); };
+  const air = (type, hz, q, pts, pan = 0) => { const a = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), o = ac.createStereoPanner(); a.buffer = n; a.loop = true; f.type = type; f.Q.value = q; typeof hz === "number" ? f.frequency.value = hz : curve(f.frequency, hz); curve(g.gain, pts); o.pan.value = pan; a.connect(f).connect(g).connect(o).connect(out); a.start(T(0), r() * 2); a.stop(T(12)); return o; };
+  const hit = (type, a, b, peak, t, len, wetToo) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(a, T(t)); o.frequency.exponentialRampToValueAtTime(b, T(t + len)); g.gain.setValueAtTime(.0001, T(t)); g.gain.exponentialRampToValueAtTime(peak, T(t + .006)); g.gain.exponentialRampToValueAtTime(.0001, T(t + len)); o.connect(g).connect(out); if (wetToo) g.connect(hall); o.start(T(t)); o.stop(T(t + len)); };
+  const tick = (hz, q, peak, t, len, pan, wetToo) => { const a = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), o = ac.createStereoPanner(); a.buffer = n; f.type = "bandpass"; f.frequency.value = hz; f.Q.value = q; o.pan.value = pan; g.gain.setValueAtTime(.0001, T(t)); g.gain.exponentialRampToValueAtTime(peak, T(t + .003)); g.gain.exponentialRampToValueAtTime(.0001, T(t + len)); a.connect(f).connect(g).connect(o).connect(out); if (wetToo) o.connect(hall); a.start(T(t), r() * 2); a.stop(T(t + len)); };
+  // άνεμος έξω· στο χτύπημα που λείπει κρατάει κι αυτός την ανάσα του
+  air("bandpass", [[0, 300], [1.4, 460], [2.8, 340], [3.7, 250], [5, 380], [8, 420], [9.6, 300], [10.6, 220], [12, 200]], 2.2, [[0, 0], [.6, .42], [2.5, .34], [3.2, .05], [3.9, .03], [4.8, .14], [8, .14], [9.3, .34], [10.2, .10], [12, .0]], .3);
+  // σώμα της φωτιάς
+  air("lowpass", [[0, 190], [3.9, 160], [4.5, 420], [6, 260], [8, 240], [9.8, 150], [12, 120]], .8, [[0, .10], [2.9, .09], [3.8, .02], [4.0, .03], [4.55, .85], [5.4, .42], [8, .40], [9.6, .06], [10.4, .0], [12, 0]], -.5);
+  air("highpass", 2400, .5, [[0, 0], [3.95, 0], [4.35, .10], [5.0, .035], [8, .03], [9.2, 0], [12, 0]], -.5);
+  for (let t = .3; t < 9.6; t += .05 + r() * (t > 4.1 && t < 8.6 ? .16 : .55)) if (t < 2.9 || t > 4) tick(1400 + r() * 3200, 3 + r() * 5, .05 + r() * r() * .34, t, .012 + r() * .03, -.55 + r() * .3, true);
+  // δύο χτυπήματα. Το τρίτο δεν έρχεται.
+  for (const k of KNOCKS) { hit("sine", 132, 50, .95, k, .24, true); hit("triangle", 318, 210, .20, k, .09, true); tick(760, 1.1, .75, k, .07, .05, true); tick(3600, 2, .05, k + .09, .30, .1, true); }
+  // μια φράση λύρας όσο το σπίτι είναι ζεστό
+  const lyra = (hz, t, len, loud) => { const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain(); o.type = "sawtooth"; o2.type = "triangle"; o.frequency.setValueAtTime(hz * .985, T(t)); o.frequency.linearRampToValueAtTime(hz, T(t + .12)); o2.frequency.value = hz * 2.003; v.frequency.value = 5.3; vg.gain.value = hz * .007; v.connect(vg).connect(o.frequency); f.type = "lowpass"; f.frequency.value = 1350; f.Q.value = 1.6; g.gain.setValueAtTime(.0001, T(t)); g.gain.exponentialRampToValueAtTime(loud, T(t + len * .25)); g.gain.exponentialRampToValueAtTime(.0001, T(t + len)); o.connect(f); o2.connect(f); f.connect(g).connect(out); g.connect(hall); for (const x of [o, o2, v]) { x.start(T(t)); x.stop(T(t + len)); } };
+  [[293.66, 5.0, .8], [369.99, 5.65, .75], [392, 6.25, .7], [440, 6.8, 1.0], [392, 7.65, .7], [311.13, 8.2, 1.7]].forEach(([h, t, l]) => lyra(h, t, l, .060)); lyra(146.83, 4.9, 4.3, .035);
+  // όταν πέφτει η φωτιά: δύο χαμηλές νότες που χτυπιούνται μεταξύ τους
+  for (const hz of [73.4, 77.1, 110.4]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.value = hz; curve(g.gain, [[0, 0], [8.1, 0], [9.9, .075], [10.5, .06], [11.6, .07], [11.85, 0], [12, 0]]); o.connect(g).connect(out); o.start(T(0)); o.stop(T(12)); }
+  // ανάσα πάνω στο τζάμι
+  air("bandpass", [[0, 700], [10.5, 620], [11.1, 900], [12, 500]], 1.2, [[0, 0], [10.55, 0], [10.95, .16], [11.5, .02], [11.6, 0], [12, 0]], .05);
+}

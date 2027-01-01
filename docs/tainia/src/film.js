@@ -28,8 +28,8 @@ function direct(t) {
   d.fire = Math.max(d.fire, .022 * d.ember + .034 * ss(FALL + 1, FALL + 2, t) * (.7 + .5 * noise(t * 2.3)));
   d.reach = mix(2.2, 7.2, ss(CATCH + .05, CATCH + 1.75, t) ** .9); d.front = mix(-.7, 7.0, ss(CATCH + .28, CATCH + 2.0, t) ** .92);
   const back = sss(FALL + .1, FALL + 2.0, t); d.reach = mix(d.reach, 4.2, back); d.front = mix(d.front, -.8, sss(FALL - .05, FALL + 1.85, t));
-  const at = p => ss(.05, .75, d.front - Math.hypot(p[0] - FIRE[0], p[1] - FIRE[1], p[2] - FIRE[2]));
-  d.s = [at([1.5, .76, 3]), at([1.47, .8, 2.7]), at([1.12, .9, 2.94]), at([-1.02, .6, 1.02]), at([-.6, 2.2, 1.8]), at([-1.2, 1.6, .15]), at([.98, 1.6, .1]), at([-1.95, 1.5, 1.5])];
+  const at = (p, soft = 1.0) => ss(0, soft, d.front - Math.hypot(p[0] - FIRE[0], p[1] - FIRE[1], p[2] - FIRE[2]));
+  d.s = [at([.95, .76, 2.9], 1.5), at([1.47, .8, 2.7], 1.5), at([1.35, .9, 2.94], 1.2), at([-1.02, .6, 1.02]), at([-.6, 2.2, 1.8]), at([-1.2, 1.6, .15]), at([.98, 1.6, .1]), at([-1.95, 1.5, 1.5])];
   d.candle = d.s[2] * (.92 + .14 * noise(t * 6.7 + 9)); d.frost = 1 - ss(CATCH + .9, CATCH + 2.1, t) * (1 - .45 * ss(9.6, 12.2, t));
   // χτυπάει δύο φορές. Το τρίτο δεν έρχεται.
   d.jolt = KNOCKS.reduce((a, k) => a + (t > k ? Math.exp(-(t - k) * 17) * Math.cos((t - k) * 75) : 0), 0);
@@ -38,14 +38,14 @@ function direct(t) {
   z += .045 * ss(GHOST - .16, GHOST - .02, t) * (1 - ss(GHOST + .30, GHOST + .75, t)) - .035 * ss(GHOST - .36, GHOST - .18, t) * (1 - ss(GHOST - .18, GHOST - .03, t));
   d.fist = [mix(.13, .035, raise), mix(.86, 1.235, raise), z, raise]; d.elbow = [mix(.20, .23, raise), mix(1.05, 1.00, raise), -.36];
   // έρχεται μέσα από το χιόνι, σταματάει, γέρνει το κεφάλι
-  const come = ss(-.9, 1.25, t), step = Math.sin(t * 5.2) * (1 - ss(.5, 1.2, t)), lean = sss(9.5, 11.3, t);
+  const come = ss(-.9, 1.25, t), step = Math.sin(t * 5.2) * (1 - ss(.5, 1.2, t)), lean = sss(8.9, 10.8, t);
   d.vis = [mix(.02, -.215, come) + .010 * step - .055 * lean, 1.49 - .018 * Math.abs(step) + .004 * Math.sin(t * 1.7) - .035 * lean, mix(-2.0, -.40, come) + .06 * lean];
   const tilt = .04 * Math.sin(t * .5) + .15 * sss(7.0, 8.3, t) + .22 * sss(8.9, 10.4, t);
   d.turn = [.10 * (1 - ss(4.6, 5.6, t)) + .02 * Math.sin(t * .8), .10 * Math.sin(t * .35 + .5) + .22 * (ss(4.7, 5.2, t) - ss(5.7, 6.3, t)) * -1 + .05, tilt];
   d.horn = sss(FALL + .55, FALL + 1.75, t); d.eyes = ss(9.85, 10.5, t);
   const blink = (a, q) => Math.exp(-Math.pow((t - a) / q, 4)); d.lid = Math.max(.12, blink(5.35, .09), blink(6.75, .08), blink(11.02, .10), ss(11.66, 11.9, t)); if (t > 9.6) d.lid = Math.max(blink(11.02, .11), ss(11.62, 11.86, t));
   d.breath = [3.05, 5.9, 7.6, 10.7].reduce((a, k) => a + (t > k - .2 ? ss(k - .2, k + .35, t) * Math.exp(-Math.max(0, t - k - .35) * 1.25) : 0), 0);
-  d.moon = 1 - .18 * ss(5, 6.5, t) - .44 * ss(FALL + .9, 10.4, t);
+  d.moon = (1 - .12 * ss(5, 6.5, t) - .34 * ss(FALL + .9, 10.2, t)) * (1 - .90 * ss(10.35, 11.4, t));
   // κάμερα: ένα πλάνο, από το τραπέζι προς την πόρτα
   const a = .10 * ss(0, 3.4, t) + .90 * sss(4.9, 9.9, t), hand = .006;
   d.cam = mix3([1.42, 1.44, 5.30], [.06, 1.43, 2.45], a); d.cam[0] += hand * (noise(t * .7) - .5) * 2; d.cam[1] += hand * (noise(t * .9 + 7) - .5) * 2 - .003 * d.jolt;
@@ -74,7 +74,7 @@ function frostMap(n) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4; O[i] = A[i]; O[i + 1] = clamp(128 + (at(x - 2, y) - at(x + 2, y)) * 1.1, 0, 255); O[i + 2] = clamp(128 + (at(x, y + 2) - at(x, y - 2)) * 1.1, 0, 255); O[i + 3] = B[i]; }
   return O;
 }
-let P, T = {}, fbo, vao0, vaoP, nDust = 620, nSpark = 70;
+let P, T = {}, fbo, vao0, vaoP, nDust = 620, nSpark = 90, nFall = 180;
 function tex2(w, h, ifmt, fmt, type, data, filter = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v); t.w = w; t.h = h; return t; }
 const target = (w, h) => tex2(Math.max(1, w), Math.max(1, h), gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, null);
 function into(t, layer) { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? fbo : null); if (t) { layer === undefined ? gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0) : gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, layer); gl.viewport(0, 0, t.w, t.h); } else gl.viewport(0, 0, cv.width, cv.height); }
@@ -93,7 +93,7 @@ function init(size) {
   const N = 32, data = new Uint8Array(N * N * N); let seed = 1; for (let i = 0; i < data.length; i++) data[i] = (seed = seed * 16807 % 2147483647) >> 8 & 255;
   T.N = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, T.N); gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, N, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
   T.F = tex2(1024, 1024, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, frostMap(1024), gl.LINEAR, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
-  let s2 = 3; const r = () => (s2 = s2 * 16807 % 2147483647) / 2147483647, pts = new Float32Array((nDust + nSpark) * 4); for (let i = 0; i < nDust + nSpark; i++) pts.set([r(), r(), r(), r() * .99 + (i < nDust ? 0 : 3)], i * 4);
+  let s2 = 3; const r = () => (s2 = s2 * 16807 % 2147483647) / 2147483647, pts = new Float32Array((nDust + nSpark + nFall) * 4); for (let i = 0; i < nDust + nSpark + nFall; i++) pts.set([r(), r(), r(), r() * .99 + (i < nDust ? 0 : i < nDust + nSpark ? 3 : i % 2 ? 6 : 7)], i * 4);
   vaoP = gl.createVertexArray(); gl.bindVertexArray(vaoP); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
 }
 let size = "";
@@ -114,7 +114,7 @@ function draw(t, w, h, spp = 1, shutter = 0) {
   }
   const d = mid; let p = P.dof; gl.useProgram(p); into(T.dof); bind(p, "uS", 0, T.acc); gl.uniform2f(p.u("uRes"), w, h); gl.uniform1f(p.u("uFocus"), d.focus); gl.uniform1f(p.u("uAp"), d.ap); tri();
   p = P.pts; gl.useProgram(p); camera(p, d, w, h); bind(p, "uS", 0, T.acc); gl.uniform1f(p.u("uAsp"), w / h); gl.uniform1f(p.u("uT"), t); gl.uniform1f(p.u("uFire"), d.fire); gl.uniform1f(p.u("uFlame"), d.flame); gl.uniform1f(p.u("uReach"), d.reach); gl.uniform1f(p.u("uMoon"), d.moon); gl.uniform1f(p.u("uFocus"), d.focus); gl.uniform3fv(p.u("uVis"), d.vis);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(vaoP); gl.drawArrays(gl.POINTS, 0, nDust + nSpark); gl.disable(gl.BLEND);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(vaoP); gl.drawArrays(gl.POINTS, 0, nDust + nSpark + nFall); gl.disable(gl.BLEND);
   p = P.down; gl.useProgram(p); T.bl.forEach((b, i) => { into(b); bind(p, "uS", 0, i ? T.bl[i - 1] : T.dof); gl.uniform1f(p.u("uFirst"), i ? 0 : 1); tri(); });
   p = P.up; gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = T.bl.length - 1; i > 0; i--) { into(T.bl[i - 1]); bind(p, "uS", 0, T.bl[i]); gl.uniform1f(p.u("uK"), .85); tri(); } gl.disable(gl.BLEND);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
