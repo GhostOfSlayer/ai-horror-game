@@ -47,26 +47,26 @@ vec3 beyond(vec2 px,vec2 bend){
   vec2 uv=clamp((px+bend)/PIC,.001,.999); vec3 c=mix(un(texture(uOut,uv).rgb,5.)*uMoon,un(texture(uDaw,uv).rgb,1.6),uDawn); vec2 w=world(px);
   vec3 fl=mix(vec3(.20,.28,.38)*uMoon,vec3(.9,.75,.7),uDawn)+WARM*uFire*smoothstep(0.,.8,uReach-2.9)*.22;
   if(uSnow>0.) c=mix(c,fl,min(snow(w,2,7),1.)*.52*uSnow);
-  vec4 v=who(px+bend*.6); c=mix(c,v.rgb,v.a);
+  vec4 v=who(px+bend*.35); c=mix(c,v.rgb,v.a);
   if(uSnow>0.) c=mix(c,fl*1.1,min(snow(w,0,2),1.)*.45*uSnow);
   return c; }
 // The same, through the glass: ice on its edges, the breath, the fire mirrored in it.
 vec3 glass(vec2 px){
   vec2 g=world(px), uv; float edge; bool inP=px.x<770.;
   if(inP){ uv=(g-vec2(-.22,1.34))/1.40+.5; edge=-pane(g); } else { uv=(g-PW.xy)/1.40+.5; uv.x+=.31; edge=-max(rect(g-PW.xy,PW.zw),-bars(g)); }
-  vec3 fr=vec3(texture(uFro,uv).r); fr.y=.5+(texture(uFro,uv-vec2(.004,0.)).r-texture(uFro,uv+vec2(.004,0.)).r)*.45; fr.z=.5+(texture(uFro,uv+vec2(0.,.004)).r-texture(uFro,uv-vec2(0.,.004)).r)*.45;
+  vec3 fr=vec3(texture(uFro,uv).r); fr.y=.5+(texture(uFro,uv-vec2(.006,0.)).r-texture(uFro,uv+vec2(.006,0.)).r)*.4; fr.z=.5+(texture(uFro,uv+vec2(0.,.006)).r-texture(uFro,uv-vec2(0.,.006)).r)*.4;
   // The middle of the pane, where a face is, never freezes over by itself.
   vec2 cc=inP?(px.x<625.||uWide>.5?(g-vec2(uWide>.5?-.0045:-.2185,1.40))/vec2(uWide>.5?.62:.37,.52):(g-vec2(.444,1.38))/vec2(.16,.52)):(g-PW.xy)/vec2(.42,.36);
   float far=length(cc), need=mix(far*far*.72-.30,far*far*.40+.60,uFrost)+.34*(n2(g*26.)-.5); need+=.30*exp(-edge*26.); if(!inP) need+=.14;
   vec2 m=(px-uBreath.xy)/uBreath.z; float br=uBreath.w*exp(-dot(m,m)*1.6)*(.75+.5*n2(g*14.)); 
   float ice=smoothstep(0.,.42,fr.x*.78+need-.78), veil=smoothstep(.2,1.1,need)*.78, fz=clamp(max(ice*(.45+.55*fr.x),veil*.72),0.,1.); fz=max(fz,br*.62); if(inP) fz=max(fz,uIce*(.93+.07*fr.x));
-  vec2 bl=fr.yz-.5; vec3 bg=beyond(px,(bl*vec2(1.,-1.)*46.+(h3(gl_FragCoord.xy).xy-.5)*9.)*fz);
+  vec2 bl=fr.yz-.5; vec3 bg=beyond(px,(bl*vec2(1.,-1.)*30.+(h3(gl_FragCoord.xy).xy-.5)*7.)*fz*fz);
   vec3 cold=mix(vec3(.135,.200,.290)*uMoon,vec3(.62,.47,.42),uDawn), fc=cold*(.22+1.25*fr.x)*(.55+.45*smoothstep(.6,2.1,g.y)); fc=mix(fc,cold*.75,clamp(br,0.,1.)*(1.-fr.x)*.8);
   vec3 p=vec3(g,0.), L=FIRE-p; float re=uFire*smoothstep(0.,.8,uReach-length(L)); fc+=WARM*re*(.10+.20*fr.x+.5*max(0.,dot(normalize(vec3(bl*2.4,1.)),normalize(L))))*.42/(.5+.16*dot(L,L));
   vec3 c=mix(bg,bg*.20+fc*.80,fz*.88);
   vec3 rd=normalize(vec3(g-CAM.xy,-CAM.z)), R=vec3(rd.xy,-rd.z); float F=.04+.5*pow(1.-abs(rd.z),5.), al=max(dot(normalize(L),R),0.); c+=WARM*re*(pow(al,90.)*2.2+pow(al,9.)*.10)*F*2.;
   return c; }
-float mask(vec2 px){ float m=texture(uMap,px/PIC).r; return uWide>.5?max(m,smoothstep(1.,-1.,rect(px-vec2(575.,388.5),vec2(117.,137.5)))):m; }
+float mask(vec2 px){ float m=smoothstep(.06,.94,texture(uMap,px/PIC).r); return uWide>.5?max(m,smoothstep(1.,-1.,rect(px-vec2(575.,388.5),vec2(117.,137.5)))):m; }
 vec3 flame(vec2 px){ // 64 moments of the film's flames; a low fire burns lower
   vec2 a=(px-vec2(20.,470.))/vec2(216.,276.); float tall=.30+.70*uFlame, base=.80; a.y=base+(a.y-base)/(a.y<base?tall:1.); a.x=.49+(a.x-.49)/mix(.72,1.,uFlame);
   if(a.x<.004||a.x>.996||a.y<.004||a.y>.996) return vec3(0.); vec2 c0=vec2(mod(uCell.x,8.),floor(uCell.x/8.)); float nx=mod(uCell.x+1.,64.); vec2 c1=vec2(mod(nx,8.),floor(nx/8.));
@@ -79,10 +79,11 @@ void main(){
       vec2 w=world(px), d=w-CAM.xy; float sn=sin(uAjar), cs=cos(uAjar), t=(CAM.z*cs-(CAM.x+.695)*sn)/(d.x*sn+CAM.z*cs); vec2 q=CAM.xy+d*t; float u=(q.x+.695)*cs+CAM.z*(1.-t)*sn;
       c=leaf?beyond(px,vec2(0.)):room(px,1.);
       // the dark that gathers in the opening, and the light of the snow on the floor
-      if(t>0.&&u>0.&&u<1.392&&q.y>0.&&q.y<2.155){ vec2 s=vec2(O.x+(u-.695)*M,O.y+(1.34-q.y)*M); float m=mask(s); vec3 r=room(s,1.+.5*sn); c=mix(r*(1.-.25*sn),glass(s)*.25+c*.75,m); }
+      if(t>0.&&u>0.&&u<1.392&&q.y>0.&&q.y<2.155){ vec2 s=vec2(O.x+(u-.695)*M,O.y+(1.34-q.y)*M); float m=mask(s), h=smoothstep(.0,.05,texture(uMap,(s+vec2(8.,0.))/PIC).b); vec3 r=room(s,1.+.5*sn); if(h>0.) r=mix(r,room(s-vec2(118.,0.),1.+.5*sn),h); c=mix(r*(1.-.25*sn),glass(s)*.25+c*.75,m); }
       else if(!leaf&&px.y>670.){ float k=exp(-pow((px.x-575.-(px.y-670.)*.1)/(110.+(px.y-670.)*.7),2.)*2.)*exp(-(px.y-670.)*.012)*smoothstep(0.,1.,uAjar); c+=room(px,1.)*0.+mix(vec3(.10,.15,.22)*uMoon,vec3(.5,.36,.3),uDawn)*k*.35; }
-    } else { float m=mask(dp); if(m<.997) c=room(dp,1.); if(m>.003) c=mix(c,glass(px)+min(c,vec3(.05)),m); }
-    if(uFlame>.01) c+=flame(px)*min(1.,uFlame*1.6)*uFire;
+      float fg=texture(uMap,px/PIC).b; if(fg>.01) c=mix(c,room(px,1.),fg);   // the table stands before all of it
+    } else { float m=mask(dp); c=room(dp,1.)*mix(1.,.45,m); if(m>.01) c+=glass(px)*m; }   // what the room holds on a pane is only the air before it
+    if(uFlame>.01) c+=flame(px)*min(1.,uFlame*1.6)*.62;
   }
   vec2 v=f/uRes-.5; v.x*=uRes.x/uRes.y; if(uRes.x<uRes.y) v*=uRes.y/uRes.x; c*=uExp*mix(1.,.42,smoothstep(.12,1.05,dot(v,v))); c=tone(c*1.55); c=pow(c,vec3(1./2.2)); float l=dot(c,vec3(.3,.59,.11));
   c+=mix(vec3(.004,.010,.020),vec3(.014,.006,-.006),smoothstep(.05,.7,l))*(1.-l); c=mix(c,c*c*(3.-2.*c),.20); c=mix(vec3(l),c,1.04);

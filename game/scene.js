@@ -94,13 +94,13 @@ const Scene = (() => {
     const m = c.getTransform(), cw = c.canvas.width, ch = c.canvas.height, live = calm.matches ? 0 : 1;
     const f = Math.max(0, Math.min(1, burn.level ?? s.fire)), beat = live ? .90 + .16 * wave(t * 8.3) + .08 * wave(t * 19.1, 5) - .08 : 1;
     const warm = smooth(.04, .46, f), cell = (live * t * 20) % 64, breath = door && whom?.breath || [0, 0, 1, 0];
-    const fire = (.16 + 1.0 * smooth(.02, .8, f) + burn.flare * 1.1) * beat * (f > .005 ? 1 : 0);
+    const fire = (.16 + .9 * smooth(.02, .8, f) + burn.flare * 1.1) * beat * (f > .005 ? 1 : 0);
     // Two thirds of the canvas' own pixels are enough for a light this soft on very large screens.
     const q = Math.min(1, 1500 / Math.max(cw, ch)) * (s.low ? .8 : 1), w = Math.round(cw * q), h = Math.round(ch * q);
     const pic = Stage.draw(w, h, { x: (m.e + m.a * at.x) * q, y: (m.f + m.d * at.y) * q, k: m.a * at.k * q }, {
-      uT: live * t % 3000, uGrain: live * Math.floor(t * 24) % 97 / 97, uFire: fire, uFlame: f > .005 ? .25 + .75 * smooth(.03, .85, f) + burn.flare * .4 : 0, uCell: [Math.floor(cell), cell % 1],
+      uT: live * t % 3000, uGrain: live * Math.floor(t * 24) % 97 / 97, uFire: fire, uFlame: f > .005 ? .22 + .78 * smooth(.03, .6, f) + burn.flare * .3 : 0, uCell: [Math.floor(cell), cell % 1],
       uEmber: (.10 + .9 * smooth(0, .2, f)) * (.75 + .25 * beat), uFront: -.9 + 9.4 * warm, uReach: 1.5 + 8 * smooth(.02, .4, f), uCandle: .92 + .14 * (live ? wave(t * 6.7, 9) : .5),
-      uMoon: 1 - .42 * warm, uDawn: s.dawn, uExp: (1.7 - .74 * warm) * (1 - .42 * s.dawn), uFrost: door ? Math.max(0, (1 - warm) * .30) : 0, uIce: s.frost ? 1 - s.thaw * .75 : 0,
+      uMoon: 1 - .48 * warm, uDawn: s.dawn, uExp: (1.7 - .74 * warm) * (1 - .42 * s.dawn), uFrost: door ? Math.max(0, (1 - warm) * .30) : 0, uIce: s.frost ? 1 - s.thaw * .75 : 0,
       uAjar: s.ajar * 1.18, uJolt: live * s.shake * Math.sin(t * 90) * 2.4, uWide: s.second ? 1 : 0, uSnow: 1, uBreath: breath, uBase: 0,
     }, door ? whom?.canvas : null);
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(pic, 0, 0, cw, ch); c.restore();
@@ -292,7 +292,7 @@ const Scene = (() => {
     const w = box.win, leaf = panes()[1] || box, x = leaf.x + leaf.w * .5, y = w.y + w.h * .4, u = leaf.w * .5;
     c.save();
     c.globalAlpha = Math.min(1, s.near * 1.2);
-    c.shadowColor = "#b9dde4"; c.shadowBlur = u * .9;
+    c.shadowColor = Stage.ready ? "#8fb4c8" : "#b9dde4"; c.shadowBlur = u * (Stage.ready ? 1.5 : .9);
     c.fillStyle = "#05080a";
     // Head, neck and shoulders in one outline, wider than the leaf further down.
     c.beginPath(); c.moveTo(x - u * 2, w.y + w.h * 1.2);
@@ -461,6 +461,8 @@ const Scene = (() => {
     if (pair) { kept.delete(key); kept.set(key, pair); return pair; }
     const n = 360, face = canvas(n), f = face.getContext("2d");
     f.drawImage(img, 0, 0, n, n);
+    // The shoulders do not end with the picture: they go into the dark of the coat.
+    if (Stage.ready) { f.globalCompositeOperation = "destination-in"; const side = f.createLinearGradient(0, 0, n, 0); for (const [k, a] of [[0, 0], [.09, 1], [.91, 1], [1, 0]]) side.addColorStop(k, `rgba(0,0,0,${a})`); f.fillStyle = side; f.fillRect(0, 0, n, n); f.globalCompositeOperation = "source-over"; }
     if (eyes && state) lids(f, img, eyes, state);
     // With the door open a portrait ends at the chest, and its lower edge sinks into the dark of the night outside.
     if (sink) {
@@ -471,6 +473,8 @@ const Scene = (() => {
     const cold = canvas(n), g = cold.getContext("2d");
     g.drawImage(face, 0, 0);
     g.globalCompositeOperation = "source-atop";
+    // In the blue of the night, as the film has it: the moon is behind them.
+    if (Stage.ready) { g.globalCompositeOperation = "multiply"; g.fillStyle = "#86a3cf"; g.fillRect(0, 0, n, n); g.globalCompositeOperation = "destination-in"; g.drawImage(face, 0, 0); g.globalCompositeOperation = "source-atop"; }
     const far = g.createLinearGradient(130, 0, 235, 30);
     far.addColorStop(0, "rgba(8,14,26,.08)"); far.addColorStop(.5, "rgba(8,14,26,.2)"); far.addColorStop(1, "rgba(8,14,26,.55)");
     g.fillStyle = far; g.fillRect(0, 0, n, n);
@@ -482,13 +486,14 @@ const Scene = (() => {
     r.drawImage(face, 0, 0);
     r.globalCompositeOperation = "source-in"; r.fillStyle = "#86a9bd"; r.fillRect(0, 0, n, n);
     r.globalCompositeOperation = "destination-out"; r.drawImage(face, -2.2, 1.8); r.drawImage(face, -1.2, 1);
+    if (Stage.ready) { const l = rim.cloneNode().getContext("2d"); l.drawImage(face, 0, 0); l.globalCompositeOperation = "source-in"; l.fillStyle = "#9cc3e0"; l.fillRect(0, 0, n, n); l.globalCompositeOperation = "destination-out"; l.drawImage(face, 1.6, 2.4); r.globalCompositeOperation = "lighter"; r.drawImage(l.canvas, 0, 0); }
     g.globalCompositeOperation = "lighter"; g.globalAlpha = .5; g.drawImage(rim, 0, 0);
     g.globalAlpha = .34; g.drawImage(face, 0, 0);   // enough light to read a face when the fire is low
     const warm = canvas(n), w = warm.getContext("2d");
     w.drawImage(face, 0, 0);
     w.globalCompositeOperation = "multiply";
     const fire = w.createLinearGradient(110, 200, 232, 140);
-    fire.addColorStop(0, "#ffb36e"); fire.addColorStop(.45, "#e08a50"); fire.addColorStop(1, "#3a1c12");
+    for (const [k, color] of Stage.ready ? [[0, "#ffc283"], [.42, "#f29a58"], [.75, "#9a4c26"], [1, "#3a1a10"]] : [[0, "#ffb36e"], [.45, "#e08a50"], [1, "#3a1c12"]]) fire.addColorStop(k, color);
     w.fillStyle = fire; w.fillRect(0, 0, n, n);
     w.globalCompositeOperation = "destination-in"; w.drawImage(face, 0, 0);
     pair = [cold, warm];
@@ -605,7 +610,7 @@ const Scene = (() => {
   function figure(t, v, dx, scale) {
     const w = box.win, k = s.near, move = calm.matches ? 0 : 1;
     v.at = (v.at || 1) + ((v.goal || 1) - (v.at || 1)) * .05;   // nearer to the fire, or further from it
-    const size = v.at * w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale;
+    const size = v.at * w.h * (v.id === "lenio" ? .72 : 1) * (.55 + k * .45) * scale * (Stage.ready ? .88 : 1);
     const shiver = move * (v.shivers ? Math.sin(t * 34) * .7 : 0);
     c.save();
     c.globalAlpha = Math.min(1, k * 1.4) * (1 - (v.faded || 0));
@@ -619,7 +624,10 @@ const Scene = (() => {
       // It breathes, and shifts its weight.
       c.translate(move * Math.sin(t * .5 + seed(v.id)) * S * .004, move * Math.sin(t * 1.43 + seed(v.id)) * S * .0035);
       const how = mood(v), key = v.self ? `self${shown}` : v.id + how, eyes = v.self ? OWN_EYES[s.peace > .5 ? 1 : 0] : EYES[v.id]?.[how];
-      portrait(t, img, key, eyes, eyes ? look(v.id, t) : 0, s.ajar > 0 || s.entering === v, S, .3 + .4 * s.fire + .2 * s.ajar);
+      // With the door open all of them is seen, down to the boots in the snow.
+      const whole = Stage.ready && !v.self && WIDTH[v.id] && (s.ajar > 0 || s.entering === v);
+      if (whole) body(v.id, S, box.y + box.h - w.y - chin - box.h * .03);
+      portrait(t, img, key, eyes, eyes ? look(v.id, t) : 0, (s.ajar > 0 || s.entering === v), S, Stage.ready ? .06 + .9 * smooth(.05, .55, burn.level ?? s.fire) + burn.flare * .5 : .3 + .4 * s.fire + .2 * s.ajar);
       c.restore();
       return;
     }

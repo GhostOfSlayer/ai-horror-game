@@ -4,8 +4,8 @@ const off = { noVis: 1, glass: 0, fire: 0, flame: 0, ember: 0, candle: 0, moon: 
 const cold = { ...off, warm: 0 }, G = { "night-cold": 14, "night-warm": 14, fire: 2.2, ember: 10, candle: 8, out: 5, dawn: 1.6, flames: .45 };
 const LAYERS = {
   "night-cold": [{ ...cold, moon: 1, haze: { glass: 1, frost: .3 } }, {}], "night-warm": [{ ...off, moon: 1, haze: { glass: 1, frost: 0 } }, {}],
-  fire: [{ ...off, fire: 1, ember: 1, haze: { flame: .8 } }, {}], ember: [{ ...cold, fire: .10, ember: .62, reach: 3.4 }, {}],
-  candle: [{ ...off, candle: 1 }, {}], maps: [{ ...off, mode: 1, ap: 0 }, { raw: 1, bloom: 0 }],
+  fire: [{ ...off, fire: 1, ember: 1, haze: { flame: .8 } }, { bloom: .055 }], ember: [{ ...cold, fire: .10, ember: .62, reach: 3.4 }, {}],
+  candle: [{ ...off, candle: 1 }, {}], maps: [{ ...off, mode: 1, ap: .03 }, { raw: 1, bloom: 0 }],
   out: [{ ...off, glassOnly: 1, moon: 1, ap: 0 }, { bloom: 0 }], dawn: [{ ...off, glassOnly: 1, moon: 1, day: 1, ap: 0 }, { bloom: 0 }],
 };
 (async () => { const [out, w, spp, only] = process.argv.slice(2), b = await chromium.launch({ args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] }), p = await b.newPage(); let bad; p.on("console", m => { if (m.type() === "error") console.log(m.text().slice(0, 1500)); }); p.on("pageerror", e => { bad = 1; console.log(String(e).slice(0, 1500)); }); p.setDefaultTimeout(0);
