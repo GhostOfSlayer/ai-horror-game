@@ -1657,7 +1657,7 @@
       if ($(id).classList.contains("sure")) { calmDown(); decide(open); return; }
       const names = g.list.length > 1 && g.events[g.n - 1]?.type !== "phone" ? ` ${current().name}` : "";
       $(id).classList.add("sure"); $(id).textContent = T.sure(names);
-      timer = setTimeout(calmDown, 2500);
+      timer = setTimeout(calmDown, 6000);
     };
   }
   // The fire burns only while the player can act: not in the notebook, not while an answer is awaited.

@@ -49,7 +49,7 @@ const Scene = (() => {
     c.setTransform(d, 0, 0, d, 0, 0);
     // The picture covers the canvas with the door in the middle, but never so large that the glass is cut.
     // Where not all of it fits, the fire stays in the picture with the door: the fire on the left, the door on the right.
-    const k = Math.min(Math.max(H / 690, W / 1080), H / 520);
+    const k = Math.min(Math.max(H / 690, W / 1080), H / 460);
     const x = Math.min(0, Math.max(W - 1080 * k, Math.min(W / 2 - 420 * k, W - 764 * k)));
     at = { k, x: 1080 * k < W ? (W - 1080 * k) / 2 : x, y: Math.min(0, Math.max(H - 840 * k, H / 2 - 462 * k)) };
     measure();

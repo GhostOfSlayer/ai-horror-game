@@ -156,6 +156,8 @@ textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georg
   #game{flex-direction:row}
   #scene{flex:1 1 56%}
   #talk{flex:0 1 460px;padding:24px}
+  /* Behind the title there is no talk yet: the room takes the whole screen. */
+  #game:has(#start:not([hidden])) #talk{display:none}
 }
 
 /* While the chimney blows there is only one thing to do. */
