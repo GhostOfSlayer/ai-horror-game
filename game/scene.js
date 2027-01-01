@@ -48,9 +48,10 @@ const Scene = (() => {
     cv.width = Math.round(W * d); cv.height = Math.round(H * d);
     c.setTransform(d, 0, 0, d, 0, 0);
     // The picture covers the canvas with the door in the middle, but never so large that the glass is cut.
-    const k = Math.min(Math.max(H / 660, W / 1080), H / 520);
-    const x = Math.min(0, Math.max(W - 1080 * k, W / 2 - 576 * k));
-    at = { k, x: 1080 * k < W ? (W - 1080 * k) / 2 : x, y: Math.min(0, Math.max(H - 840 * k, H / 2 - 420 * k)) };
+    // Where not all of it fits, the fire stays in the picture with the door: the fire on the left, the door on the right.
+    const k = Math.min(Math.max(H / 690, W / 1080), H / 520);
+    const x = Math.min(0, Math.max(W - 1080 * k, Math.min(W / 2 - 420 * k, W - 764 * k)));
+    at = { k, x: 1080 * k < W ? (W - 1080 * k) / 2 : x, y: Math.min(0, Math.max(H - 840 * k, H / 2 - 462 * k)) };
     measure();
   }
   function measure() {
@@ -60,7 +61,8 @@ const Scene = (() => {
   }
 
   // The room at this hour.
-  function room() {
+  function room(t = 0) {
+    if (Stage.ready) { stage(t, false); return; }
     c.fillStyle = "#0b0605"; c.fillRect(0, 0, W, H);
     const d = s.dawn * 2;
     HOURS.forEach((img, i) => {
@@ -70,6 +72,82 @@ const Scene = (() => {
       c.drawImage(img, at.x, at.y, 1080 * at.k, 840 * at.k);
     });
     c.globalAlpha = 1;
+  }
+
+  // How the room burns now. It follows the fire of the game a little late, as light does: a log that catches flares up, and
+  // as the fire sinks the dark takes the room back from the far end, with all that the warmth had laid on it.
+  const burn = { level: null, flare: 0, at: 0, still: 0 };
+  s.wake = () => { if (!calm.matches) { burn.level = .04; burn.flare = 0; burn.still = .9; } };
+  function kindle(t) {
+    const dt = Math.min(.1, Math.max(0, t - burn.at)); burn.at = t;
+    if (burn.level === null || calm.matches || s.acting) burn.level = s.fire;
+    if (burn.still > 0) { burn.still -= dt; return; }
+    const gap = s.fire - burn.level;
+    if (gap > .08) burn.flare = Math.min(.42, burn.flare + dt * 1.1); else burn.flare *= Math.exp(-dt * 2.2);
+    burn.level += gap * Math.min(1, dt * (gap > 0 ? 1.5 : 2.6));
+  }
+  const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const wave = (x, n = 0) => { const i = Math.floor(x), f = x - i; return chance(i, n) + (chance(i + 1, n) - chance(i, n)) * f * f * (3 - 2 * f); };
+  // Draws the room, or the room with the door and the night in it, where the brush now is.
+  let people = null;
+  function stage(t, door, whom) {
+    const m = c.getTransform(), cw = c.canvas.width, ch = c.canvas.height, live = calm.matches ? 0 : 1;
+    const f = Math.max(0, Math.min(1, burn.level ?? s.fire)), beat = live ? .90 + .16 * wave(t * 8.3) + .08 * wave(t * 19.1, 5) - .08 : 1;
+    const warm = smooth(.04, .46, f), cell = (live * t * 20) % 64, breath = door && whom?.breath || [0, 0, 1, 0];
+    const fire = (.16 + 1.0 * smooth(.02, .8, f) + burn.flare * 1.1) * beat * (f > .005 ? 1 : 0);
+    // Two thirds of the canvas' own pixels are enough for a light this soft on very large screens.
+    const q = Math.min(1, 1500 / Math.max(cw, ch)) * (s.low ? .8 : 1), w = Math.round(cw * q), h = Math.round(ch * q);
+    const pic = Stage.draw(w, h, { x: (m.e + m.a * at.x) * q, y: (m.f + m.d * at.y) * q, k: m.a * at.k * q }, {
+      uT: live * t % 3000, uGrain: live * Math.floor(t * 24) % 97 / 97, uFire: fire, uFlame: f > .005 ? .25 + .75 * smooth(.03, .85, f) + burn.flare * .4 : 0, uCell: [Math.floor(cell), cell % 1],
+      uEmber: (.10 + .9 * smooth(0, .2, f)) * (.75 + .25 * beat), uFront: -.9 + 9.4 * warm, uReach: 1.5 + 8 * smooth(.02, .4, f), uCandle: .92 + .14 * (live ? wave(t * 6.7, 9) : .5),
+      uMoon: 1 - .42 * warm, uDawn: s.dawn, uExp: (1.7 - .74 * warm) * (1 - .42 * s.dawn), uFrost: door ? Math.max(0, (1 - warm) * .30) : 0, uIce: s.frost ? 1 - s.thaw * .75 : 0,
+      uAjar: s.ajar * 1.18, uJolt: live * s.shake * Math.sin(t * 90) * 2.4, uWide: s.second ? 1 : 0, uSnow: 1, uBreath: breath, uBase: 0,
+    }, door ? whom?.canvas : null);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(pic, 0, 0, cw, ch); c.restore();
+  }
+  // Dust in the light of the window, and sparks over the fire.
+  let speck = null;
+  function motes(t) {
+    if (calm.matches || s.low > 1) return;
+    speck ||= ["255,150,60", "150,185,225"].map(rgb => { const l = canvas(16), g = l.getContext("2d"), soft = g.createRadialGradient(8, 8, 0, 8, 8, 8); soft.addColorStop(0, `rgba(${rgb},1)`); soft.addColorStop(.3, `rgba(${rgb},.55)`); soft.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = soft; g.fillRect(0, 0, 16, 16); return l; });
+    const f = burn.level ?? s.fire, dot = (img, x, y, r, a) => { if (a < .01) return; c.globalAlpha = Math.min(1, a); c.drawImage(img, at.x + (x - r) * at.k, at.y + (y - r) * at.k, r * 2 * at.k, r * 2 * at.k); };
+    c.save(); c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 16; i++) {
+      const life = 1.1 + chance(i, 1) * 1.5, n = Math.floor(t / life + chance(i, 2)), up = (t / life + chance(i, 2)) % 1, a = chance(n + i * 31, 3);
+      if (a < .45 - burn.flare) continue;
+      dot(speck[0], 128 + (a - .6) * 90 + Math.sin(up * 6 + a * 40) * 16 * up, 690 - up * (110 + 150 * f), 2.6 * (1 - up * .5) * (.6 + chance(i, 4)), (1 - up) ** 1.4 * Math.min(1, f * 3));
+    }
+    for (let i = 0; i < 26; i++) {
+      const x = (chance(i, 5) * 420 + t * (3 + chance(i, 6) * 4)) % 420, y = (chance(i, 7) * 430 + Math.sin(t * .2 + i) * 14 + t * 2.5) % 430, near = chance(i, 8);
+      dot(speck[f > .3 && x < 200 ? 0 : 1], 330 + x, 250 + y, 1.5 + near * near * 3.2, (.30 - near * .16) * Math.min(1, Math.min(y, 430 - y) / 60) * (.6 + .4 * Math.sin(t * .7 + i * 2)));
+    }
+    c.restore();
+  }
+  // Whoever stands outside, painted by the same brushes on a canvas of their own, which the light of the stage then takes.
+  function gather(t) {
+    const R = Stage.WHO, m = c.getTransform(), q = Math.min(2.4, Math.max(.5, m.a * at.k)) * (s.low ? .7 : 1);
+    if (!(s.visitor && s.near > .01) && !s.lurk) return null;
+    people ||= canvas(8); const w = Math.round(R.w * q), h = Math.round(R.h * q);
+    if (people.width !== w || people.height !== h) { people.width = w; people.height = h; }
+    const main = c, k = q / at.k; c = people.getContext("2d");
+    try {
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
+      c.setTransform(k, 0, 0, k, -(at.x + R.x * at.k) * k, -(at.y + R.y * at.k) * k);
+      if (s.visitor && s.near > .01) for (const [v, dx, size] of s.second ? [[s.visitor, PAIR[0], .8], [s.second, PAIR[1], .8]] : [[s.visitor, 0, 1]]) {
+        if (s.entering === v) continue;
+        if (!s.second && noticed(v) && v.detail === "shadow") shadow(v);
+        figure(t, v, dx, size);
+      }
+      if (s.lurk) watcher(t);
+    } finally { c = main; }
+    return { canvas: people, breath: s.second ? null : breathing(t, s.visitor) };
+  }
+  const noticed = v => v.detail && !v.choice && s.near > .5 && !s.ajar && !(v.goal < 1);
+  // Where the breath of whoever stands there is on the glass now, in the picture, and how thick.
+  function breathing(t, v) {
+    if (!v || s.near < .5 || s.ajar || v.faded || s.entering) return null;
+    const small = v.id === "lenio", p = calm.matches ? .3 : (t / 4.4 + seed(v.id) * .37) % 1, left = p < .22 ? p / .22 : (1 - (p - .22) / .78) ** 1.4;
+    return [FACE.x, FACE.y + 223 * (small ? .74 : .70) - 8, 34 + 26 * Math.min(1, p / .5), left * .62 * (noticed(v) && v.detail === "hand" ? .45 : 1) * Math.min(1, (s.near - .5) * 2.5)];
   }
 
   // What is seen through the doorway once it is not only the glass that shows it: the view in the glass, made as
@@ -579,7 +657,7 @@ const Scene = (() => {
     for (const y of [0, .17, .34]) { c.beginPath(); c.roundRect(x - a, top + S * y, a * 2, S * .07, 4); c.fill(); }
   }
   function fireside(t) {
-    room();
+    kindle(t); room(t);
     c.fillStyle = "#0b060599"; c.fillRect(0, 0, W, H);
     for (const i of [1, 0, 2]) {
       const v = s.circle[i], { x, chin, S } = seat(i), top = chin + S * .02;
@@ -665,6 +743,13 @@ const Scene = (() => {
   // Painted very small and then stretched, which takes the edge off them in every browser.
   let blaze = null, coals = null;
   function flames(t, show = s.hearth, fire = s.fire) {
+    if (Stage.ready) {   // they burn in the room already: here only in front of what hangs there
+      if (!s.hang || !fire) return;
+      const n = Math.floor(calm.matches ? 0 : t * 20) % 64, tall = .35 + .65 * fire, p = place(20, 470 + 276 * .8 * (1 - tall), 216, 276 * tall);
+      c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = show * .9;
+      c.drawImage(Stage.fire(), n % 8 * 144, (n >> 3) * 184, 144, 184, p.x, p.y, p.w, p.h); c.restore();
+      return;
+    }
     const k = at.k, move = calm.matches ? 0 : 1, W0 = 64, H0 = 80;   // the small canvas: a quarter of 256 x 320 of the picture
     if (!blaze) {
       blaze = canvas(W0, H0);
@@ -713,6 +798,7 @@ const Scene = (() => {
 
   // The hearth of the picture lights the room from the left. As the fire sinks the dark closes in on it.
   function light(t) {
+    if (Stage.ready && !s.circle) return;   // the layers of the room already hold it
     const flick = flicker(t);
     const f = Math.max(0, Math.min(1, s.fire + (s.fire ? flick : 0)));
     const view = gaze(), from = place(95, 640, 0, 0);
@@ -1030,6 +1116,16 @@ const Scene = (() => {
   }
   // The room, the night behind the door, and the door.
   function house(t) {
+    kindle(t);
+    if (Stage.ready) {
+      stage(t, true, gather(t));
+      // What is on the glass itself, on this side of the ice.
+      const v = s.visitor;
+      if (v && !s.second && s.near > .01 && s.entering !== v && noticed(v) && v.detail === "hand") { c.save(); glazed(); c.clip(); hand(v); c.restore(); }
+      if (s.palm) palm();
+      motes(t);
+      return;
+    }
     room();
     drawNight(t);
     if (s.palm) palm();

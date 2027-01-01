@@ -501,6 +501,7 @@
     notebook(n);
     await new Promise(r => $("shut").addEventListener("click", r, { once: true }));
     if (me !== run) return;
+    Scene.wake();
     // Someone who was let in has a word to say at nightfall. Not on the night when one of them is false.
     if (n && night.events[0].type !== "inside" && night.events[0].type !== "self") {
       const who = fireside();
