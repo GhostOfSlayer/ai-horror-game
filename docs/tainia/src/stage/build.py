@@ -70,6 +70,25 @@ sub("  float sf=snowfall(ro,rd,tv);","  float sf=uNoVis>.5?0.:snowfall(ro,rd,tv)
 sub("float cl=fb(vec3(rd.xy*6.,uT*.05));","vec3 dawn=mix(vec3(.60,.34,.235),vec3(.17,.20,.31),smoothstep(-.02,.34,y))+vec3(.75,.36,.16)*exp(-7.*length((rd-normalize(vec3(.13,.04,-1.)))*vec3(1.,1.5,1.))); c=mix(c,dawn,uDay); float cl=fb(vec3(rd.xy*6.,uT*.05));")
 sub("mix(vec3(.036,.056,.084),vec3(.005,.009,.016),fi/2.)","mix(mix(vec3(.036,.056,.084),vec3(.34,.21,.19),uDay),mix(vec3(.005,.009,.016),vec3(.030,.030,.045),uDay),fi/2.)")
 sub("vec3 gc=uMoon*vec3(.085,.125,.185)","vec3 gc=uMoon*mix(vec3(.085,.125,.185),vec3(.44,.34,.36),uDay)")
+# ---- ό,τι έχει δικό της κάθε νύχτα
+GC="const vec3 WARM=vec3(1.,.455,.145), GOLD=vec3(1.,.60,.24), COLD=vec3(.36,.55,.80);"; sub(GC,""); pr=(here/"props.glsl").read_text(); pm=(here/"props_mat.glsl").read_text()
+sub("uniform float uGlass, uMode;","uniform float uGlass, uMode; uniform int uProp;")
+sub("// ---- Μέσα στο σπίτι ----",GC+"\n"+pr+"\n// ---- Μέσα στο σπίτι ----")
+sub("  // ---- καρέκλα της γιαγιάς\n","  if(uProp>0&&uProp!=8&&uProp!=20&&uProp!=11) r=U(r,props(P0,p));\n  // ---- καρέκλα της γιαγιάς\n")
+sub("i==1?31.:20.)); } }\n  return r;","i==1?31.:20.)); } }\n  if(uProp==8||uProp==20) r=U(r,props(P0,HP(P0)));\n  return r;")
+sub("cv-=.055*TEX(uv,0.,1.).a-.02; }","cv-=.055*TEX(uv,0.,1.).a-.02; if(uProp==11) cv+=.030*claws(p.zy); }")
+sub("M mat(float id, vec3 p, inout vec3 n, float lod, float s){\n",pm+"\nM mat(float id, vec3 p, inout vec3 n, float lod, float s){\n  if(id>49.5) return matProp(id,p,HP(p),n);\n")
+sub("M r=mat0(id,HP(p),m,lod,s); n=HI(m);","vec3 hp=HP(p); M r=mat0(id,hp,m,lod,s); if(uProp==11&&(id<5.5&&id>3.5||id<6.5&&id>5.5||id>29.5)){ float so=soot(hp); r.a*=mix(vec3(1.),vec3(.10,.085,.078),so*.93); if(id<4.5){ float cw=claws(hp.zy); r.a=mix(r.a,vec3(.42,.34,.27)*(.7+.5*n3(hp*90.)),cw*.8); } } n=HI(m);")
+sub("  // κρύο φως: το χιόνι έξω, από τα τζάμια","""  if(uProp==3||uProp==5||uProp==7||uProp==8||uProp==12){ int N=uProp==3||uProp==12?2:1; for(int i=0;i<N;i++){ vec3 L=uProp==8?LAMP+vec3(0,-.005,0):HW(uProp==3?vec3(-1.93,1.437+.135,i==0?1.80:2.24):uProp==5?vec3(-1.92,1.437+.10,1.66):uProp==7?vec3(-1.74,1.72,2.0):vec3(-1.90,1.437+.25,i==0?1.72:2.44)); L-=p; float d2=dot(L,L), d=sqrt(d2); L/=d; float nl=max(dot(n,L),0.); nl=mix(nl,.55+.45*dot(n,L),m.sss*.5); float K=uProp==3?.085:uProp==5?.055:uProp==7?.060:uProp==8?.50:.15;
+      float sh=uProp==8?mix(.25,1.,smoothstep(.02,-.10,p.y-LAMP.y-.25*length(p.xz-LAMP.xz)))*shIn(p+g*.012,L,d-.26,9.,j):1.; c+=(uProp==8?vec3(1.,.66,.31):GOLD)*uCandle*K/(d2+.018)*(m.a*nl+F0*ggx(n,v,L,m.r)*2.)*(.4+.6*ao)*sh; } }
+  if(id>49.5&&uProp!=8){ vec3 L=HW(vec3(-1.45,1.72,1.72))-p; float d2=dot(L,L); L/=sqrt(d2); float nl=max(dot(n,L),0.); nl=mix(nl,.5+.5*dot(n,L),m.sss*.5); c+=GOLD*uCandle*(.085/(d2+.05))*(m.a*nl*1.25+F0*ggx(n,v,L,m.r)*2.6)*(.4+.6*ao); }
+  // κρύο φως: το χιόνι έξω, από τα τζάμια""")
+sub("  o=vec4(max(c,0.),T);\n}","""  if(uProp==3) for(int i=0;i<2;i++) c+=wick(ro,rd,HW(vec3(-1.98,1.437+.118,i==0?1.80:2.24)),T,uCandle,float(i)*2.);
+  if(uProp==5) c+=wick(ro,rd,HW(vec3(-1.96,1.437+.084,1.66)),T,uCandle,1.);
+  if(uProp==12) for(int i=0;i<10;i++){ vec2 a=candleAt(i); c+=wick(ro,rd,HW(vec3(-1.99+a.y,1.437+candleH(i)+.024,a.x)),T,uCandle,float(i)); }
+  if(uProp==7) for(int i=0;i<15;i++){ vec3 b=boatPt(i); b.xz*=rot(-.10); vec3 q=vec3(-1.99,1.437,2.)+vec3(.462*b.x+.887*b.z,b.y,-.887*b.x+.462*b.z); vec3 d=HW(q)-ro; float tt=dot(d,rd); vec3 x=ro+rd*tt-HW(q); if(tt<T+.06) c+=GOLD*uCandle*.00016/(dot(x,x)+.00018); }
+  if(uProp==8) c+=vec3(1.,.62,.28)*uCandle*ins(ro,rd,LAMP,T)*.012;
+  o=vec4(max(c,0.),T);\n}""")
 sh={"bake":r("bake.glsl"),"bake2":r("bake2.glsl"),"scene":g}
 for name,body in re.findall(r"//@(\w+)\n(.*?)(?=//@|\Z)",r("post.glsl"),re.S): sh[name]=body
 tags="\n".join(f'<script type="x-shader" id="{k}">{v.strip()}\n</script>' for k,v in sh.items())

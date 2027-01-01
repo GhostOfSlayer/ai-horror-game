@@ -244,7 +244,7 @@
     $("daily").hidden = !keep.done.length;
     $("wood").textContent = T.wood(2);
     $("end").hidden = $("pause").hidden = $("fire").hidden = true; $("start").hidden = false; Sound.mood(.3, 0);
-    calmScene(); Scene.frost = false;
+    calmScene(); Scene.frost = Scene.sieved = false; Scene.night = keep.night + 1;
     tonight();
     endings();
   }
@@ -480,7 +480,7 @@
       notes: [], said: [], met: [], entered: [], hurt: [], heardFrom: [], advised: false, voice: night.voice,
       // Older saves could hold someone in both lists: whoever was left out later is lost.
       saved: daily ? [] : keep.saved.filter(id => !keep.frozen.includes(id)), frozen: daily ? [] : [...keep.frozen], lost: false, handed: keep.handed, sieved: false };
-    calmScene(); Object.assign(Scene, { frost: !!night.frost, near: 0, target: 0, shake: 0 });
+    calmScene(); Object.assign(Scene, { night: n + 1, sieved: false, frost: !!night.frost, near: 0, target: 0, shake: 0 });
     $("log").replaceChildren(); $("chips").replaceChildren(); $("tabs").hidden = $("hint").hidden = true;
     struggling(false);
     $("scene").classList.remove("hearth");
@@ -979,7 +979,7 @@
     if (!g || g.busy || g.over || g.sieved) return;
     // The sieve hangs on the door, so over the phone it is the one at the door who sees it.
     const me = run, v = g.events[g.n - 1].type === "phone" ? g.list[0] : current();
-    g.busy = true; g.sieved = true; controls(false);
+    g.busy = true; g.sieved = Scene.sieved = true; controls(false);
     add(T.sieveHang, "note");
     heat(-SIEVE_COST);
     if (g.over) return;

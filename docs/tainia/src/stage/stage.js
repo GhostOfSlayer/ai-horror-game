@@ -1,6 +1,6 @@
 // Το ακίνητο σκηνικό: εικόνα 1080 x 840, με τα τζάμια της πόρτας πάντα στο ίδιο σημείο.
 const PX = 1080, PY = 840, DOORX = 575.7, M = 211.5;   // M: σημεία ανά μέτρο στο επίπεδο της πόρτας
-const SET = { cam: [-.3, 1.36, 5.0], he: [-1.66, 1.0, -.8, .84], tab: [-1.05, .05], chair: [2.42, -.35], icon: [.05, .2], rug: [0, 0], wall: .4, door: 1, glass: 1, glassOnly: 0, noVis: 0, day: 0, mode: 0, focus: 5, ap: .03, moon: 1, fire: 1, flame: 1, ember: 1, candle: 1, icon5: .42, warm: 1, frost: 0, reach: 9, t: 5.9, jitter: 1 };
+const SET = { cam: [-.3, 1.36, 5.0], he: [-1.66, 1.0, -.8, .84], tab: [-1.05, .05], chair: [2.42, -.35], icon: [.05, .2], rug: [0, 0], wall: .4, door: 1, glass: 1, glassOnly: 0, noVis: 0, day: 0, mode: 0, focus: 5, ap: .03, moon: 1, fire: 1, flame: 1, ember: 1, candle: 1, icon5: .42, warm: 1, frost: 0, reach: 9, t: 5.9, jitter: 1, prop: 0 };
 const halton = (n, b) => { let f = 1, r = 0; while (n) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r; };
 function shootStage(o, w, h, spp, seed = 0) {
   const s = { ...SET, ...o }, [cx, cy, cz] = s.cam, d = direct(5.9), p = P.scene, F = M * cz;
@@ -11,11 +11,11 @@ function shootStage(o, w, h, spp, seed = 0) {
     gl.uniform2f(p.u("uShift"), (540 - (DOORX + cx * M)) / 420, (388.5 + (1.34 - cy) * M - 420) / 420 * 1);
     gl.uniform2f(p.u("uJit"), (halton(n, 2) - .5), (halton(n, 3) - .5)); gl.uniform1f(p.u("uSeed"), n);
     for (const [k, v] of Object.entries({ uT: s.t, uFire: s.fire, uFlame: s.flame, uEmber: s.ember, uFront: s.warm ? 20 : -.8, uReach: s.reach, uJolt: 0, uEyes: 0, uLid: 0, uBreath: 0, uHorn: 0, uFrostS: s.frost, uCandle: s.candle, uMoon: s.moon, uWall: s.wall, uDoor: s.door, uGlass: s.glass, uGlassOnly: s.glassOnly, uNoVis: s.noVis, uDay: s.day, uMode: s.mode })) gl.uniform1f(p.u(k), v);
-    gl.uniform2fv(p.u("uTab"), s.tab); gl.uniform2fv(p.u("uChair"), s.chair); gl.uniform2fv(p.u("uIcon"), s.icon); gl.uniform2fv(p.u("uRug"), s.rug); gl.uniform4fv(p.u("uHe"), s.he);
+    gl.uniform1i(p.u("uProp"), s.prop); gl.uniform2fv(p.u("uTab"), s.tab); gl.uniform2fv(p.u("uChair"), s.chair); gl.uniform2fv(p.u("uIcon"), s.icon); gl.uniform2fv(p.u("uRug"), s.rug); gl.uniform4fv(p.u("uHe"), s.he);
     gl.uniform3fv(p.u("uVis"), [-.215, 1.49, -.40]); gl.uniform3fv(p.u("uTurn"), [0, .05, 0]); gl.uniform4f(p.u("uFist"), 0, 0, 0, 0); gl.uniform4f(p.u("uElbow"), 0, 0, 0, 0);
     const w1 = s.warm ? 1 : 0; gl.uniform1fv(p.u("uS"), [w1, w1, s.warm && s.candle ? 1 : 0, w1, w1, s.warm && s.candle ? s.icon5 : 0, w1, w1]);
     bind(p, "uA", 0, T.A, gl.TEXTURE_2D_ARRAY); bind(p, "uB", 1, T.B, gl.TEXTURE_2D_ARRAY); bind(p, "uN", 2, T.N, gl.TEXTURE_3D); bind(p, "uFrost", 3, T.F);
-    gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 1 / spp); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE); tri(); gl.disable(gl.BLEND); gl.finish();
+    gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 1 / spp); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE); if (s.cut) { const [x, y, cw, ch] = s.cut, k = w / PX; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.round(x * k), Math.round(h - (y + ch) * k), Math.round(cw * k), Math.round(ch * k)); } tri(); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); gl.finish();
   }
   let q = P.dof; gl.useProgram(q); into(T.dof); bind(q, "uS", 0, T.acc); gl.uniform2f(q.u("uRes"), w, h); gl.uniform1f(q.u("uFocus"), s.focus); gl.uniform1f(q.u("uAp"), s.ap); tri();
   q = P.down; gl.useProgram(q); T.bl.forEach((b, i) => { into(b); bind(q, "uS", 0, i ? T.bl[i - 1] : T.dof); gl.uniform1f(q.u("uFirst"), i ? 0 : 1); tri(); });

@@ -8,4 +8,4 @@ The sticks were later removed from the glass, and a bright line at the edge of t
 **The licence is missing.** Nothing written yet says that these pictures may be published, changed or sold, or which
 models and textures of others are in them. Until it does, no permission to reuse them is given.
 
-Portraits: see `faces/CREDITS.md`. Sounds: see `sounds/CREDITS.md`.
+People: see `people/CREDITS.md`. Sounds: see `sounds/CREDITS.md`.
