@@ -68,8 +68,8 @@ vec4 plaster(vec2 u){
 vec4 cloth(vec2 u){
   vec2 m=u*3.; float th=sin(m.x*2600.)*.25+sin(m.y*2600.)*.25;
   vec2 c=abs(fract(m/.13)-.5); float di=c.x+c.y, dia=abs(di-.34), cross=min(c.x,c.y);
-  vec3 a=vec3(.33,.028,.022); float n=fbm(u,vec2(40.),4);
-  a=mix(a,vec3(.60,.50,.34),smoothstep(.035,.02,dia)*.85); a=mix(a,vec3(.60,.50,.34),step(di,.10)*.8); a=mix(a,vec3(.06,.03,.035),step(abs(di-.20),.022)*.8);
+  vec3 a=vec3(.235,.022,.018); float n=fbm(u,vec2(40.),4);
+  a=mix(a,vec3(.46,.37,.24),smoothstep(.035,.02,dia)*.85); a=mix(a,vec3(.46,.37,.24),step(di,.10)*.8); a=mix(a,vec3(.06,.03,.035),step(abs(di-.20),.022)*.8);
   a*=.72+.5*n;
   float w=.5+.5*sin(m.x*900.)*sin(m.y*900.); return vec4(a*(.82+.25*w),clamp(.5+.2*w+.25*(n-.5),0.,1.));
 }

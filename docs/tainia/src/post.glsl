@@ -18,8 +18,8 @@ void main(){ vec2 p=1./vec2(textureSize(uS,0)); vec3 c=vec3(0); c+=texture(uS,v+
 precision highp float; uniform sampler2D uS, uB; uniform vec2 uRes; uniform float uT, uExp, uBloom, uFade; in vec2 v; out vec4 o;
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 tone(vec3 x){ // καμπύλη φιλμ, με λίγη διαρροή ανάμεσα στα κανάλια ώστε το πολύ φως να ασπρίζει
-  const mat3 A=mat3(.60,.076,.0284,.354,.908,.134,.048,.0160,.838); x=A*x; vec3 a=x*(x+.0245786)-.000090537, b=x*(.983729*x+.4329510)+.238081; x=a/b;
-  const mat3 B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); return clamp(B*x,0.,1.); }
+  const mat3 A=mat3(.60,.076,.0284,.354,.908,.134,.048,.0160,.838); vec3 x0=x; x=mix(x,A*x,.72); vec3 a=x*(x+.0245786)-.000090537, b=x*(.983729*x+.4329510)+.238081; x=a/b;
+  const mat3 B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); return clamp(mix(x,B*x,.72),0.,1.); }
 void main(){ vec2 c=v-.5; float r2=dot(c*vec2(uRes.x/uRes.y,1.),c*vec2(uRes.x/uRes.y,1.)); vec2 ca=c*r2*.0035;
   vec3 x=vec3(texture(uS,v+ca).r,texture(uS,v).g,texture(uS,v-ca).b); vec3 b=texture(uB,v).rgb; x=x+b*uBloom*vec3(1.,.90,.82);
   x*=uExp*mix(1.,.42,smoothstep(.12,1.05,r2)); x=tone(x*1.55);

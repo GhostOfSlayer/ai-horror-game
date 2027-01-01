@@ -25,12 +25,12 @@ function direct(t) {
   d.fire = up * down * flick; d.flame = up * Math.pow(down, .75) * mix(.9, 1.08, noise(t * 3.1));
   const pulse = .75 + .35 * noise(t * 1.3) + .15 * noise(t * 4.1);
   d.ember = mix(.62 * pulse * (1 - .80 * ss(2.9, 3.75, t)), 1, ss(CATCH - .12, CATCH + .5, t)) * mix(1, .16, ss(FALL + .7, FALL + 2.3, t)) ;
-  const smoulder = .020 * d.ember; d.fire = Math.max(d.fire, smoulder * (1 - ss(FALL + 1.6, FALL + 2.6, t) * .7));
-  d.reach = mix(1.4, 7.2, ss(CATCH + .05, CATCH + 2.15, t) ** .9); d.front = mix(-.7, 7.0, ss(CATCH + .30, CATCH + 2.45, t) ** .92);
-  const back = sss(FALL + .1, FALL + 2.0, t); d.reach = mix(d.reach, 1.0, back); d.front = mix(d.front, -.8, sss(FALL - .05, FALL + 1.85, t));
+  d.fire = Math.max(d.fire, .022 * d.ember + .016 * ss(FALL + 1, FALL + 2, t) * (.7 + .5 * noise(t * 2.3)));
+  d.reach = mix(2.2, 7.2, ss(CATCH + .05, CATCH + 1.75, t) ** .9); d.front = mix(-.7, 7.0, ss(CATCH + .28, CATCH + 2.0, t) ** .92);
+  const back = sss(FALL + .1, FALL + 2.0, t); d.reach = mix(d.reach, 4.2, back); d.front = mix(d.front, -.8, sss(FALL - .05, FALL + 1.85, t));
   const at = p => ss(.05, .75, d.front - Math.hypot(p[0] - FIRE[0], p[1] - FIRE[1], p[2] - FIRE[2]));
   d.s = [at([1.5, .76, 3]), at([1.4, .8, 3]), at([1.16, .9, 2.72]), at([-1.02, .6, 1.02]), at([-.6, 2.2, 1.8]), at([-1.2, 1.6, .15]), at([.98, 1.6, .1]), at([-1.95, 1.5, 1.5])];
-  d.candle = d.s[2] * (.92 + .14 * noise(t * 6.7 + 9)); d.frost = 1 - ss(CATCH + 1.0, CATCH + 2.1, t) * (1 - .55 * ss(9.6, 12.2, t));
+  d.candle = d.s[2] * (.92 + .14 * noise(t * 6.7 + 9)); d.frost = 1 - ss(CATCH + .9, CATCH + 2.1, t) * (1 - .45 * ss(9.6, 12.2, t));
   // χτυπάει δύο φορές. Το τρίτο δεν έρχεται.
   d.jolt = KNOCKS.reduce((a, k) => a + (t > k ? Math.exp(-(t - k) * 17) * Math.cos((t - k) * 75) : 0), 0);
   const raise = ss(1.05, 1.5, t) * (1 - ss(3.25, 3.95, t)); let z = mix(-.34, -.165, raise);
@@ -39,19 +39,19 @@ function direct(t) {
   d.fist = [mix(.13, .035, raise), mix(.86, 1.235, raise), z, raise]; d.elbow = [mix(.20, .23, raise), mix(1.05, 1.00, raise), -.36];
   // έρχεται μέσα από το χιόνι, σταματάει, γέρνει το κεφάλι
   const come = ss(-.9, 1.25, t), step = Math.sin(t * 5.2) * (1 - ss(.5, 1.2, t)), lean = sss(9.5, 11.3, t);
-  d.vis = [mix(.02, -.215, come) + .010 * step + .03 * lean, 1.49 - .018 * Math.abs(step) + .004 * Math.sin(t * 1.7) - .035 * lean, mix(-2.0, -.40, come) + .06 * lean];
+  d.vis = [mix(.02, -.215, come) + .010 * step - .055 * lean, 1.49 - .018 * Math.abs(step) + .004 * Math.sin(t * 1.7) - .035 * lean, mix(-2.0, -.40, come) + .06 * lean];
   const tilt = .04 * Math.sin(t * .5) + .15 * sss(7.0, 8.3, t) + .22 * sss(8.9, 10.4, t);
   d.turn = [.10 * (1 - ss(4.6, 5.6, t)) + .02 * Math.sin(t * .8), .10 * Math.sin(t * .35 + .5) + .22 * (ss(4.7, 5.2, t) - ss(5.7, 6.3, t)) * -1 + .05, tilt];
   d.horn = sss(FALL + .55, FALL + 1.75, t); d.eyes = ss(9.85, 10.5, t);
   const blink = (a, q) => Math.exp(-Math.pow((t - a) / q, 4)); d.lid = Math.max(.12, blink(5.35, .09), blink(6.75, .08), blink(11.02, .10), ss(11.66, 11.9, t)); if (t > 9.6) d.lid = Math.max(blink(11.02, .11), ss(11.62, 11.86, t));
   d.breath = [3.05, 5.9, 7.6, 10.7].reduce((a, k) => a + (t > k - .2 ? ss(k - .2, k + .35, t) * Math.exp(-Math.max(0, t - k - .35) * 1.25) : 0), 0);
-  d.moon = 1 - .18 * ss(5, 6.5, t) - .46 * ss(FALL + .9, 10.4, t);
+  d.moon = 1 - .18 * ss(5, 6.5, t) - .36 * ss(FALL + .9, 10.4, t);
   // κάμερα: ένα πλάνο, από το τραπέζι προς την πόρτα
-  const a = .10 * ss(0, 3.4, t) + .90 * sss(4.3, 9.9, t), hand = .006;
-  d.cam = mix3([1.50, 1.33, 5.62], [.06, 1.43, 2.45], a); d.cam[0] += hand * (noise(t * .7) - .5) * 2; d.cam[1] += hand * (noise(t * .9 + 7) - .5) * 2 - .003 * d.jolt;
-  const look = mix3([-.86, 1.10, 0], [-.150, 1.43, 0], ss(0, 1, a)); look[0] += .012 * (noise(t * .55 + 3) - .5); look[1] += .012 * (noise(t * .6 + 11) - .5);
-  d.tan = mix(.335, .275, a); d.fwd = norm(look.map((x, i) => x - d.cam[i])); d.right = norm(cross(d.fwd, [0, 1, 0])); d.up = cross(d.right, d.fwd);
-  d.focus = mix(4.6, Math.hypot(d.cam[0] + .2, d.cam[2] + .3), ss(.1, .8, a)); d.ap = .050;
+  const a = .10 * ss(0, 3.4, t) + .90 * sss(4.9, 9.9, t), hand = .006;
+  d.cam = mix3([1.42, 1.44, 5.30], [.06, 1.43, 2.45], a); d.cam[0] += hand * (noise(t * .7) - .5) * 2; d.cam[1] += hand * (noise(t * .9 + 7) - .5) * 2 - .003 * d.jolt;
+  const look = mix3([-.72, .98, 0], [-.150, 1.43, 0], ss(0, 1, a)); look[0] += .012 * (noise(t * .55 + 3) - .5); look[1] += .012 * (noise(t * .6 + 11) - .5);
+  d.tan = mix(.345, .275, a); d.fwd = norm(look.map((x, i) => x - d.cam[i])); d.right = norm(cross(d.fwd, [0, 1, 0])); d.up = cross(d.right, d.fwd);
+  d.focus = mix(4.3, Math.hypot(d.cam[0] + .2, d.cam[2] + .3), ss(.1, .8, a)); d.ap = mix(.030, .046, a);
   d.exp = mix(1.7, .92, ss(CATCH, CATCH + 1.1, t)) + .30 * ss(FALL + 1, FALL + 2.4, t); d.fade = ss(-.02, .5, t) * (1 - ss(11.84, 11.99, t));
   return d;
 }
