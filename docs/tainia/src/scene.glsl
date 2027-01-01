@@ -116,7 +116,7 @@ vec2 mapIn(vec3 p){
   { vec3 t=p-vec3(1.72,0.,2.86); float bt=max(length(t.xz)-.92,p.y-1.28); if(bt<.1){
       float top=cyl(t-vec3(0,.735,0),.74,.022,.010)-.004*TEX(p.zx,2.,1.).a; top=min(top,cyl(t-vec3(0,.36,0),.07,.36,.01)); top=min(top,cyl(t-vec3(0,.03,0),.34,.03,.02)); r=U(r,vec2(top,9.));
       float an=atan(t.z,t.x), lr=length(t.xz);
-      if(uS[0]>.01){ float drop=clamp((.765-p.y)/.30,0.,1.); float R=.752+.030*drop+drop*(.026*sin(an*13.+1.)+.014*sin(an*29.)); float hem=.44+.02*sin(an*13.+1.); float cl=max(lr-R,p.y-.7655-.0015*n3(p*40.)); cl=max(cl,hem-p.y); r=U(r,vec2(cl*.75+(1.-uS[0])*.06,10.)); }
+      if(uS[0]>.01){ float drop=clamp((.765-p.y)/.30,0.,1.); float R=.752+.030*drop+drop*(.026*sin(an*13.+1.)+.014*sin(an*29.)); float hem=.44+.02*sin(an*13.+1.); float cl=max(lr-R,p.y-.7655-.0015*n3(p*40.)); cl=max(cl,hem-p.y); float lay=t.x-(-.92+1.95*uS[0]+.05*sin(t.z*9.+2.)+.025*sin(t.z*23.)); float roll=length(vec2(lay,p.y-.785))-.020*step(uS[0],.97); cl=max(cl,lay); roll=max(roll,lr-R+.01); r=U(r,vec2(min(cl,roll)*.72,10.)); }
       float y0=mix(.757,.766,uS[0]);
       // χριστόψωμο
       vec3 b=p-vec3(1.47,y0+.018,2.70);  if(uS[1]>.01){ float bp=length(b)-.24; if(bp<.06){ float g=(1.-uS[1])*.10; float lo=ell(b-vec3(0,.018,0),vec3(.168,.082,.168)); vec2 bx=b.xz*rot(.5); float cr=min(abs(bx.x),abs(bx.y)); float up=ell(b-vec3(0,.018,0),vec3(.166,.108,.166)); lo=smax(lo,-max(abs(cr-.036)-.004,-(lo+.012)),.008); lo=smin(lo,max(up,cr-.019+.005*sin((bx.x+bx.y)*110.)),.008); lo=smin(lo,length(b-vec3(0,.112,0))-.022,.012); lo=max(lo,-b.y-.018); r=U(r,vec2(lo+g+.003*n3(p*60.),11.)); } else r=U(r,vec2(bp,11.)); }
@@ -260,7 +260,7 @@ M mat(float id, vec3 p, inout vec3 n, float lod, float s){
   else if(id<26.5){ vec3 c=p-vec3(-1.02,0,1.02); c.xz*=rot(.72); float k=.5+.5*sin(c.x*300.+2.*n3(p*30.))*sin(c.y*420.); float st=c.y*9.+.3*n3(p*vec3(9.,40.,9.)); m.a=mix(vec3(.20,.165,.135),vec3(.085,.060,.055),smoothstep(.42,.50,abs(fract(st*.5)-.5)+.18))*(.45+.65*k)*(.7+.6*n3(p*16.)); m.r=1.; }
   else if(id<27.5){ tri(p.xy,2.,lod,n,X,Y,.8,a,b); m.a=a.rgb*vec3(1.1,.97,.86); m.r=.6; m.cav=b.w; }
   else if(id<28.5){ m.a=vec3(.36,.22,.11)*(.6+.6*n3(p*vec3(9.,9.,90.))); m.r=.6; }
-  else if(id<29.5){ vec2 g=abs(fract(p.xy*110.)-.5); float w=step(.33,max(g.x,g.y)); m.a=mix(vec3(.02),vec3(.34,.29,.20),w); m.r=.8; }
+  else if(id<29.5){ vec2 g=abs(fract(p.xy*110.)-.5); float w=mix(step(.33,max(g.x,g.y)),.50,smoothstep(.9,1.9,lod)); m.a=mix(vec3(.02),vec3(.34,.29,.20),w); m.r=.8; }
   else if(id<30.5){ vec2 uv=n.y>.5?p.zx*1.3+.4:p.zy+.1; tri(uv,0.,lod,n,Z,n.y>.5?X:Y,.9,a,b); m.a=a.rgb*.95; m.r=b.z; m.cav=b.w; }
   else { m.a=mix(vec3(.60,.54,.45),vec3(.42,.25,.27),n3(p*vec3(60.,12.,60.)))*.9; m.r=.6; m.sss=.3; }
   return m;

@@ -30,6 +30,7 @@ function direct(t) {
   const back = sss(FALL + .1, FALL + 2.0, t); d.reach = mix(d.reach, 4.2, back); d.front = mix(d.front, -.8, sss(FALL - .05, FALL + 1.85, t));
   const at = (p, soft = 1.0) => ss(0, soft, d.front - Math.hypot(p[0] - FIRE[0], p[1] - FIRE[1], p[2] - FIRE[2]));
   d.s = [at([.95, .76, 2.9], 1.5), at([1.47, .8, 2.7], 1.5), at([1.35, .9, 2.94], 1.2), at([-1.02, .6, 1.02]), at([-.6, 2.2, 1.8]), at([-1.2, 1.6, .15]), at([.98, 1.6, .1]), at([-1.95, 1.5, 1.5])];
+  d.s[0] = Math.min(d.s[0] > .02 || t < 7 ? 1 : 0, sss(5.05, 5.62, t)); d.s[1] = Math.min(d.s[1], ss(5.34, 5.86, t));
   d.candle = d.s[2] * (.92 + .14 * noise(t * 6.7 + 9)); d.frost = 1 - ss(CATCH + .9, CATCH + 2.1, t) * (1 - .45 * ss(9.6, 12.2, t));
   // χτυπάει δύο φορές. Το τρίτο δεν έρχεται.
   d.jolt = KNOCKS.reduce((a, k) => a + (t > k ? Math.exp(-(t - k) * 17) * Math.cos((t - k) * 75) : 0), 0);
