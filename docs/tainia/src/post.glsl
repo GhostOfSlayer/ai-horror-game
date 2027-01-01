@@ -30,7 +30,7 @@ void main(){ vec2 c=v-.5; float r2=dot(c*vec2(uRes.x/uRes.y,1.),c*vec2(uRes.x/uR
 #version 300 es
 precision highp float; layout(location=0) in vec4 aS; // σπόρος
 uniform vec3 uCam,uRight,uUp,uFwd; uniform float uTan,uAsp,uT,uFire,uFlame,uReach,uMoon,uFocus; uniform vec2 uRes; uniform vec3 uVis; out vec3 vC; out float vD; out float vB;
-const vec3 FIRE=vec3(-2.18,.56,2.02); const vec3 MOON=normalize(vec3(-.20,.66,-1.));
+const vec3 FIRE=vec3(-2.18,.56,2.02); const vec3 MOON=normalize(vec3(.07,.56,-1.));
 float rect(vec2 p, vec2 b){ vec2 q=abs(p)-b; return length(max(q,0.))+min(max(q.x,q.y),0.); }
 void main(){ vec3 p; float sz; vec3 col; bool spark=aS.w>2.; float k=fract(aS.w);
   if(spark){ float life=1.1+k*1.3, f=fract(uT/life+aS.x), n=floor(uT/life+aS.x); float a=fract(sin(n*12.9+aS.y*78.2)*43758.5); p=vec3(-2.30,.42,2.02)+vec3((a-.5)*.22+.16*sin(f*5.+a*40.)*f+.25*f*f,f*(.7+.7*k)*1.25,(aS.z-.5)*.5+.12*sin(f*7.+a*20.)*f); sz=.0032*(1.-f*.5); float on=step(.35,a); col=vec3(1.,.36,.06)*uFlame*on*pow(1.-f,1.5)*16.; }

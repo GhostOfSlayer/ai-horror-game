@@ -37,12 +37,12 @@ vec4 stone(vec2 u){
 vec4 wood(vec2 u, float seed, float knots){
   vec2 w=u+seed*.37; float warp=fbm(w,vec2(6.,2.),4)-.5;
   float x=w.x+warp*.05;
-  float ring=vn(vec2(x*64.,w.y*2.+seed*9.),vec2(64.,2.)), grain=fbm(vec2(x,w.y),vec2(150.,5.),4), pore=fbm(vec2(x,w.y)+.31,vec2(480.,16.),2);
+  float ring=.55*vn(vec2(x*170.,w.y*3.+seed*9.),vec2(170.,3.))+.45*vn(vec2(x*60.,w.y*2.),vec2(60.,2.)), grain=fbm(vec2(x,w.y),vec2(150.,5.),4), pore=fbm(vec2(x,w.y)+.31,vec2(480.,16.),2);
   float kn=0.; if(knots>0.){ vec2 k=u*vec2(7.,3.), i=floor(k); vec2 c=h2(mod(i,vec2(7.,3.))+seed*13.+5.); vec2 q=(fract(k)-.2-.6*c)*vec2(1.,2.2)/.17; float d=length(q); kn=exp(-d*d*2.2)*step(.66,h1(mod(i,vec2(7.,3.))+seed*7.)); ring=mix(ring,.5+.5*sin(d*16.),kn); }
   float crack=smoothstep(.70,.80,vn(vec2(x*90.,w.y*3.),vec2(90.,3.)))*smoothstep(.45,.7,vn(w*vec2(9.,6.),vec2(9.,6.)));
-  float t=.5*ring+.42*grain+.12*pore-.25*kn;
-  vec3 a=mix(vec3(.115,.060,.034),vec3(.40,.235,.125),smoothstep(.18,.78,t));
-  a=mix(a,vec3(.36,.29,.22),smoothstep(.5,.78,fbm(u+.77+seed*.1,vec2(5.,9.),4))*.42);
+  float t=.34*ring+.46*grain+.22*pore-.25*kn;
+  vec3 a=mix(vec3(.095,.054,.033),vec3(.345,.208,.118),smoothstep(.18,.78,t));
+  float worn=smoothstep(.46,.74,fbm(u+.77+seed*.1,vec2(7.,5.),5)+.16*(grain-.5)); a=mix(a,vec3(.34,.27,.20)*(.55+.8*grain),worn*.62); a*=mix(.62,1.12,fbm(u+.19,vec2(4.,3.),4)*1.4);
   a*=1.-.72*crack; a*=.86+.28*pore;
   return vec4(a,clamp(.55+.34*(grain-.5)+.22*(ring-.5)+.16*(pore-.5)-.5*crack-.15*kn,0.,1.));
 }
