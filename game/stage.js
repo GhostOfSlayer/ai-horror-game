@@ -32,7 +32,8 @@ vec3 room(vec2 px,float lift){
   vec2 uv=clamp(px/PIC,.0006,.9994); float d=texture(uMap,uv).g*8.;
   float s=smoothstep(0.,.6,uFront-d+.25*(n2(px*.05)-.5)); vec3 sun=mix(vec3(1.),vec3(22.,13.,9.),uDawn)*uMoon; vec3 c=vec3(0.);
   if(s<.999) c+=(1.-s)*(un(texture(uCold,uv).rgb,14.)*sun+un(texture(uEmb,uv).rgb,10.)*uEmber);
-  if(s>.001) c+=s*(un(texture(uWarm,uv).rgb,14.)*sun+un(texture(uHot,uv).rgb,2.2)*uFire*(1.-.45*uDawn)*lift*smoothstep(0.,.7,uReach-d)+un(texture(uCan,uv).rgb,8.)*uCandle*(1.-.5*uDawn));
+  if(s>.001) c+=s*(un(texture(uWarm,uv).rgb,14.)*sun+un(texture(uHot,uv).rgb,2.2)*uFire*(1.-.45*uDawn)*lift*mix(.78,1.,smoothstep(.25,1.5,d))*smoothstep(0.,.7,uReach-d)+un(texture(uCan,uv).rgb,8.)*uCandle*(1.-.5*uDawn));
+  vec2 ic=(px-vec2(323.,246.))/vec2(26.,32.); c*=1.+s*.9*exp(-dot(ic*ic,ic*ic));   // the lamp before the icon
   return c; }
 // Snow, at seven distances from the glass.
 float snow(vec2 w,int a,int b){ float s=0.; for(int i=a;i<b;i++){ float f=float(i), z=-.10-.16*f*(1.+.35*f); vec2 q=CAM.xy+(w-CAM.xy)*((CAM.z-z)/CAM.z); float sz=.085+.035*f; q.y+=uT*(.34+.05*f); q.x+=uT*(.09+.03*sin(f))+.03*sin(uT*.9+q.y*4.+f); q+=f*3.71;

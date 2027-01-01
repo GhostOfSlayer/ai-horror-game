@@ -1,6 +1,8 @@
 # Room
 
-`room-night.webp`, `room-dusk.webp`, `room-morning.webp`: a 3D render made for the creator by an acquaintance.
+`room-night.webp`, `room-dusk.webp`, `room-morning.webp`: a 3D render made for the creator by an acquaintance. Used only where the device has no WebGL2.
+
+`room/*.webp`: the same room, rendered from this project's own code (`docs/tainia/src/stage/`), with no outside models or pictures.
 The sticks were later removed from the glass, and a bright line at the edge of the narrow pane was painted out.
 
 **The licence is missing.** Nothing written yet says that these pictures may be published, changed or sold, or which

@@ -478,7 +478,7 @@ const Scene = (() => {
     far.addColorStop(0, "rgba(8,14,26,.08)"); far.addColorStop(.5, "rgba(8,14,26,.2)"); far.addColorStop(1, "rgba(8,14,26,.55)");
     g.fillStyle = far; g.fillRect(0, 0, n, n);
     const low = g.createLinearGradient(0, 185, 0, 300);
-    low.addColorStop(0, "rgba(6,10,18,0)"); low.addColorStop(1, "rgba(6,10,18,.6)");
+    low.addColorStop(0, "rgba(6,10,18,0)"); low.addColorStop(1, `rgba(6,10,18,${sink && Stage.ready ? .4 : .6})`);
     g.fillStyle = low; g.fillRect(0, 0, n, n);
     // The snow's light around the edge.
     const rim = canvas(n), r = rim.getContext("2d");
@@ -500,7 +500,7 @@ const Scene = (() => {
       l.globalAlpha = 1; l.globalCompositeOperation = "destination-in";
       const side = l.createLinearGradient(0, 0, n, 0); for (const [k, a] of [[0, 0], [.1, 1], [.9, 1], [1, 0]]) side.addColorStop(k, `rgba(0,0,0,${a})`);
       l.fillStyle = side; l.fillRect(0, 0, n, n);
-      if (sink) { const low = l.createLinearGradient(0, n * .6, 0, n * .74); low.addColorStop(0, "#000"); low.addColorStop(1, "#0000"); l.fillStyle = low; l.fillRect(0, 0, n, n); }
+      if (sink) { const low = l.createLinearGradient(0, n * .57, 0, n * .72); low.addColorStop(0, "#000"); low.addColorStop(1, "#0000"); l.fillStyle = low; l.fillRect(0, 0, n, n); }
     }
     pair = [cold, warm];
     kept.set(key, pair);
@@ -518,7 +518,32 @@ const Scene = (() => {
 
   // The long coat and boots under each portrait, as wide as its shoulders (a part of the picture's size).
   const WIDTH = { stathis: .298, lenio: .33, vaso: .355, giorgis: .35, antonis: .33, marina: .33, fotis: .33, elpida: .3, grandma: .312 };
-  function body(id, S, floor) {
+  // Draws several brushes as one thing, so that what is half gone does not show its own layers.
+  let sheet = null;
+  function together(alpha, paint) {
+    if (alpha >= .995) return paint();
+    if (alpha <= 0) return;
+    const main = c, cv = main.canvas;
+    sheet ||= canvas(1);
+    if (sheet.width !== cv.width || sheet.height !== cv.height) { sheet.width = cv.width; sheet.height = cv.height; }
+    const g = sheet.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, cv.width, cv.height);
+    g.setTransform(main.getTransform()); c = g;
+    try { paint(); } finally { c = main; }
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = alpha; c.drawImage(sheet, 0, 0); c.restore();
+  }
+  const coats = {}, WOMEN = ["lenio", "vaso", "marina", "elpida", "grandma"];
+  for (const k of ["coat", "shawl"]) for (const l of ["cold", "warm"]) { const i = coats[k + l] = new Image(); i.src = `room/${k}-${l}.webp`; }
+  function body(id, S, floor, fire = .9) {
+    const kind = WOMEN.includes(id) ? "shawl" : "coat", cold = coats[kind + "cold"], warm = coats[kind + "warm"];
+    if (Stage.ready && cold.naturalWidth && warm.naturalWidth) {   // the coat of the film, in the same two lights as the face
+      const w = S * .84 * WIDTH[id] / .325, k = floor / 1.615, h = k * 1.68, a = c.globalAlpha;
+      c.drawImage(cold, -w / 2, -.03 * k, w, h);
+      c.globalCompositeOperation = "lighter"; c.globalAlpha = a * Math.max(0, Math.min(1, fire)) * .36;
+      c.drawImage(warm, -w / 2, -.03 * k, w, h);
+      c.globalCompositeOperation = "source-over"; c.globalAlpha = a;
+      return;
+    }
     const a = S * WIDTH[id], top = S * .1, shoulder = S * .34, hem = floor - box.h * .09, r = rnd(id.length * 97 + id.charCodeAt(0));
     if (hem <= S * .5) return;
     // Boots first, so the hem falls over them.
@@ -528,7 +553,7 @@ const Scene = (() => {
       c.beginPath(); c.ellipse(m * a * .46, floor - 4, a * .28, 7, 0, 0, 7); c.fill();
     }
     const cloth = c.createLinearGradient(0, S * .47, 0, hem);
-    if (Stage.ready) { cloth.addColorStop(0, "#0a0a0c"); cloth.addColorStop(.3, "#151313"); cloth.addColorStop(1, "#2b211c"); } else { cloth.addColorStop(0, "#0b0d0d"); cloth.addColorStop(1, "#1d1512"); }
+    cloth.addColorStop(0, "#0b0d0d"); cloth.addColorStop(1, "#1d1512");
     c.fillStyle = cloth;
     c.beginPath(); c.moveTo(-a * .96, shoulder); c.quadraticCurveTo(-a * .8, top, 0, top); c.quadraticCurveTo(a * .8, top, a * .96, shoulder);
     c.bezierCurveTo(a * .98, hem * .5, a * .84, hem * .65, a * 1.04, hem);
@@ -536,26 +561,17 @@ const Scene = (() => {
     c.quadraticCurveTo(-a * .5, hem + 7, -a * 1.04, hem);
     c.bezierCurveTo(-a * .84, hem * .65, -a * .98, hem * .5, -a * .96, shoulder);
     c.fill();
-    if (Stage.ready) {   // the fire on one side of the cloth, the night on the other
-      c.save(); c.clip();
-      const side = c.createLinearGradient(-a, 0, a, 0), f = smooth(.05, .55, burn.level ?? s.fire);
-      side.addColorStop(0, `rgba(226,128,62,${.52 * f})`); side.addColorStop(.35, `rgba(150,70,32,${.26 * f})`); side.addColorStop(.62, "rgba(6,8,14,.35)"); side.addColorStop(.93, "rgba(8,12,22,.6)"); side.addColorStop(1, "rgba(120,160,195,.45)");
-      c.fillStyle = side; c.fillRect(-a * 1.2, 0, a * 2.4, hem + 10);
-      const deep = c.createLinearGradient(0, S * .2, 0, S * .75); deep.addColorStop(0, "rgba(6,6,9,.92)"); deep.addColorStop(1, "rgba(6,6,9,0)"); c.fillStyle = deep; c.fillRect(-a * 1.2, 0, a * 2.4, hem + 10);
-      for (let i = 0; i < 90; i++) { const x = (r() * 2 - 1) * a, y = top + r() * (hem - top), l = 6 + r() * 16; c.strokeStyle = i % 3 ? "rgba(0,0,0,.2)" : "rgba(190,140,100,.10)"; c.lineWidth = .8; c.beginPath(); c.moveTo(x, y); c.lineTo(x + x / a * 2, y + l); c.stroke(); }
-      c.restore();
-    }
     // Folds, and the opening down the front.
     c.lineCap = "round";
     for (const [x, from, color, width] of [[-.6, .55, "#050606", 3], [.55, .6, "#050606", 3], [.04, .48, "#040505", 2], [-.3, .72, "#8a5a4030", 2], [.34, .68, "#8a5a4030", 2]]) {
-      c.strokeStyle = Stage.ready ? "rgba(4,4,6,.42)" : color; c.lineWidth = Stage.ready ? a * .05 : width;
+      c.strokeStyle = color; c.lineWidth = width;
       c.beginPath(); c.moveTo(a * x * .7, hem * from); c.quadraticCurveTo(a * x * 1.05, hem * (from + 1) / 2, a * x * .95, hem - 2); c.stroke();
     }
     // Snow caught in the cloth, thicker near the ground.
     c.fillStyle = "#c9d2d266";
     for (let i = 0; i < 26; i++) {
       const y = hem - (hem - S * .5) * r() ** 2, x = (r() * 2 - 1) * a * .85;
-      c.beginPath(); c.arc(x, y, (.5 + r() * 1.1) * (Stage.ready ? .6 : 1), 0, 7); c.fill();
+      c.beginPath(); c.arc(x, y, .5 + r() * 1.1, 0, 7); c.fill();
     }
   }
 
@@ -637,14 +653,24 @@ const Scene = (() => {
       // The child is shorter than the rest, but close enough to the glass to be seen.
       // As the door opens they step back from the glass: then they are as tall as a person in a doorway.
       const back = whole ? smooth(0, .8, Math.max(s.ajar, s.entering === v ? 1 : 0)) : 0;
-      const S = u * (v.id === "lenio" ? 1.95 : 1.75) * (1 - .36 * back), chin = w.h * ((v.id === "lenio" ? .76 : .72) - (v.id === "lenio" ? .02 : .24) * back);
-      c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + chin);
+      const S = u * (v.id === "lenio" ? 1.95 : 1.75) * (1 - (v.id === "lenio" ? .5 : .46) * back), chin = w.h * ((v.id === "lenio" ? .76 : .72) - (v.id === "lenio" ? -.12 : .2) * back);
+      c.translate(w.x + w.w * (.5 + dx) + shiver + (whole && !s.second ? box.w * .2 * smooth(.45, .95, s.entering === v ? 1 : s.ajar) : 0), w.y + chin);
       c.rotate(v.tilt || 0);
       // It breathes, and shifts its weight.
       c.translate(move * Math.sin(t * .5 + seed(v.id)) * S * .004, move * Math.sin(t * 1.43 + seed(v.id)) * S * .0035);
       const how = mood(v), key = v.self ? `self${shown}` : v.id + how, eyes = v.self ? OWN_EYES[s.peace > .5 ? 1 : 0] : EYES[v.id]?.[how];
-      if (whole) body(v.id, S, box.y + box.h - w.y - chin - box.h * .03);
-      portrait(t, img, key, eyes, eyes ? look(v.id, t) : 0, (s.ajar > 0 || s.entering === v), S, Stage.ready ? .06 + .9 * smooth(.05, .55, burn.level ?? s.fire) + burn.flare * .5 : .3 + .4 * s.fire + .2 * s.ajar);
+      const warmth = Stage.ready ? .06 + .9 * smooth(.05, .55, burn.level ?? s.fire) + burn.flare * .5 : .3 + .4 * s.fire + .2 * s.ajar;
+      const seen = c.globalAlpha; c.globalAlpha = 1;
+      together(seen, () => {
+        if (whole) {   // the dark under their feet, on the snow of the threshold
+          const y = box.y + box.h - w.y - chin - box.h * .03;
+          c.save(); c.translate(S * .05, y); c.scale(1, .16);
+          const under = c.createRadialGradient(0, 0, 0, 0, 0, S * .42); under.addColorStop(0, "rgba(2,4,10,.8)"); under.addColorStop(.5, "rgba(2,4,10,.45)"); under.addColorStop(1, "rgba(2,4,10,0)");
+          c.fillStyle = under; c.fillRect(-S * .5, -S * .5, S, S); c.restore();
+        }
+        if (whole) body(v.id, S, box.y + box.h - w.y - chin - box.h * .03, warmth);
+        portrait(t, img, key, eyes, eyes ? look(v.id, t) : 0, (s.ajar > 0 || s.entering === v), S, warmth);
+      });
       c.restore();
       return;
     }
@@ -694,10 +720,14 @@ const Scene = (() => {
       const sway = calm.matches ? 0 : Math.sin(t * .9 + i * 2) * 1.2 + (v.shivers ? Math.sin(t * 34) * .5 : 0);
       c.save();
       c.translate(x + sway, chin + (v.id === "lenio" ? S * .06 : 0)); c.rotate(v.tilt || 0);
-      body(v.id, size, H);
+      body(v.id, size, Stage.ready ? size * 1.6 : H, chosen ? .8 : .4);
       const eyes = EYES[v.id][mood(v)];
-      portrait(t, img, v.id + mood(v), eyes, eyes ? look(v.id, t) : 0, false, size, chosen ? .9 : .4);
+      portrait(t, img, v.id + mood(v), eyes, eyes ? look(v.id, t) : 0, Stage.ready, size, chosen ? .9 : .4);
       c.restore();
+    }
+    if (Stage.ready) {   // the light of the fire does not reach their knees
+      const low = c.createLinearGradient(0, H * .55, 0, H); low.addColorStop(0, "rgba(8,4,4,0)"); low.addColorStop(1, "rgba(8,4,4,.92)");
+      c.fillStyle = low; c.fillRect(0, H * .55, W, H * .45);
     }
     if (s.dawn) { c.fillStyle = `rgba(246,214,196,${s.dawn * .22})`; c.fillRect(0, 0, W, H); }
   }
@@ -1001,10 +1031,12 @@ const Scene = (() => {
         const step = Math.min(far ? 185 : 215, (far ? 430 : 470) / n);
         const p = place(615 + (far ? 20 : 0) + (j - (n - 1) / 2) * step + (1 - here) * 40, (far ? 505 : 640) + (j % 2) * 16 + (small ? 34 : 0), S, 0);
         if (!here) return;
-        c.save(); c.globalAlpha = here; c.translate(p.x, p.y);
+        c.save(); c.translate(p.x, p.y);
         c.translate(0, calm.matches ? 0 : Math.sin(t * 1.3 + seed(id)) * p.w * .003);
-        body(id, p.w, p.w * .8);
-        portrait(t, img, `${id}calm`, EYES[id].calm, look(id, t), false, p.w, (far ? .4 : .75) * s.fire);
+        together(here, () => {
+          body(id, p.w, p.w * (Stage.ready ? 1.6 : .8), (far ? .4 : .75) * s.fire);
+          portrait(t, img, `${id}calm`, EYES[id].calm, look(id, t), Stage.ready, p.w, (far ? .4 : .75) * s.fire);
+        });
         c.restore();
       });
       const floor = c.createLinearGradient(0, H * .74, 0, H);
