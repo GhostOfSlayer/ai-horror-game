@@ -103,7 +103,7 @@ void main(){
       if(t>0.&&u>0.&&u<1.392&&q.y>0.&&q.y<2.155){ vec2 s=vec2(O.x+(u-.695)*M,O.y+(1.34-q.y)*M); float m=mask(s), h=smoothstep(560.,592.,s.x)*smoothstep(535.,560.,s.y); vec3 r=room(s,1.+.5*sn); if(h>0.) r=mix(r,room(s-vec2(118.,0.),1.+.5*sn),h); c=mix(r*(1.-.25*sn),glass(s)*.25+c*.75,m); }
       else if(!leaf&&px.y>670.){ float k=exp(-pow((px.x-575.-(px.y-670.)*.1)/(110.+(px.y-670.)*.7),2.)*2.)*exp(-(px.y-670.)*.012)*smoothstep(0.,1.,uAjar); c+=room(px,1.)*0.+mix(vec3(.10,.15,.22)*uMoon,vec3(.5,.36,.3),uDawn)*k*.35; }
       float fg=texture(uMap,px/PIC).b; if(fg>.01) c=mix(c,room(px,1.),fg);   // the table stands before all of it
-    } else { float m=mask(dp); c=room(dp,1.)*mix(1.,.45*texture(uMap,dp/PIC).r,m); if(m>.01) c+=glass(px)*m; }   // what the room holds on a pane is only the air before it
+    } else { float m=mask(dp); c=room(dp,1.)*mix(1.,uWide>.5?0.:.45*texture(uMap,dp/PIC).r,m); if(m>.01) c+=glass(px)*m; }   // what the room holds on a pane is only the air before it
     if(rime>0.) c=mix(c,vec3(.10,.15,.22)*(.35+.65*uMoon)+vec3(1.05,1.0,.95)*dot(c,vec3(.34))*1.5,rime*(uAjar>.001&&leaf?1.-min(uAjar*3.,1.):1.)*.72*(1.-mask(px)));
     if(uFlame>.01) c+=flame(px)*min(1.,uFlame*1.6)*.62;
   }

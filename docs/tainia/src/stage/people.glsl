@@ -4,7 +4,8 @@ uniform sampler3D uN; uniform vec2 R, J; uniform vec4 V;          // V: x0, y0 (
 uniform int who, mood, horns_; uniform float lid, gaze, seed, glow;
 // who: 0 Στάθης 1 Λενιώ 2 Βάσω 3 Γιώργης 4 Αντώνης 5 Μαρίνα 6 Φώτης 7 Ελπίδα 8 γιαγιά 9 εσύ 10 καλικάντζαρος
 // mood: 0 ήρεμος 1 φοβισμένος 2 χαμόγελο 3 δόντια
-float n3(vec3 p){ return textureLod(uN,p/32.,0.).x; }
+uniform int layer;   // 0 νύχτα, 1 όλα μαζί με τη φωτιά, 2 από πολύ κοντά, με το φως από κάτω
+float n3(vec3 p){ if(layer==2){ vec3 i=floor(p-.5), f=p-.5-i; p=i+f*f*(3.-2.*f)+.5; } return textureLod(uN,p/32.,0.).x; }
 float fb(vec3 p){ return n3(p)*.5+n3(p*2.03+7.)*.25+n3(p*4.1+3.)*.125+.06; }
 mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
 float ell(vec3 p, vec3 r){ float k=length(p/r); return k*(k-1.)/max(length(p/(r*r)),1e-5); }
@@ -31,7 +32,7 @@ F face(){
 vec3 HS(vec3 p){ F f=face(); vec3 h=p-vec3(0,.0,-.02); h.xz*=rot(f.yaw); return h+vec3(0,0,.02)-vec3(0,.115,0); }
 const float EX=.0325, EY=.0130;
 // Το στόμα σε δικό του χώρο, καμπυλωμένο όσο χαμογελάει.
-vec3 MO(vec3 h, out float w, out float op){ float k=.6, y=-.0600; w=.0250; op=.0; if(mood==1){ k=-5.5; op=.0085; w=.0195; y=-.0630; } if(mood==2){ k=7.5; w=.0345; y=-.0630; } if(mood==3){ k=9.5; w=.0610; op=.0185; y=-.0690; }
+vec3 MO(vec3 h, out float w, out float op){ float k=.6, y=-.0600; w=.0250; op=.0; if(mood==1){ k=-5.5; op=.0085; w=.0195; y=-.0630; } if(mood==2){ k=7.5; w=.0345; y=-.0630; } if(mood==3){ k=9.5; w=.0560; op=.0185; y=-.0690; }
   F f=face(); w*=mix(1.,f.lip,.5); if(who==1){ y+=.011; w*=.86; } return vec3(h.x,h.y-y-k*h.x*h.x,h.z-.0685+5.0*h.x*h.x+(mood==3?-.0:0.)); }
 float strands(vec3 h,float a){ return .55*n3(vec3(h.x*420.+18.*n3(h*22.),h.y*60.,h.z*200.))+.45*n3(vec3(h.x*170.+12.*n3(h*16.),h.y*34.,h.z*90.)); }
 vec2 head(vec3 p){
@@ -145,7 +146,6 @@ vec3 hat(){ return who==1?vec3(.30,.115,.070):who==2?vec3(.032,.028,.034):who==8
 vec3 hairc(){ return who==2||who==8?vec3(.34,.33,.33):who==1?vec3(.115,.060,.030):who==3?vec3(.33,.32,.31):who==7?vec3(.200,.165,.135):who==4?vec3(.075,.060,.052):who==5?vec3(.034,.022,.018):who==10?vec3(.040,.034,.032):vec3(.040,.027,.020); }
 vec3 tone(vec3 x){ const mat3 A=mat3(.60,.076,.0284,.354,.908,.134,.048,.0160,.838); x=mix(x,A*x,.72); vec3 a=x*(x+.0245786)-.000090537,b=x*(.983729*x+.4329510)+.238081; x=a/b; const mat3 B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); return pow(clamp(mix(x,B*x,.72),0.,1.),vec3(1./2.2)); }
 uniform int dry;   // μέσα στο σπίτι, με το χιόνι λιωμένο
-uniform int layer;   // 0 νύχτα, 1 όλα μαζί με τη φωτιά, 2 από πολύ κοντά, με το φως από κάτω
 void main(){
   vec2 u=(gl_FragCoord.xy+J)/R; vec2 s=V.xy+u*V.zw; vec3 ro=vec3(0,-.10,3.1); vec3 rd=normalize(vec3(s,0.)-ro); float t=2.2; vec2 m; bool hit=false;
   for(int i=0;i<150;i++){ m=map(ro+rd*t); if(m.x<.0004){ hit=true; break; } t+=m.x*.85; if(t>4.2) break; }

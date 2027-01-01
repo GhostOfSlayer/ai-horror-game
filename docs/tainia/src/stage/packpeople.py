@@ -35,5 +35,5 @@ for n in map(int,sys.argv[2].split(",")) if len(sys.argv)>2 else range(12):
     for m in (0,1):
         for i,k in enumerate(("half","shut","left","right")): put(f"eyes{m}{k}",248+108*i,630+42*m,feather(40,108,6,6,5,5))
     save(NAMES[n],S,82); inside()
-    if n<9: a=fill(A(f"{n}-close.png")); a=np.asarray(Image.fromarray(a.clip(0,255).astype(np.uint8)).resize((760,760),Image.LANCZOS),np.float32); save(NAMES[n]+"-close",a,80)
+    if n<9: a=fill(A(f"{n}-close.png")); a[...,3:]*=feather(900,900,60,60,170,170); a=np.asarray(Image.fromarray(a.clip(0,255).astype(np.uint8)).resize((760,760),Image.LANCZOS),np.float32); save(NAMES[n]+"-close",a,80)
 print("σύνολο",tot)

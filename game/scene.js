@@ -523,7 +523,7 @@ const Scene = (() => {
       // It breathes, and shifts its weight.
       c.translate(move * Math.sin(t * .5 + seed(id)) * U * .003, move * Math.sin(t * 1.43 + seed(id)) * U * .0026);
       const how = v.self ? (s.peace > .5 ? "calm" : "scared") : mood(v);
-      const warmth = Stage.ready ? .06 + .9 * smooth(.05, .55, burn.level ?? s.fire) + burn.flare * .5 + (s.entering === v ? s.enter * .6 : 0) : .3 + .4 * s.fire + .2 * s.ajar;
+      const warmth = Stage.ready ? .16 + .82 * smooth(.05, .55, burn.level ?? s.fire) + burn.flare * .5 + (s.entering === v ? s.enter * .6 : 0) : .3 + .4 * s.fire + .2 * s.ajar;
       const seen = c.globalAlpha; c.globalAlpha = 1;
       together(seen, () => {
         if (whole) {   // the dark under their feet, on the snow of the threshold
@@ -622,8 +622,8 @@ const Scene = (() => {
   function monster(c, x, y, h, fire) {
     const half = beast.naturalWidth / 2, w = h * half / beast.naturalHeight, a = c.globalAlpha;
     c.drawImage(beast, 0, 0, half, beast.naturalHeight, x - w * .5, y - h * .39, w, h);
-    c.globalCompositeOperation = "lighter"; c.globalAlpha = a * Math.max(0, Math.min(1, fire));
-    c.drawImage(beast, half, 0, half, beast.naturalHeight, x - w * .5, y - h * .39, w, h);
+    c.globalCompositeOperation = "lighter";
+    for (const k of [fire, fire - 1]) if (k > 0) { c.globalAlpha = a * Math.min(1, k); c.drawImage(beast, half, 0, half, beast.naturalHeight, x - w * .5, y - h * .39, w, h); }
     c.globalCompositeOperation = "source-over"; c.globalAlpha = a;
   }
 
@@ -639,7 +639,7 @@ const Scene = (() => {
     c.clip();
     if (s.hang > 0 && loaded(beast)) {
       const h = (now ? 300 : 430) * k, [x, y] = p((now ? 172 : 165) + move * Math.sin(t * 1.4) * 5, now ? 440 + s.hang * 112 : 300 + s.hang * 210);
-      c.save(); c.translate(x, y); c.rotate(Math.PI); monster(c, 0, 0, h, .35 + .65 * s.fire);
+      c.save(); c.translate(x, y); c.rotate(Math.PI); monster(c, 0, 0, h, .8 + 1.1 * s.fire);
       // Its eyes, which keep their light when the fire loses its own.
       c.globalCompositeOperation = "lighter";
       for (const m of [-1, 1]) {
@@ -661,7 +661,7 @@ const Scene = (() => {
     }
     c.restore();
     c.restore();
-    flames(t);
+    flames(t, Stage.ready ? .45 * s.hearth : s.hearth);
   }
   // The flames over the logs, as high as the fire is strong: soft lights that rise, thin out and go from white to red.
   // Painted very small and then stretched, which takes the edge off them in every browser.

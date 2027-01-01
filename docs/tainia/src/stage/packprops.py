@@ -12,7 +12,7 @@ for n in map(int,sys.argv[3].split(",")) if len(sys.argv)>3 else [2,3,4,5,7,8,9,
     c=CUT.get(n,SHELF); tag="_".join(map(str,c)); k,q=Q.get(n,(1.25,84)); W,H=round(c[2]*k),round(c[3]*k); sheet=Image.new("RGB",(W*2,H*2))
     for i,(l,g) in enumerate(G.items()):
         b=lin(base/(FULL[l]+".png"),c,g); d=lin(src/f"{n}-{l}.png",c,g)-lin(src/f"base-{tag}-{l}.png",c,g); h,w=b.shape[:2]
-        yy,xx=np.mgrid[0:h,0:w]; e=np.clip(np.minimum.reduce([xx if c[0]>0 else xx*0+99,w-1-xx,yy,h-1-yy])/18,0,1)[...,None]; x=np.maximum(b+d*e,0); v=((g*x/(1+g*x))**(1/2.2)*255+.5).clip(0,255).astype(np.uint8)
+        yy,xx=np.mgrid[0:h,0:w]; e=np.clip(np.minimum.reduce([xx if c[0]>0 else xx*0+999,(w-1-xx)/(7 if n==12 else 1),yy/(2 if n==12 else 1),(h-1-yy)/(2 if n==12 else 1)])/18,0,1)[...,None]; e=e*e*(3-2*e); x=np.maximum(b+d*e,0); v=((g*x/(1+g*x))**(1/2.2)*255+.5).clip(0,255).astype(np.uint8)
         sheet.paste(Image.fromarray(v).resize((W,H),Image.LANCZOS),((i%2)*W,(i//2)*H))
     o=out/f"night-{n}.webp"; sheet.save(o,quality=q,method=6); tot+=o.stat().st_size; print(n,sheet.size,o.stat().st_size)
 print("σύνολο",tot)

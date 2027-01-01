@@ -16,7 +16,7 @@ function setup(FS) {
 }
 (async () => { const br = await chromium.launch({ args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] }), p = await br.newPage(); p.setDefaultTimeout(0); await p.evaluate(`window.FS=${JSON.stringify(FS)}`); await p.evaluate(`(${setup.toString()})(window.FS)`).catch(e => { console.log(String(e).slice(0, 1500)); process.exit(1); });
   if (mode === "look") { const s = await p.evaluate(([w, side, list, cols]) => { const all = document.createElement("canvas"), hs = list.map(o => Math.round(w * (o.V ? o.V[3] / o.V[2] : 1))), h = Math.max(...hs); all.width = cols * w; all.height = Math.ceil(list.length / cols) * h; const c = all.getContext("2d"); c.fillStyle = "#2c3f58"; c.fillRect(0, 0, all.width, all.height); list.forEach((o, i) => c.drawImage(render(o, w, hs[i], side), i % cols * w, Math.floor(i / cols) * h)); return all.toDataURL("image/png").slice(22); }, [+a, +b, new Function("return " + c)(), +d || 3]); fs.writeFileSync(out, Buffer.from(s, "base64")); }
-  if (mode === "bake" || mode === "in") {
+  if (mode === "bake" || mode === "in" || mode === "grin") {
     const A = { body: [-.31, -1.33, .62, 1.73, 248, 692], bust: [-.25, -.215, .5, .6, 360, 432], mood: [-.1, -.06, .2, .27, 144, 194], eyes: [-.075, .099, .15, .0556, 108, 40] };
     const save = async (name, o, W, H, k = 1) => fs.writeFileSync(path.join(out, name + ".png"), Buffer.from((await p.evaluate(([o, W, H, s]) => render(o, W, H, s).toDataURL("image/png").slice(22), [o, W, H, Math.round(+a * k)])), "base64"));
     for (const w of b.split(",").map(Number)) {
@@ -24,12 +24,13 @@ function setup(FS) {
       if (w === 11) { for (const l of [0, 1]) await save(`11-${l}`, { who: 11, layer: l, V: [-.25, -1.39, .5, .92] }, 250, 460); continue; }
       for (const l of [0, 1]) {
         const one = (key, tag, o = {}) => { const [x, y, vw, vh, W, H] = A[key]; return save(`${w}-${l}-${tag}`, { who: w, layer: l, ...o, V: [x, y, vw, vh] }, W, H); };
+        if (mode === "grin") { await one("mood", "mood3", { mood: 3 }); continue; }
         if (mode === "in") { await one("body", "inbody", { dry: 1 }); await one("bust", "inbust", { dry: 1 }); continue; }
         await one("body", "body"); await one("bust", "bust");
         for (const m of [1, 2, 3]) await one("mood", "mood" + m, { mood: m });
         for (const m of [0, 1]) for (const [k, o] of [["half", { lid: .55 }], ["shut", { lid: 1 }], ["left", { gaze: -1 }], ["right", { gaze: 1 }]]) await one("eyes", `eyes${m}${k}`, { mood: m, ...o });
       }
-      if (w < 9 && mode === "bake") await save(`${w}-close`, { who: w, mood: 3, layer: 2, V: [-.1535, -.0535, .307, .307] }, 900, 900);
+      if (w < 9 && mode !== "in") await save(`${w}-close`, { who: w, mood: 3, layer: 2, V: [-.1535, -.0535, .307, .307] }, 900, 900);
       console.log("πρόσωπο", w);
     }
   }
