@@ -64,6 +64,7 @@ sub("  else if(inP||inW){ T=tg;","  else if(uGlass<.5&&(inP||inW||uDoor<.5)) T=m
 sub("bool inP=pane(gq)<0.","bool inP=uDoor>.5&&pane(gq)<0.")
 sub("uniform float uGlass;","uniform float uGlass, uMode;")
 sub("  // δέσμη του φεγγαριού στη σκόνη","  if(uMode>.5&&uMode<1.5){ vec3 q=ro+rd*T; o=vec4((inP||inW)&&!(hit&&t<lim)?1.:0.,clamp(distance(q,FIRE)/8.,0.,1.),q.z>1.7&&q.x>.0&&q.y<1.1&&q.y>.02?1.:0.,T); return; }\n  if(uMode>1.5){ vec4 f=flames(ro,rd,T,j); o=vec4(f.rgb,T); return; }\n  // δέσμη του φεγγαριού στη σκόνη")
+sub("smoothstep(1.02,.94,yy);","smoothstep(1.02,.94,yy)*mix(1.,smoothstep(.055,.085,abs(rd.x-.016)),fi/2.);")
 sub("float d=length(p.xz-uVis.xz); vec3 gc","float d=uNoVis>.5?9.:length(p.xz-uVis.xz); vec3 gc")
 sub("  float sf=snowfall(ro,rd,tv);","  float sf=uNoVis>.5?0.:snowfall(ro,rd,tv);")
 sub("float cl=fb(vec3(rd.xy*6.,uT*.05));","vec3 dawn=mix(vec3(.60,.34,.235),vec3(.17,.20,.31),smoothstep(-.02,.34,y))+vec3(.75,.36,.16)*exp(-7.*length((rd-normalize(vec3(.13,.04,-1.)))*vec3(1.,1.5,1.))); c=mix(c,dawn,uDay); float cl=fb(vec3(rd.xy*6.,uT*.05));")

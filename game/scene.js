@@ -99,8 +99,8 @@ const Scene = (() => {
     const q = Math.min(1, 1500 / Math.max(cw, ch)) * (s.low ? .8 : 1), w = Math.round(cw * q), h = Math.round(ch * q);
     const pic = Stage.draw(w, h, { x: (m.e + m.a * at.x) * q, y: (m.f + m.d * at.y) * q, k: m.a * at.k * q }, {
       uT: live * t % 3000, uGrain: live * Math.floor(t * 24) % 97 / 97, uFire: fire, uFlame: f > .005 ? .22 + .78 * smooth(.03, .6, f) + burn.flare * .3 : 0, uCell: [Math.floor(cell), cell % 1],
-      uEmber: (.10 + .9 * smooth(0, .2, f)) * (.75 + .25 * beat), uFront: -.9 + 9.4 * warm, uReach: 1.5 + 8 * smooth(.02, .4, f), uCandle: .92 + .14 * (live ? wave(t * 6.7, 9) : .5),
-      uMoon: 1 - .48 * warm, uDawn: s.dawn, uExp: (1.7 - .74 * warm) * (1 - .42 * s.dawn), uFrost: door ? Math.max(0, (1 - warm) * .30) : 0, uIce: s.frost ? 1 - s.thaw * .75 : 0,
+      uEmber: (.10 + .9 * smooth(0, .2, f)) * (.75 + .25 * beat), uFront: -.9 + 9.4 * warm, uReach: 1.5 + 8 * smooth(.02, .4, f), uCandle: 1.35 + .18 * (live ? wave(t * 6.7, 9) : .5),
+      uMoon: 1 - .48 * warm, uDawn: s.dawn, uExp: (1.7 - .74 * warm) * (1 - .34 * s.dawn), uFrost: door ? Math.max(0, (1 - warm) * .30) : 0, uIce: s.frost ? 1 - s.thaw * .75 : 0,
       uAjar: s.ajar * 1.18, uJolt: live * s.shake * Math.sin(t * 90) * 2.4, uWide: s.second ? 1 : 0, uSnow: 1, uBreath: breath, uBase: 0,
     }, door ? whom?.canvas : null);
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(pic, 0, 0, cw, ch); c.restore();
@@ -461,11 +461,10 @@ const Scene = (() => {
     if (pair) { kept.delete(key); kept.set(key, pair); return pair; }
     const n = 360, face = canvas(n), f = face.getContext("2d");
     f.drawImage(img, 0, 0, n, n);
-    // The shoulders do not end with the picture: they go into the dark of the coat.
-    if (Stage.ready) { f.globalCompositeOperation = "destination-in"; const side = f.createLinearGradient(0, 0, n, 0); for (const [k, a] of [[0, 0], [.09, 1], [.91, 1], [1, 0]]) side.addColorStop(k, `rgba(0,0,0,${a})`); f.fillStyle = side; f.fillRect(0, 0, n, n); f.globalCompositeOperation = "source-over"; }
+
     if (eyes && state) lids(f, img, eyes, state);
     // With the door open a portrait ends at the chest, and its lower edge sinks into the dark of the night outside.
-    if (sink) {
+    if (sink && !Stage.ready) {
       const fade = f.createLinearGradient(0, n * .62, 0, n * .97);
       fade.addColorStop(0, "#000"); fade.addColorStop(1, "#0000");
       f.globalCompositeOperation = "destination-in"; f.fillStyle = fade; f.fillRect(0, 0, n, n);
@@ -496,6 +495,13 @@ const Scene = (() => {
     for (const [k, color] of Stage.ready ? [[0, "#ffc283"], [.42, "#f29a58"], [.75, "#9a4c26"], [1, "#3a1a10"]] : [[0, "#ffb36e"], [.45, "#e08a50"], [1, "#3a1c12"]]) fire.addColorStop(k, color);
     w.fillStyle = fire; w.fillRect(0, 0, n, n);
     w.globalCompositeOperation = "destination-in"; w.drawImage(face, 0, 0);
+    // The shoulders do not end with the picture, and below the chest it goes into the coat.
+    if (Stage.ready) for (const l of [g, w]) {
+      l.globalAlpha = 1; l.globalCompositeOperation = "destination-in";
+      const side = l.createLinearGradient(0, 0, n, 0); for (const [k, a] of [[0, 0], [.1, 1], [.9, 1], [1, 0]]) side.addColorStop(k, `rgba(0,0,0,${a})`);
+      l.fillStyle = side; l.fillRect(0, 0, n, n);
+      if (sink) { const low = l.createLinearGradient(0, n * .6, 0, n * .74); low.addColorStop(0, "#000"); low.addColorStop(1, "#0000"); l.fillStyle = low; l.fillRect(0, 0, n, n); }
+    }
     pair = [cold, warm];
     kept.set(key, pair);
     if (kept.size > 26) kept.delete(kept.keys().next().value);
@@ -522,7 +528,7 @@ const Scene = (() => {
       c.beginPath(); c.ellipse(m * a * .46, floor - 4, a * .28, 7, 0, 0, 7); c.fill();
     }
     const cloth = c.createLinearGradient(0, S * .47, 0, hem);
-    cloth.addColorStop(0, "#0b0d0d"); cloth.addColorStop(1, "#1d1512");
+    if (Stage.ready) { cloth.addColorStop(0, "#0a0a0c"); cloth.addColorStop(.3, "#151313"); cloth.addColorStop(1, "#2b211c"); } else { cloth.addColorStop(0, "#0b0d0d"); cloth.addColorStop(1, "#1d1512"); }
     c.fillStyle = cloth;
     c.beginPath(); c.moveTo(-a * .96, shoulder); c.quadraticCurveTo(-a * .8, top, 0, top); c.quadraticCurveTo(a * .8, top, a * .96, shoulder);
     c.bezierCurveTo(a * .98, hem * .5, a * .84, hem * .65, a * 1.04, hem);
@@ -530,17 +536,26 @@ const Scene = (() => {
     c.quadraticCurveTo(-a * .5, hem + 7, -a * 1.04, hem);
     c.bezierCurveTo(-a * .84, hem * .65, -a * .98, hem * .5, -a * .96, shoulder);
     c.fill();
+    if (Stage.ready) {   // the fire on one side of the cloth, the night on the other
+      c.save(); c.clip();
+      const side = c.createLinearGradient(-a, 0, a, 0), f = smooth(.05, .55, burn.level ?? s.fire);
+      side.addColorStop(0, `rgba(226,128,62,${.52 * f})`); side.addColorStop(.35, `rgba(150,70,32,${.26 * f})`); side.addColorStop(.62, "rgba(6,8,14,.35)"); side.addColorStop(.93, "rgba(8,12,22,.6)"); side.addColorStop(1, "rgba(120,160,195,.45)");
+      c.fillStyle = side; c.fillRect(-a * 1.2, 0, a * 2.4, hem + 10);
+      const deep = c.createLinearGradient(0, S * .2, 0, S * .75); deep.addColorStop(0, "rgba(6,6,9,.92)"); deep.addColorStop(1, "rgba(6,6,9,0)"); c.fillStyle = deep; c.fillRect(-a * 1.2, 0, a * 2.4, hem + 10);
+      for (let i = 0; i < 90; i++) { const x = (r() * 2 - 1) * a, y = top + r() * (hem - top), l = 6 + r() * 16; c.strokeStyle = i % 3 ? "rgba(0,0,0,.2)" : "rgba(190,140,100,.10)"; c.lineWidth = .8; c.beginPath(); c.moveTo(x, y); c.lineTo(x + x / a * 2, y + l); c.stroke(); }
+      c.restore();
+    }
     // Folds, and the opening down the front.
     c.lineCap = "round";
     for (const [x, from, color, width] of [[-.6, .55, "#050606", 3], [.55, .6, "#050606", 3], [.04, .48, "#040505", 2], [-.3, .72, "#8a5a4030", 2], [.34, .68, "#8a5a4030", 2]]) {
-      c.strokeStyle = color; c.lineWidth = width;
+      c.strokeStyle = Stage.ready ? "rgba(4,4,6,.42)" : color; c.lineWidth = Stage.ready ? a * .05 : width;
       c.beginPath(); c.moveTo(a * x * .7, hem * from); c.quadraticCurveTo(a * x * 1.05, hem * (from + 1) / 2, a * x * .95, hem - 2); c.stroke();
     }
     // Snow caught in the cloth, thicker near the ground.
     c.fillStyle = "#c9d2d266";
     for (let i = 0; i < 26; i++) {
       const y = hem - (hem - S * .5) * r() ** 2, x = (r() * 2 - 1) * a * .85;
-      c.beginPath(); c.arc(x, y, .5 + r() * 1.1, 0, 7); c.fill();
+      c.beginPath(); c.arc(x, y, (.5 + r() * 1.1) * (Stage.ready ? .6 : 1), 0, 7); c.fill();
     }
   }
 
@@ -616,16 +631,18 @@ const Scene = (() => {
     c.globalAlpha = Math.min(1, k * 1.4) * (1 - (v.faded || 0));
     const u = size, img = v.self ? own() : faces[v.id]?.[mood(v)];
     if (v.self ? img : img?.complete && img.naturalWidth) {
+      // With the door open all of them is seen, down to the boots in the snow.
+      const whole = Stage.ready && !v.self && WIDTH[v.id] && (s.ajar > 0 || s.entering === v);
       // Placed by the chin, so every head sits at the same height in the window.
       // The child is shorter than the rest, but close enough to the glass to be seen.
-      const S = u * (v.id === "lenio" ? 1.95 : 1.75), chin = w.h * (v.id === "lenio" ? .76 : .72);
+      // As the door opens they step back from the glass: then they are as tall as a person in a doorway.
+      const back = whole ? smooth(0, .8, Math.max(s.ajar, s.entering === v ? 1 : 0)) : 0;
+      const S = u * (v.id === "lenio" ? 1.95 : 1.75) * (1 - .36 * back), chin = w.h * ((v.id === "lenio" ? .76 : .72) - (v.id === "lenio" ? .02 : .24) * back);
       c.translate(w.x + w.w * (.5 + dx) + shiver, w.y + chin);
       c.rotate(v.tilt || 0);
       // It breathes, and shifts its weight.
       c.translate(move * Math.sin(t * .5 + seed(v.id)) * S * .004, move * Math.sin(t * 1.43 + seed(v.id)) * S * .0035);
       const how = mood(v), key = v.self ? `self${shown}` : v.id + how, eyes = v.self ? OWN_EYES[s.peace > .5 ? 1 : 0] : EYES[v.id]?.[how];
-      // With the door open all of them is seen, down to the boots in the snow.
-      const whole = Stage.ready && !v.self && WIDTH[v.id] && (s.ajar > 0 || s.entering === v);
       if (whole) body(v.id, S, box.y + box.h - w.y - chin - box.h * .03);
       portrait(t, img, key, eyes, eyes ? look(v.id, t) : 0, (s.ajar > 0 || s.entering === v), S, Stage.ready ? .06 + .9 * smooth(.05, .55, burn.level ?? s.fire) + burn.flare * .5 : .3 + .4 * s.fire + .2 * s.ajar);
       c.restore();
@@ -716,10 +733,14 @@ const Scene = (() => {
   function chimney(t) {
     const p = (x, y) => [at.x + x * at.k, at.y + y * at.k], k = at.k, move = calm.matches ? 0 : 1;
     // The opening of the hearth, under the slanting shelf.
-    c.save(); c.beginPath(); c.moveTo(...p(0, 394)); c.lineTo(...p(291, 351)); c.lineTo(...p(300, 640)); c.lineTo(...p(300, 840)); c.lineTo(...p(0, 840)); c.clip();
+    const now = Stage.ready, top = now ? 488 : 365;
+    c.save(); c.beginPath();
+    if (now) [[30, 695], [18, 600], [32, 540], [55, 515], [150, 504], [250, 493], [290, 501], [310, 526], [316, 590], [296, 668]].forEach((q, i) => i ? c.lineTo(...p(...q)) : c.moveTo(...p(...q)));
+    else { c.moveTo(...p(0, 394)); c.lineTo(...p(291, 351)); c.lineTo(...p(300, 640)); c.lineTo(...p(300, 840)); c.lineTo(...p(0, 840)); }
+    c.clip();
     if (s.hang > 0 && beast.complete && beast.naturalWidth) {
-      const h = 470 * k, bw = h * beast.naturalWidth / beast.naturalHeight;
-      const [x, y] = p(165 + move * Math.sin(t * 1.4) * 5, 300 + s.hang * 210);
+      const h = (now ? 360 : 470) * k, bw = h * beast.naturalWidth / beast.naturalHeight;
+      const [x, y] = p((now ? 172 : 165) + move * Math.sin(t * 1.4) * 5, now ? 440 + s.hang * 150 : 300 + s.hang * 210);
       c.save();
       c.translate(x, y); c.rotate(Math.PI);
       c.drawImage(beast, -bw * .5, -h * .37, bw, h);
@@ -734,13 +755,13 @@ const Scene = (() => {
       c.restore();
     }
     // The dark of the flue, which it comes out of.
-    const flue = c.createLinearGradient(0, p(0, 365)[1], 0, p(0, 480)[1]);
+    const flue = c.createLinearGradient(0, p(0, top)[1], 0, p(0, top + 115)[1]);
     flue.addColorStop(0, `rgba(8,4,3,${s.hearth})`); flue.addColorStop(1, "rgba(8,4,3,0)");
-    c.fillStyle = flue; c.fillRect(...p(0, 300), 300 * k, 170 * k);
+    c.fillStyle = flue; c.fillRect(...p(0, top - 65), 330 * k, 180 * k);
     // Soot coming down the flue.
     c.save(); c.fillStyle = "#050302";
     for (let i = 0; i < 26; i++) {
-      const f = flakes[i], [x, y] = p(20 + f.x * 270, 375 + ((f.y + move * t * f.v * 3) % 1) * 330);
+      const f = flakes[i], [x, y] = p(20 + f.x * 270, top + 10 + ((f.y + move * t * f.v * 3) % 1) * (now ? 190 : 330));
       c.globalAlpha = .75 * s.hearth; c.beginPath(); c.arc(x, y, f.r * 2.4 * k, 0, 7); c.fill();
     }
     c.restore();
@@ -800,7 +821,7 @@ const Scene = (() => {
   // Where the eye is while it is turned to the fireplace: how much larger, and on which point of the canvas.
   function gaze() {
     const n = Math.max(1, Math.min(W / 380, H / 420) / at.k), cx = Math.max(170, W / (2 * at.k * n));   // never past the left edge of the picture
-    const to = place(cx, 560, 0, 0);
+    const to = place(cx, Stage.ready ? 600 : 560, 0, 0);
     return { n: 1 + (n - 1) * s.hearth, x: W / 2 + (to.x - W / 2) * s.hearth, y: H / 2 + (to.y - H / 2) * s.hearth };
   }
 

@@ -1,6 +1,6 @@
 // Το ακίνητο σκηνικό: εικόνα 1080 x 840, με τα τζάμια της πόρτας πάντα στο ίδιο σημείο.
 const PX = 1080, PY = 840, DOORX = 575.7, M = 211.5;   // M: σημεία ανά μέτρο στο επίπεδο της πόρτας
-const SET = { cam: [-.3, 1.36, 5.0], he: [-1.66, 1.0, -.8, .84], tab: [-1.05, .05], chair: [2.05, -.45], icon: [.05, .2], rug: [0, 0], wall: .4, door: 1, glass: 1, glassOnly: 0, noVis: 0, day: 0, mode: 0, focus: 5, ap: .03, moon: 1, fire: 1, flame: 1, ember: 1, candle: 1, icon5: 1, warm: 1, frost: 0, reach: 9, t: 5.9, jitter: 1 };
+const SET = { cam: [-.3, 1.36, 5.0], he: [-1.66, 1.0, -.8, .84], tab: [-1.05, .05], chair: [2.42, -.35], icon: [.05, .2], rug: [0, 0], wall: .4, door: 1, glass: 1, glassOnly: 0, noVis: 0, day: 0, mode: 0, focus: 5, ap: .03, moon: 1, fire: 1, flame: 1, ember: 1, candle: 1, icon5: .42, warm: 1, frost: 0, reach: 9, t: 5.9, jitter: 1 };
 const halton = (n, b) => { let f = 1, r = 0; while (n) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r; };
 function shootStage(o, w, h, spp, seed = 0) {
   const s = { ...SET, ...o }, [cx, cy, cz] = s.cam, d = direct(5.9), p = P.scene, F = M * cz;
