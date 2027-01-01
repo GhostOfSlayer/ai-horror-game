@@ -602,7 +602,7 @@ const Scene = (() => {
     const x = w.x + w.w * (.5 + dx), floor = box.y + box.h, big = 1 + k * .7;
     const bob = calm.matches ? 0 : Math.abs(Math.sin(k * Math.PI * 4)) * box.h * .015;
     c.save();
-    c.translate(x + (w.x + w.w / 2 - x) * k, floor + k * box.h * .08 - bob); c.scale(big, big); c.translate(-x, -floor);
+    c.translate(x + (w.x + w.w / 2 - x) * k, floor + k * box.h * .24 - bob); c.scale(big, big); c.translate(-x, -floor);
     v.faded = Math.max(0, (k - .65) / .35);
     figure(t, v, dx, s.second ? .8 : 1);
     c.restore();
