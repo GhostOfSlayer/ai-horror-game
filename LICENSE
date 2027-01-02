@@ -39,13 +39,13 @@ copy, change or redistribute them without the owner's written consent:
 
 - the title, the story, the characters and all of the game's text, in every
   language (including the text in game/lang/);
-- the images (game/faces/, game/icons/, docs/media/);
+- the images (game/people/, game/room/, game/icons/, docs/media/);
 - the owner's own sound recordings (game/sounds/claws1.mp3, claws2.mp3,
   claws3.mp3).
 
-About the portraits: the portraits in game/faces/ were generated with AI
-(Google Flow) and then edited. The law on rights in AI-generated images is not
-settled and differs between countries. Rights in these portraits, and in images
+About the pictures: the pictures in game/people/ and game/room/ were rendered by
+code that was written with AI (Claude). The law on rights in images made with
+AI is not settled and differs between countries. Rights in them, and in images
 that show them, are claimed only to the extent that the applicable law
 recognises them. Nothing here promises that such rights exist.
 
@@ -53,6 +53,6 @@ recognises them. Nothing here promises that such rights exist.
 3. MATERIAL BY OTHERS
 ---------------------
 
-game/sounds/laugh.mp3 and game/sounds/ring.mp3 are built from CC0 (public
+game/sounds/laugh.mp3, ring.mp3, scream1.mp3 and scream2.mp3 are built from CC0 (public
 domain) recordings and are not restricted by this file. Sources are listed in
 game/sounds/CREDITS.md.

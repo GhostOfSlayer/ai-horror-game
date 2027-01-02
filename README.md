@@ -8,7 +8,7 @@ A mobile horror game from Greek folklore, in English and Greek.
 
 [![Play now](https://img.shields.io/badge/▶_Play_now_·_Παίξε_τώρα-ff6a2b?style=for-the-badge)](https://ghostofslayer.github.io/ai-horror-game/)
 
-![Three screens of the game: grandma's notebook, the title screen and a visitor at the window](docs/media/banner.jpg)
+![Three screens of the game: grandma's notebook, a visitor at the window with two neighbours already by the fire, and the title screen](docs/media/banner.jpg)
 
 [English](#the-story) · [Ελληνικά](#η-ιστορία)
 
@@ -40,29 +40,31 @@ Twelve nights, four endings, progress saved on your phone. Pick your language on
 
 ## Τι έχει
 
-- 12 νύχτες, καθεμία με κάτι καινούργιο
+- 12 νύχτες, καθεμία με κάτι καινούργιο, δικό της ουρανό και δική της αυγή
+- Όποιον σώζεις τον βλέπεις να κάθεται δίπλα στο τζάκι
 - 4 διαφορετικά τέλη
 - Δεύτερο παιχνίδι με άλλη σειρά και κρυφές σελίδες, και «Σημερινή νύχτα» ίδια για όλους
 - Πληκτρολόγιο και πλήρης οθόνη στον υπολογιστή
 - Αποθήκευση της προόδου στο κινητό σου
-- Δωμάτιο από 3D render, χιόνι, πάγος και φλόγες με κώδικα, πορτρέτα των επισκεπτών με AI (Google Flow)
+- Δωμάτιο, άνθρωποι, χιόνι, πάγος και φλόγες φτιαγμένα σε 3D με κώδικα, χωρίς έτοιμα μοντέλα
 
 🎧 Παίζεται καλύτερα με ακουστικά, σε σκοτεινό δωμάτιο. Έχει ξαφνικά τρομάγματα.
 
 ## Credits · Συντελεστές
 
 - **Game, story and claw recordings · Παιχνίδι, ιστορία και ήχοι από νύχια:** [GhostOfSlayer](https://github.com/GhostOfSlayer)
-- **Portraits · Πορτρέτα:** AI (Google Flow)
-- **Room · Δωμάτιο:** 3D render by an acquaintance of the creator, licence still missing · από γνωστό του δημιουργού, η άδεια λείπει ([details](game/CREDITS.md))
+- **Room and people · Δωμάτιο και πρόσωπα:** rendered from this project's own code, written with AI (Claude) · από κώδικα του ίδιου του project, γραμμένο με AI (Claude)
+- **Room on devices without WebGL2 · Δωμάτιο σε συσκευές χωρίς WebGL2:** 3D render by an acquaintance of the creator, licence still missing · από γνωστό του δημιουργού, η άδεια λείπει ([details](game/CREDITS.md))
+- **Scream · Κραυγή:** mixed from CC0 recordings · από ηχογραφήσεις CC0 ([sources](game/sounds/CREDITS.md))
 - **Laugh · Γέλιο:** ["Evil Laughter"](https://opengameart.org/content/evil-laughter) by qubodup, CC0
 - **Bell · Καμπανάκι:** ["100 CC0 SFX"](https://opengameart.org/content/100-cc0-sfx) by rubberduck, CC0
 - **Fonts · Γραμματοσειρές:** GFS Didot, Literata (Google Fonts)
 
 ## License · Άδεια
 
-The code is MIT. The story, text and art are all rights reserved, with a note about the AI portraits. See [LICENSE](LICENSE).
+The code is MIT. The story, text and art are all rights reserved, with a note about the pictures made with AI. See [LICENSE](LICENSE).
 
-Ο κώδικας είναι MIT. Η ιστορία, τα κείμενα και τα γραφικά έχουν όλα τα δικαιώματα κατοχυρωμένα, με μια επιφύλαξη για τα πορτρέτα από AI. Δες το [LICENSE](LICENSE).
+Ο κώδικας είναι MIT. Η ιστορία, τα κείμενα και τα γραφικά έχουν όλα τα δικαιώματα κατοχυρωμένα, με μια επιφύλαξη για τις εικόνες που έγιναν με AI. Δες το [LICENSE](LICENSE).
 
 ---
 
@@ -79,6 +81,8 @@ Plain HTML, CSS and JavaScript, no build step. To run locally, open `game/index.
 | `game/nights.js` | What happens each night |
 | `game/game.js` | Flow and saving |
 | `game/scene.js` | Graphics |
+| `game/stage.js`, `game/room/` | The room in layers of light |
+| `game/people/` | The people, rendered by `docs/tainia/src/stage/people.js` |
 | `game/sound.js` | Sound |
 
 Test the whole game in both languages with `node test.js` (needs Playwright). The code contains spoilers.
