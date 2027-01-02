@@ -1,0 +1,5 @@
+// Πρόχειρη εικόνα του σκηνικού: node look.js έξοδος.png '{"cam":[...]}' [πλάτος] [δείγματα] [έκθεση]
+const { chromium } = require("playwright"), fs = require("fs");
+(async () => { const [out, o, w = 540, spp = 1, exp = .92] = process.argv.slice(2), b = await chromium.launch({ args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] }), p = await b.newPage(); let bad; p.on("console", m => { if (m.type() === "error") { console.log(m.text().slice(0, 1500)); } }); p.on("pageerror", e => { bad = 1; console.log(String(e).slice(0, 1500)); });
+  await p.goto("file:///tmp/stage.html?tex=" + (process.env.TEX || 1024)); while (!await p.evaluate("window.ready") && !bad) await p.waitForTimeout(100); if (bad) return b.close();
+  const list = JSON.parse(o); for (const [i, q] of (Array.isArray(list) ? list : [list]).entries()) fs.writeFileSync(out.replace("#", i), Buffer.from(await p.evaluate(a => preview(...a), [q, +w, Math.round(w * 7 / 9), +spp, q.exp || +exp]), "base64")); await b.close(); })();

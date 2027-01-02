@@ -23,8 +23,8 @@ button:disabled,input:disabled{opacity:.45;cursor:default}
 /* The smile and the beast, over the whole screen. Under the sheets, so that the morning still covers them. */
 #over{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 #game:has(#over:not([hidden])):has(#end[hidden]) #fbOpen{visibility:hidden}
-#fire{position:absolute;inset:auto 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px;font-size:calc(15px*var(--fs,1));text-shadow:0 1px 3px #000,0 0 6px #000}
-@media(min-width:800px){#fire{inset:auto 16px 16px;padding:8px 14px;background:#170b0ae6;border-radius:8px}}
+#fire{position:absolute;inset:auto 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px;background:linear-gradient(#0d060500,#0d0605b0 55%);font-size:calc(15px*var(--fs,1));text-shadow:0 1px 3px #000,0 0 6px #000}
+@media(min-width:800px){#fire{inset:auto auto 16px 16px;width:min(440px,calc(100% - 32px));padding:8px 14px;background:#170b0ae6;border-radius:8px}}
 /* While the flames of the chimney are up, the bar needs a ground of its own to be read on. */
 #scene.hearth #fire{background:#170b0af2}
 #fireBar{flex:1;height:8px;background:#0009;border-radius:4px;overflow:hidden}
@@ -156,6 +156,8 @@ textarea{display:block;width:100%;font:calc(16px*var(--fs,1))/1.4 Literata,Georg
   #game{flex-direction:row}
   #scene{flex:1 1 56%}
   #talk{flex:0 1 460px;padding:24px}
+  /* Behind the title there is no talk yet: the room takes the whole screen. */
+  #game:has(#start:not([hidden])) #talk{display:none}
 }
 
 /* While the chimney blows there is only one thing to do. */
