@@ -818,7 +818,9 @@ const Scene = (() => {
     }
   }
 
+  let arrived = 0;   // when the face stopped: from then on it comes nearer very slowly
   function closeUp(t, c, W, H) {
+    if (s.close < 1) arrived = t;
     const w = box.win, v = s.leer, img = v ? close[v.id] : beast;
     if (!loaded(img)) return;
     const in1 = Math.min(1, s.close), k = in1 * in1 * (3 - 2 * in1) + Math.max(0, s.close - 1) * 1.6, mix = (a, b) => a + (b - a) * k;
@@ -832,7 +834,7 @@ const Scene = (() => {
       // By the fire it starts from their chair.
       const place = s.indoors && s.circle?.includes(v) && seat(s.circle.indexOf(v));
       // It covers the screen: on a tall phone the sides of the picture are cut, on a wide one the top and bottom.
-      const size = mix((place ? place.S : p) * .465, W < H ? Math.min(H * 1.1, W * 2.05) : Math.min(W * 1.1, H * 1.42)) * breath * (1 + .16 * s.gape), jaw = loaded(gape[v.id]) ? s.gape : 0;
+      const size = mix((place ? place.S : p) * .465, W < H ? Math.min(H * 1.1, W * 2.05) : Math.min(W * 1.1, H * 1.42)) * breath * (1 + .16 * s.gape + (calm.matches ? 0 : Math.min(.10, (t - arrived) * .045))), jaw = loaded(gape[v.id]) ? s.gape : 0;
       // The head trembles while the mouth is open.
       const x = mix(place ? place.x : w.x + w.w / 2, W / 2) + jolt + move * jaw * Math.sin(t * 71) * size * .006, y = mix(place ? place.chin - place.S * .128 : s.indoors ? H * .6 : chin - p * .128, H * .48) + size * (.17 - .09 * jaw) + move * jaw * Math.sin(t * 53 + 1) * size * .005;
       if (jaw < 1) c.drawImage(img, x - size / 2, y - size / 2, size, size);
