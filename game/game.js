@@ -353,7 +353,7 @@
     return [...new Set(g.saved)].filter(id => !later.includes(id) && !g.hurt.includes(id) && !g.list.some(v => v.id === id));
   }
   // The same ones as the picture shows them. Whoever has yet to knock still sits there, or their empty place would say so.
-  Scene.guests = () => !g ? [] : [...new Set(g.saved)].filter(id => !g.hurt.includes(id) && !g.list.some(v => v.id === id && !(v.choice === "open" && g.entered.includes(id) && Scene.entering !== v))).slice(-3);
+  Scene.guests = () => !g ? [] : [...new Set(g.saved)].filter(id => !g.hurt.includes(id) && !g.list.some(v => v.id === id && !(v.choice === "open" && g.entered.includes(id) && v.faded === 1))).slice(-3);
   const fromHearth = (id, line) => { g.heardFrom.push(id); add(T.fromHearth(person(id).the, line), "note"); };
   // Once a night they say what they think of whoever is at the door. Each is right three times out of four,
   // and someone who knows the visitor well always is.

@@ -645,13 +645,14 @@ const Scene = (() => {
     }
   }
 
-  // Someone who was let in walks over the threshold towards you, a little larger with each step, and is past.
+  // Someone who was let in walks over the threshold towards the chair they will have, a little larger with each step.
   function comingIn(t) {
     const v = s.entering, k = s.enter, w = box.win, dx = s.second ? PAIR[v === s.second ? 1 : 0] : 0;
     const x = w.x + w.w * (.5 + dx), floor = box.y + box.h, big = 1 + k * .7;
+    const taken = [...sitting.values()].map(q => q.n), free = [0, 1, 2].find(n => !taken.includes(n)) ?? sitting.get(s.guests()[0])?.n ?? 0, to = between(w.x + w.w / 2, place(SEATS[free][0], 0, 0, 0).x, .8);
     const bob = calm.matches ? 0 : Math.abs(Math.sin(k * Math.PI * 4)) * box.h * .015;
     c.save();
-    c.translate(x + (w.x + w.w / 2 - x) * k, floor + k * box.h * .24 - bob); c.scale(big, big); c.translate(-x, -floor);
+    c.translate(x + (to - x) * k * k, floor + k * box.h * .24 - bob); c.scale(big, big); c.translate(-x, -floor);
     v.faded = Math.max(0, (k - .65) / .35);
     figure(t, v, dx, s.second ? .8 : 1);
     c.restore();
