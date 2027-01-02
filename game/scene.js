@@ -3,12 +3,15 @@ const Scene = (() => {
   const cv = document.getElementById("view");
   let c = cv.getContext("2d");   // the scenes of the endings borrow every brush here for their own canvas
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, peace: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null, night: 1, sieved: false };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, gape: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, peace: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null, night: 1, sieved: false, guests: () => [] };
   // The people, each one sheet with every face they can make, in two lights (see docs/tainia/src/stage/people.js).
   // Until one has loaded, a hooded shape stands in for it.
   const load = name => { const i = new Image(); i.src = `people/${name}.webp`; return i; };
   const NEIGHBOURS = ["stathis", "lenio", "vaso", "giorgis", "antonis", "marina", "fotis", "elpida", "grandma"];
   const cast = Object.fromEntries([...NEIGHBOURS, "self"].map(id => [id, load(id)])), close = Object.fromEntries(NEIGHBOURS.map(id => [id, load(`${id}-close`)]));
+  // The same face with the jaw fallen open, and the kallikantzaros so; and each of them by the fire, seen from behind.
+  const gape = {}, back = {};
+  addEventListener("load", () => setTimeout(() => { for (const id of [...NEIGHBOURS, "kallikantzaros"]) gape[id] = load(`${id}-gape`); }, 2500));   // the game can start without them
   const dry = {}, beast = load("kallikantzaros"), seatPic = load("chair"), loaded = i => i?.complete && i.naturalWidth > 0;
   // The room is a rendered picture at three hours: night, and dusk and morning for when the day breaks.
   // The places below are pixels of that picture.
@@ -604,6 +607,43 @@ const Scene = (() => {
   // Which of the three was tapped.
   s.seatAt = x => s.circle ? s.circle.map((v, i) => [v ? Math.abs(seat(i).x - x) : 1e9, i]).sort((a, b) => a[0] - b[0])[0][1] : -1;
 
+  // Those who were let in sit by the fire with their backs to us: three at most, and a place empties when its owner
+  // knocks. Who sits there is what the player has already been told, and nothing more.
+  const SEATS = [[392, 632, .92], [276, 676, 1.06], [508, 706, 1.08]], sitting = new Map();
+  function guests(t, dt) {
+    const now = s.guests();
+    for (const id of now) if (!sitting.has(id)) {
+      const taken = [...sitting.values()].map(x => x.n), n = [0, 1, 2].find(n => !taken.includes(n));
+      if (n !== undefined) sitting.set(id, { n, k: 0 });
+    }
+    const all = [...sitting].sort((a, b) => SEATS[a[1].n][1] - SEATS[b[1].n][1]);
+    for (const [id, q] of all) {
+      q.k = Math.max(0, Math.min(1, q.k + (now.includes(id) ? dt : -dt) * 1.4));
+      if (!q.k && !now.includes(id)) { sitting.delete(id); continue; }
+      const img = back[id] ||= load(`${id}-back`), show = q.k * (1 - Math.min(1, s.hearth * 2.5));
+      if (!loaded(img) || show <= 0) continue;
+      const [px, py, big] = SEATS[q.n], k = big * (id === "lenio" ? .84 : 1), p = place(px, py + (id === "lenio" ? 22 : 0), 178 * k, 0), half = img.naturalWidth / 2, h = p.w * img.naturalHeight / half;
+      const sway = calm.matches ? 0 : Math.sin(t * 1.25 + seed(id)) * p.w * .004, warm = (.25 + .95 * (burn.level ?? s.fire)) * (1 + flicker(t) * 5);
+      together(show, () => {
+        for (const [i, a] of [[0, 1], [1, Math.min(1, warm)]]) {
+          if (i) c.globalCompositeOperation = "lighter";
+          c.globalAlpha = a; c.drawImage(img, i * half, 0, half, img.naturalHeight, p.x - p.w / 2, p.y - h * .3 + sway, p.w, h);
+        }
+        // The back of the chair, turned a little to the fire as they are.
+        if (loaded(seatPic)) {
+          const sh = seatPic.naturalWidth / 2, sw = p.w * .98, cut = seatPic.naturalHeight * .44, top = p.y + h * .205;
+          c.save(); c.translate(p.x + p.w * .02, top); c.transform(.92, -.10, 0, 1, 0, 0);
+          for (const [i, a] of [[0, .9], [1, Math.min(1, warm * .42)]]) {
+            c.globalCompositeOperation = i ? "lighter" : "source-over"; c.globalAlpha = a;
+            c.drawImage(seatPic, i * sh, 0, sh - 2, cut, -sw * .48, 0, sw, sw * cut / sh);
+          }
+          c.restore();
+        }
+        c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+      });
+    }
+  }
+
   // Someone who was let in walks over the threshold towards you, a little larger with each step, and is past.
   function comingIn(t) {
     const v = s.entering, k = s.enter, w = box.win, dx = s.second ? PAIR[v === s.second ? 1 : 0] : 0;
@@ -619,6 +659,14 @@ const Scene = (() => {
   // The kallikantzaros, rushing at the glass: it grows until its face fills the screen.
   function face(k, c, W, H) {
     c.fillStyle = "#050202"; c.fillRect(0, 0, W, H);
+    const jaws = gape.kallikantzaros;
+    if (loaded(jaws)) {   // it covers the screen, and its mouth comes at you
+      const w = (W < H ? Math.max(W * 1.5, H * .8) : Math.max(W * .62, H * .95)) * (.72 + k * .62), h = w * jaws.naturalHeight / jaws.naturalWidth, move = calm.matches ? 0 : 1, t = performance.now() / 1000;
+      c.save(); c.translate(W / 2 + move * Math.sin(t * 67) * w * .007, H * (.46 - .04 * k) + move * Math.sin(t * 49) * w * .006);
+      if (s.mirror) { c.scale(-1, 1); c.rotate(-.12); }
+      c.drawImage(jaws, -w / 2, -h * .5, w, h); c.restore();
+      return;
+    }
     if (!loaded(beast)) return;
     const h = (W < H ? Math.max(W, H * .55) : Math.min(W, H * 1.2)) * (1.45 + k * 1.5);
     c.save();
@@ -783,8 +831,11 @@ const Scene = (() => {
       // By the fire it starts from their chair.
       const place = s.indoors && s.circle?.includes(v) && seat(s.circle.indexOf(v));
       // It covers the screen: on a tall phone the sides of the picture are cut, on a wide one the top and bottom.
-      const size = mix((place ? place.S : p) * .42, W < H ? Math.min(H, W * 1.85) : Math.min(W, H * 1.4)) * breath;
-      c.drawImage(img, mix(place ? place.x : w.x + w.w / 2, W / 2) + jolt - size / 2, mix(place ? place.chin - place.S * .128 : s.indoors ? H * .6 : chin - p * .128, H * .48) - size / 2, size, size);
+      const size = mix((place ? place.S : p) * .465, W < H ? Math.min(H * 1.1, W * 2.05) : Math.min(W * 1.1, H * 1.55)) * breath * (1 + .16 * s.gape), jaw = loaded(gape[v.id]) ? s.gape : 0;
+      // The head trembles while the mouth is open.
+      const x = mix(place ? place.x : w.x + w.w / 2, W / 2) + jolt + move * jaw * Math.sin(t * 71) * size * .006, y = mix(place ? place.chin - place.S * .128 : s.indoors ? H * .6 : chin - p * .128, H * .48) + size * (.17 - .09 * jaw) + move * jaw * Math.sin(t * 53 + 1) * size * .005;
+      if (jaw < 1) c.drawImage(img, x - size / 2, y - size / 2, size, size);
+      if (jaw) { c.globalAlpha *= jaw; c.drawImage(gape[v.id], x - size / 2, y - size / 2 * (.9 + .1 * jaw), size, size * (.9 + .1 * jaw)); }
     } else {
       const h = mix(w.h * 2.1, Math.min(H * 2.1, W * 2.4)) * breath;
       monster(c, mix(w.x + w.w / 2, W / 2), mix(w.y + w.h * .46, H * .46), h, .9);
@@ -1008,6 +1059,7 @@ const Scene = (() => {
     house(t);
     if (s.hearth) chimney(t);
     if (s.entering) comingIn(t);
+    guests(t, dt);
     c.restore();
     light(t); veil(t); overlay(t);
   }

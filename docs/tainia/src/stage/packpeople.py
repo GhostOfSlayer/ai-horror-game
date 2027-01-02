@@ -16,7 +16,12 @@ def feather(h,w,l,r,t,b):
     y,x=np.mgrid[0:h,0:w]+.5; e=lambda d,n: np.clip(d/n,0,1) if n else 1.; m=e(x,l)*e(w-x,r)*e(y,t)*e(h-y,b); return (m*m*(3-2*m))[...,None]
 def save(name,im,q):
     global tot; o=out/(name+".webp"); Image.fromarray(im.round().clip(0,255).astype(np.uint8)).save(o,quality=q,alpha_quality=80,method=6); tot+=o.stat().st_size; print(name,im.shape[1::-1],o.stat().st_size)
+def face(n,tag,side): # τα πολύ κοντινά, που σβήνουν στην άκρη
+    a=fill(A(f"{n}-{tag}.png")); h,w=a.shape[:2]; a[...,3:]*=feather(h,w,side,side,120,140); save(f"{NAMES[n]}-{tag}",a,80)
+def behind(n): # καθισμένοι στη φωτιά, από πίσω
+    l=two(A(f"{n}-3-back.png"),A(f"{n}-4-back.png")); m=feather(400,264,0,0,0,110); save(NAMES[n]+"-back",np.concatenate([np.concatenate([x[...,:3],x[...,3:]*m],2) for x in l],1),80)
 for n in map(int,sys.argv[2].split(",")) if len(sys.argv)>2 else range(12):
+    if n==10: face(n,"gape",80)
     if n>9: save(NAMES[n],np.concatenate(two(A(f"{n}-0.png"),A(f"{n}-1.png")),1),80); continue
     S=np.zeros((714,1360,4),np.float32); moods=(1,2,3) if n!=9 else (1,)
     def put(tag,x,y,m=None,cut=None,half=680):
@@ -35,5 +40,6 @@ for n in map(int,sys.argv[2].split(",")) if len(sys.argv)>2 else range(12):
     for m in (0,1):
         for i,k in enumerate(("half","shut","left","right")): put(f"eyes{m}{k}",248+108*i,630+42*m,feather(40,108,6,6,5,5))
     save(NAMES[n],S,82); inside()
-    if n<9: a=fill(A(f"{n}-close.png")); a[...,3:]*=feather(900,900,60,60,170,170); a=np.asarray(Image.fromarray(a.clip(0,255).astype(np.uint8)).resize((760,760),Image.LANCZOS),np.float32); save(NAMES[n]+"-close",a,80)
+    if n<9: face(n,"close",50); face(n,"gape",50)
+    if n<8: behind(n)
 print("σύνολο",tot)
