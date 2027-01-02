@@ -19,7 +19,7 @@ def save(name,im,q):
 def face(n,tag,side): # τα πολύ κοντινά, που σβήνουν στην άκρη
     a=fill(A(f"{n}-{tag}.png")); h,w=a.shape[:2]; a[...,3:]*=feather(h,w,side,side,120,140); save(f"{NAMES[n]}-{tag}",a,80)
 def behind(n): # καθισμένοι στη φωτιά, από πίσω
-    l=two(A(f"{n}-3-back.png"),A(f"{n}-4-back.png")); m=feather(400,264,0,0,0,110); save(NAMES[n]+"-back",np.concatenate([np.concatenate([x[...,:3],x[...,3:]*m],2) for x in l],1),80)
+    l=two(A(f"{n}-3-back.png"),A(f"{n}-4-back.png")); m=feather(432,264,0,0,0,110); save(NAMES[n]+"-back",np.concatenate([np.concatenate([x[...,:3],x[...,3:]*m],2) for x in l],1),80)
 for n in map(int,sys.argv[2].split(",")) if len(sys.argv)>2 else range(12):
     if n==10: face(n,"gape",80)
     if n>9: save(NAMES[n],np.concatenate(two(A(f"{n}-0.png"),A(f"{n}-1.png")),1),80); continue

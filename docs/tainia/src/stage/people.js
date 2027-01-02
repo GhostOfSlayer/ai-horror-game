@@ -1,6 +1,6 @@
 // Τα πρόσωπα του παιχνιδιού, φτιαγμένα όπως ο άνθρωπος της ταινίας. Χρειάζεται μόνο το people.glsl.
 // node people.js look έξοδος.png πλάτος δείγματα '[{"who":0,"mood":0,"layer":1,"V":[x0,y0,w,h]},...]' στήλες
-// node people.js bake φάκελος δείγματα 0,1,2...      και μετά python3 packpeople.py φάκελος
+// node people.js bake φάκελος δείγματα 0,1,2... (ή in, grin, near, back για ένα μέρος τους)     και μετά python3 packpeople.py φάκελος
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const FS = fs.readFileSync(path.join(__dirname, "people.glsl"), "utf8"), [mode, out, a, b, c, d] = process.argv.slice(2);
 function setup(FS) {
@@ -16,14 +16,14 @@ function setup(FS) {
 }
 (async () => { const br = await chromium.launch({ args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] }), p = await br.newPage(); p.setDefaultTimeout(0); await p.evaluate(`window.FS=${JSON.stringify(FS)}`); await p.evaluate(`(${setup.toString()})(window.FS)`).catch(e => { console.log(String(e).slice(0, 1500)); process.exit(1); });
   if (mode === "look") { const s = await p.evaluate(([w, side, list, cols]) => { const all = document.createElement("canvas"), hs = list.map(o => Math.round(w * (o.V ? o.V[3] / o.V[2] : 1))), h = Math.max(...hs); all.width = cols * w; all.height = Math.ceil(list.length / cols) * h; const c = all.getContext("2d"); c.fillStyle = "#2c3f58"; c.fillRect(0, 0, all.width, all.height); list.forEach((o, i) => c.drawImage(render(o, w, hs[i], side), i % cols * w, Math.floor(i / cols) * h)); return all.toDataURL("image/png").slice(22); }, [+a, +b, new Function("return " + c)(), +d || 3]); fs.writeFileSync(out, Buffer.from(s, "base64")); }
-  if (mode === "bake" || mode === "in" || mode === "grin" || mode === "back") {
+  if (mode === "bake" || mode === "in" || mode === "grin" || mode === "near" || mode === "back") {
     const A = { body: [-.31, -1.33, .62, 1.73, 248, 692], bust: [-.25, -.215, .5, .6, 360, 432], mood: [-.1, -.06, .2, .27, 144, 194], eyes: [-.075, .099, .15, .0556, 108, 40] };
     const save = async (name, o, W, H, k = 1) => fs.writeFileSync(path.join(out, name + ".png"), Buffer.from((await p.evaluate(([o, W, H, s]) => render(o, W, H, s).toDataURL("image/png").slice(22), [o, W, H, Math.round(+a * k)])), "base64"));
     for (const w of b.split(",").map(Number)) {
-      if (mode === "back") { for (const l of [3, 4]) await save(`${w}-${l}-back`, { who: w, layer: l, dry: 1, turn: -2.5, V: [-.33, -.70, .66, 1.0] }, 264, 400); continue; }
-      if (w === 10) { await save(`10-gape`, { who: 10, mood: 4, dry: 1, layer: 2, V: [-.16, -.15, .32, .42] }, 760, 998, .75); for (const l of [0, 1]) await save(`10-${l}`, { who: 10, mood: 3, dry: 1, layer: l, V: [-.285, -.35, .57, .76] }, 720, 960, .75); continue; }
+      if (mode === "back") { for (const l of [3, 4]) await save(`${w}-${l}-back`, { who: w, layer: l, dry: 1, turn: -2.5, V: [-.33, -.70, .66, 1.08] }, 264, 432); continue; }
+      if (w === 10) { await save(`10-gape`, { who: 10, mood: 4, dry: 1, layer: 2, V: [-.16, -.15, .32, .42] }, 760, 998, .75); if (mode !== "near") for (const l of [0, 1]) await save(`10-${l}`, { who: 10, mood: 3, dry: 1, layer: l, V: [-.285, -.35, .57, .76] }, 720, 960, .75); continue; }
       if (w === 11) { for (const l of [0, 1]) await save(`11-${l}`, { who: 11, layer: l, V: [-.25, -1.39, .5, .92] }, 250, 460); continue; }
-      for (const l of [0, 1]) {
+      if (mode !== "near") for (const l of [0, 1]) {
         const one = (key, tag, o = {}) => { const [x, y, vw, vh, W, H] = A[key]; return save(`${w}-${l}-${tag}`, { who: w, layer: l, ...o, V: [x, y, vw, vh] }, W, H); };
         if (mode === "grin") { await one("mood", "mood3", { mood: 3 }); continue; }
         if (mode === "in") { await one("body", "inbody", { dry: 1 }); await one("bust", "inbust", { dry: 1 }); continue; }
@@ -31,7 +31,7 @@ function setup(FS) {
         for (const m of [1, 2, 3]) await one("mood", "mood" + m, { mood: m });
         for (const m of [0, 1]) for (const [k, o] of [["half", { lid: .55 }], ["shut", { lid: 1 }], ["left", { gaze: -1 }], ["right", { gaze: 1 }]]) await one("eyes", `eyes${m}${k}`, { mood: m, ...o });
       }
-      if (w < 9 && mode !== "in") for (const [n, m] of [["close", 3], ["gape", 4]]) await save(`${w}-${n}`, { who: w, mood: m, layer: 2, V: [-.17, -.135, .34, .34] }, 760, 760, .75);
+      if (w < 9 && mode !== "in") for (const [n, m] of mode === "near" && c ? [[c, { close: 3, gape: 4 }[c]]] : [["close", 3], ["gape", 4]]) await save(`${w}-${n}`, { who: w, mood: m, layer: 2, V: [-.17, -.135, .34, .34] }, 760, 760, .75);
       console.log("πρόσωπο", w);
     }
   }

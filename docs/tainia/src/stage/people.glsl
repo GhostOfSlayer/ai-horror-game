@@ -61,7 +61,7 @@ vec2 head(vec3 p){
   float mw,op; vec3 m=MO(h,mw,op); bool sc=who==9;
   float cut=9.; if(!sc){ float e=1.-pow(min(abs(m.x)/mw,1.),2.);
     float lu=ell(m-vec3(0,op*e+.0030-.0010*smoothstep(.005,.0,abs(m.x)),.002),vec3(mw*1.04,.0040*c.lip,.0058)), ld=ell(m-vec3(0,-op*e-.0042,.0015),vec3(mw*.78,.0052*c.lip,.0066)); if(mood>2){ lu-=.0006; }
-    f=smin(f,min(lu,ld),.011); cut=op>.0?ell(m-vec3(0,0,.004),vec3(mw,op,mood==4?.060:.040)):max(abs(m.y)-.0011*e,max(abs(m.x)-mw*.96,abs(m.z-.006)-.012)); f=smax(f,-cut,.003); }
+    f=smin(f,min(lu,ld),.011); cut=op>.0?smax(ell(m-vec3(0,0,.004),vec3(mw,op,mood==4?.060:.040)),abs(m.x)-mw+.85*max(-m.z-.008,0.),.004):max(abs(m.y)-.0011*e,max(abs(m.x)-mw*.96,abs(m.z-.006)-.012)); f=smax(f,-cut,.003); }
   r=U(r,vec2(f*.82,1.));
   // δόντια: βελόνες με άνισο μήκος και κλίση, σε δύο σειρές, με ούλα, γλώσσα και σάλιο
   float fm=length(h-vec3(0,-.075,.050))-.085; if(!sc&&mood>2&&fm>.02) r=U(r,vec2(fm,7.)); else if(!sc&&mood>2){ for(int k=0;k<2;k++) for(int j=0;j<2;j++){ float s=k==0?1.:-1., fj=float(j); float tw=(beast?.0098:.0080)*(1.-.18*fj); float i0=floor(m.x/tw);
@@ -81,7 +81,7 @@ vec2 head(vec3 p){
   // γένια και μουστάκια
   float rip=.0022*sin(h.x*620.+14.*n3(h*30.)+6.*n3(h*70.));
   if(who==0||who==3||who==4){ vec3 q=a-vec3(.0215,(mood>1?-.0410:-.0430),.0845); q.xy*=rot(mood>1?.02:.34); q.xz*=rot(.42); float mu=ell(q,who==4?vec3(.0270,.0078,.0110):vec3(.032,.0115,.0135))-.0040*(st-.4)-rip*.3; r=U(r,vec2(mu*.55,4.)); }
-  if(who==0||who==3){ float be=ell(h-vec3(0,-.100,.022),vec3(.058,.078,.056)); if(who==3) be=smin(be,ell(h-vec3(0,-.215,.070),vec3(.060,.150,.046)),.06); be=smin(be,ell(a-vec3(.052,-.055,.008),vec3(.020,.050,.040)),.03); be=smax(be,h.y+(mood>2?.094:mood==1?.074:.040)-.95*max(a.x-(mood>2?.046:.030),0.),.010); be-=.0085*(st-.45)+rip*.8+.005*(n3(h*vec3(90.,24.,90.))-.5)+(who==3?.010*sin(h.x*70.+6.*n3(h*vec3(12.,7.,12.)))*smoothstep(-.10,-.24,h.y):0.); r=U(r,vec2(be*.5,4.)); }
+  if(who==0||who==3){ float be=ell(h-vec3(0,-.100,.022),vec3(.058,.078,.056)); if(who==3) be=smin(be,ell(h-vec3(0,-.215,.070),vec3(.060,.150,.046)),.06); be=smin(be,ell(a-vec3(.052,-.055,.008),vec3(.020,.050,.040)),.03); be=smax(be,h.y+(mood==4?.117:mood>2?.094:mood==1?.074:.040)-.95*max(a.x-(mood>2?.046:.030),0.),.010); be-=.0085*(st-.45)+rip*.8+.005*(n3(h*vec3(90.,24.,90.))-.5)+(who==3?.010*sin(h.x*70.+6.*n3(h*vec3(12.,7.,12.)))*smoothstep(-.10,-.24,h.y):0.); r=U(r,vec2(be*.5,4.)); }
   if(who==6||who==9){ float be=f-.0035-.0035*(st-.4)-rip*.25; be=max(be,h.y+.030-.9*max(a.x-.038,0.)); be=max(be,-(ell(m,vec3(mw+.004,op+.009,.05)))); be=max(be,-h.z-.01); r=U(r,vec2(be*.6,4.)); }
   if(beast){ float be=ell(h-vec3(0,-.160,.018),vec3(.040,.085,.040)); be=max(be,h.y+.108)-.010*(st-.3)-rip; r=U(r,vec2(be*.5,4.)); }
   // αυτιά
@@ -168,6 +168,7 @@ void main(){
     a=mix(a,a*vec3(.46,.36,.34),smoothstep(.030*c.eye,.008,length((q-vec3(EX,.016,.07))*vec3(1.,1.15,1.)))*(mood>2?.95:mix(.30,.55,c.age)));
     if(who==4||who==0) a*=mix(vec3(1.),vec3(.58,.56,.58),smoothstep(-.022,-.045,h.y-.5*max(q.x-.03,0.))*.7*(.5+n3(h*300.)));
     float lp=max(abs(mo.y)-op*(1.-pow(min(abs(mo.x)/mw,1.),2.))-.0070*c.lip*(1.-.75*pow(min(abs(mo.x)/mw,1.),2.)),(abs(mo.x)-mw)*.8); vec3 lc=beast?vec3(.10,.05,.045):who==5?vec3(.40,.075,.065):kid?vec3(.44,.170,.145):vec3(.30,.130,.105); a=mix(a,lc*(.8+.4*n3(h*vec3(300.,90.,90.))),smoothstep(.0022,-.0008,lp)*.85);
+    if(mood>2){ float in_=smoothstep(.0030,-.0015,ell(mo-vec3(0,0,.004),vec3(mw,op,.060)))*smoothstep(.002,-.008,mo.z); a=mix(a,vec3(.075,.012,.010)*smoothstep(-.045,-.006,mo.z),in_); }
     if(op>0.?ell(mo-vec3(0,0,.004),vec3(mw,op,.034))<.0018&&h.z<.095&&abs(mo.y)<op*1.02:abs(mo.y)<.0014&&abs(mo.x)<mw*.95) a=op>0.?vec3(.035,.006,.005):a*.25;
     if(mood>2){ float fr=smoothstep(.115,.055,length(h.xy-vec2(0,-.02))); float pale=dot(a,vec3(.35,.5,.15)); a=mix(a,vec3(1.02,.96,.86)*pale,.55*fr*(beast?.0:1.));   // χλωμό, με φλέβες γύρω από το στόμα και τα μάτια
       float vn=abs(n3(vec3(q.xy*70.,5.)+1.6*n3(vec3(q.xy*130.,1.)))-.5)+.10*n3(h*380.); float near=max(smoothstep(.95,.0,abs(length(vec2(mo.x/mw,mo.y/(op*1.9)))-1.)),smoothstep(.034,.018,length(q.xy-vec2(EX,.008)))); a=mix(a,a*vec3(.50,.36,.46),smoothstep(.090,.030,vn)*near*.6*fr); a*=mix(1.,.62,smoothstep(.030,.016,length((q.xy-vec2(EX,.010))*vec2(.8,1.)))*fr);
@@ -213,4 +214,4 @@ void main(){
   vec3 co=vec3(.42,.62,.90)*(a*max(dot(n,ML),0.)*1.9+.10*rim*smoothstep(-.35,.5,dot(n,ML))+a*max(dot(n,M2),0.)*.8+.055*rim*smoothstep(-.2,.6,dot(n,M2)))*ao;
   co+=a*vec3(.11,.17,.26)*(.45+.55*n.y)*ao*1.1+a*vec3(.16,.23,.33)*.62*(.35+.65*max(n.z,0.))*mix(.4,1.,ao);
   vec3 H=normalize(K+v); if(id>1.5&&id<2.5){ fi+=vec3(1.,.78,.5)*pow(max(dot(n,H),0.),420.)*5.; co+=vec3(.5,.7,1.)*pow(max(dot(n,normalize(vec3(-.25,.45,1.)+v)),0.),500.)*1.3; }
-  vec3 x=layer==0?co*1.45+em:layer==2?co*.30+fi*.72*smoothstep(.34,.02,length(s-vec2(-.02,.07)))+em:co*.62+fi+em; O=vec4(tone(x*1.5),1.); }
+  vec3 x=layer==0?co*1.45+em:layer==2?co*.30*smoothstep(.30,.10,length(s-vec2(.0,.06)))+fi*.72*smoothstep(.235,.05,length((s-vec2(-.01,.040))*vec2(1.,.92)))*(who==10?1.55:1.)+em:co*.62+fi+em; O=vec4(tone(x*1.5),1.); }

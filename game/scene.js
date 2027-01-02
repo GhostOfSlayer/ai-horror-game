@@ -625,13 +625,14 @@ const Scene = (() => {
       const [px, py, big] = SEATS[q.n], k = big * (id === "lenio" ? .84 : 1), p = place(px, py + (id === "lenio" ? 22 : 0), 178 * k, 0), half = img.naturalWidth / 2, h = p.w * img.naturalHeight / half;
       const sway = calm.matches ? 0 : Math.sin(t * 1.25 + seed(id)) * p.w * .004, warm = (.25 + .95 * (burn.level ?? s.fire)) * (1 + flicker(t) * 5);
       together(show, () => {
-        for (const [i, a] of [[0, 1], [1, Math.min(1, warm)]]) {
-          if (i) c.globalCompositeOperation = "lighter";
-          c.globalAlpha = a; c.drawImage(img, i * half, 0, half, img.naturalHeight, p.x - p.w / 2, p.y - h * .3 + sway, p.w, h);
+        for (const [i, a, add] of [[0, 1], [1, Math.min(1, warm), 1], [0, s.dawn * .8, 1]]) {   // at dawn the day reaches them too
+          if (!a) continue;
+          if (add) c.globalCompositeOperation = "lighter";
+          c.globalAlpha = a; c.drawImage(img, i * half, 0, half, img.naturalHeight, p.x - p.w / 2, p.y - h * .352 + sway, p.w, h);
         }
         // The back of the chair, turned a little to the fire as they are.
         if (loaded(seatPic)) {
-          const sh = seatPic.naturalWidth / 2, sw = p.w * .98, cut = seatPic.naturalHeight * .44, top = p.y + h * .205;
+          const sh = seatPic.naturalWidth / 2, sw = p.w * .98, cut = seatPic.naturalHeight * .44, top = p.y + h * .19;
           c.save(); c.translate(p.x + p.w * .02, top); c.transform(.92, -.10, 0, 1, 0, 0);
           for (const [i, a] of [[0, .9], [1, Math.min(1, warm * .42)]]) {
             c.globalCompositeOperation = i ? "lighter" : "source-over"; c.globalAlpha = a;
@@ -831,7 +832,7 @@ const Scene = (() => {
       // By the fire it starts from their chair.
       const place = s.indoors && s.circle?.includes(v) && seat(s.circle.indexOf(v));
       // It covers the screen: on a tall phone the sides of the picture are cut, on a wide one the top and bottom.
-      const size = mix((place ? place.S : p) * .465, W < H ? Math.min(H * 1.1, W * 2.05) : Math.min(W * 1.1, H * 1.55)) * breath * (1 + .16 * s.gape), jaw = loaded(gape[v.id]) ? s.gape : 0;
+      const size = mix((place ? place.S : p) * .465, W < H ? Math.min(H * 1.1, W * 2.05) : Math.min(W * 1.1, H * 1.42)) * breath * (1 + .16 * s.gape), jaw = loaded(gape[v.id]) ? s.gape : 0;
       // The head trembles while the mouth is open.
       const x = mix(place ? place.x : w.x + w.w / 2, W / 2) + jolt + move * jaw * Math.sin(t * 71) * size * .006, y = mix(place ? place.chin - place.S * .128 : s.indoors ? H * .6 : chin - p * .128, H * .48) + size * (.17 - .09 * jaw) + move * jaw * Math.sin(t * 53 + 1) * size * .005;
       if (jaw < 1) c.drawImage(img, x - size / 2, y - size / 2, size, size);
