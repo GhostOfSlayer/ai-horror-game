@@ -158,7 +158,6 @@ void main(){
     }
     gl.uniform4f(u("uAt" + slot), ...(here ? at : [0, 0, 0, 0]));
   }
-  S.soon = n => { if (PLACE[n] && !images[`night-${n}`]) load(`night-${n}`).catch(() => { }); };
   // Draws the picture so that its place x, y falls on view.x + x * view.k of a canvas w x h, and returns that canvas.
   S.draw = (w, h, view, p, who, things = []) => {
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }

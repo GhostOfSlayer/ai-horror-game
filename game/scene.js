@@ -108,6 +108,7 @@ const Scene = (() => {
   // Draws the room, or the room with the door and the night in it, where the brush now is.
   let people = null;
   function stage(t, door, whom) {
+    if (s.night === 8 && !dry.stathis) NEIGHBOURS.forEach(thawed);   // tonight they sit by the fire
     const own = { ...PLAIN, ...NIGHT[s.night] }, m = c.getTransform(), cw = c.canvas.width, ch = c.canvas.height, live = calm.matches ? 0 : 1;
     const f = Math.max(0, Math.min(1, burn.level ?? s.fire)), beat = live ? .90 + .16 * wave(t * 8.3) + .08 * wave(t * 19.1, 5) - .08 : 1;
     const warm = smooth(.04, .46, f), cell = (live * t * 20) % 64, breath = door && whom?.breath || [0, 0, 1, 0];
@@ -329,28 +330,35 @@ const Scene = (() => {
   }
   const prints = {};
   function hand(v) {
-    const w = box.win, n = v.wrong ? 5 : 4, u = w.h * .66;   // and a thumb; large enough to be counted on a phone
+    const w = box.win, n = v.wrong ? 5 : 4, u = w.h * .62;   // and a thumb; large enough to be counted on a phone
     if (!prints[n]) {
-      const l = document.createElement("canvas"), g = l.getContext("2d"), r = rnd(11);
-      l.width = l.height = 130;
-      g.translate(60, 88); g.fillStyle = g.strokeStyle = "#dfe9e6"; g.lineCap = "round";
-      g.beginPath(); g.moveTo(-21, -14); g.bezierCurveTo(-10, -22, 12, -22, 21, -13); g.bezierCurveTo(25, 6, 14, 27, 2, 27); g.bezierCurveTo(-14, 27, -25, 8, -21, -14); g.fill();
+      // As a cold hand leaves it: the pads press hardest, between the joints the skin hardly touches.
+      const l = canvas(390), g = l.getContext("2d"), r = rnd(11);
+      g.scale(3, 3); g.translate(60, 88); g.fillStyle = "#e4eef0";
+      const pad = (x, y, a, b, turn, alpha) => { g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(turn); g.beginPath(); g.ellipse(0, 0, a, b, 0, 0, 7); g.fill(); g.restore(); };
+      const finger = (x0, y0, x1, y1, w) => {
+        const turn = Math.atan2(x1 - x0, y0 - y1), long = Math.hypot(x1 - x0, y1 - y0), at = k => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+        g.save(); g.globalAlpha = .55; g.strokeStyle = "#e4eef0"; g.lineCap = "round"; g.lineWidth = w * .78; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore();
+        pad(...at(.16), w * .50, long * .17, turn, .9); pad(...at(.55), w * .47, long * .16, turn, .9); pad(...at(.94), w * .54, long * .16, turn, 1);
+      };
       for (let i = 0; i < n; i++) {
         const k = i / (n - 1) - .5, long = 42 - Math.abs(k + .08) * 24;
-        g.lineWidth = n > 4 ? 7.5 : 9.5;
-        g.beginPath(); g.moveTo(k * 40, -24 + Math.abs(k) * 8); g.lineTo(k * 74, -26 - long); g.stroke();
+        finger(k * 40, -23 + Math.abs(k) * 8, k * 74, -26 - long, n > 4 ? 8.6 : 10.5);
       }
-      g.lineWidth = 10; g.beginPath(); g.moveTo(25, 4); g.lineTo(45, -16); g.stroke();
-      // Skin does not touch the glass everywhere.
-      g.globalCompositeOperation = "destination-out";
-      for (let i = 0; i < 150; i++) { g.globalAlpha = .1 + r() * .35; g.beginPath(); g.arc((r() - .5) * 90, r() * 90 - 62, .6 + r() * 2.2, 0, 7); g.fill(); }
+      finger(25, 5, 46, -17, 11);
+      pad(-12, -9, 11, 8, -.2, .85); pad(3, -12, 11, 7.5, 0, .9); pad(15, -7, 9, 8, .4, .85); pad(14, 9, 12, 16, -.45, .95); pad(-11, 10, 11, 16, .25, .95); pad(1, 2, 14, 12, 0, .4);
+      // The lines of the skin, and where it did not touch.
+      g.globalCompositeOperation = "destination-out"; g.strokeStyle = "#000"; g.lineCap = "round";
+      for (const [a, ...q] of [[1.5, -20, -3, -6, 2, 20, -4], [1.4, -19, 4, -4, 8, 12, 22], [1.3, 20, -6, 6, 0, 3, 24]]) { g.globalAlpha = .6; g.lineWidth = a; g.beginPath(); g.moveTo(q[0], q[1]); g.quadraticCurveTo(q[2], q[3], q[4], q[5]); g.stroke(); }
+      g.lineWidth = .5; for (let y = -76; y < 30; y += 1.5) { g.globalAlpha = .16; g.beginPath(); g.moveTo(-48, y); g.quadraticCurveTo(0, y - 7 + 3 * Math.sin(y), 52, y + 2); g.stroke(); }
+      for (let i = 0; i < 420; i++) { g.globalAlpha = .12 + r() * .35; g.beginPath(); g.arc((r() - .5) * 104, r() * 104 - 76, .2 + r() * r() * 1.5, 0, 7); g.fill(); }
       // A dark edge, so that the fingers can be told from a pale face behind them.
-      const edged = prints[n] = document.createElement("canvas"), e = edged.getContext("2d");
-      edged.width = edged.height = 130; e.shadowColor = "#0a1012"; e.shadowBlur = 7; e.drawImage(l, 0, 0);
+      const edged = prints[n] = canvas(390), e = edged.getContext("2d");
+      e.shadowColor = "#0a1012"; e.shadowBlur = 20; e.drawImage(l, 0, 0);
     }
     c.save();
-    c.globalAlpha = .74 * Math.min(1, s.near * 1.2);
-    c.translate(w.x + w.w * .32, w.y + w.h * .72); c.rotate(-.12);
+    c.globalAlpha = .84 * Math.min(1, s.near * 1.2);
+    c.translate(w.x + w.w * .37, w.y + w.h * .885); c.rotate(-.12);   // below the mouth, so that it hides nothing of the face
     c.drawImage(prints[n], -u / 2, -u / 2, u, u);
     c.restore();
   }
