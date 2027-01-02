@@ -51,9 +51,8 @@
   let prefs = { volume: 1, calm: false, buzz: true, text: 1 };
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREF_KEY)) }; } catch {}
   // The picture with nothing going on in it.
-  const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, gape: 0,
-    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null });
-  const scare = x => { if (!prefs.calm) Scene.scare = x; };
+  const calmScene = () => Object.assign(Scene, { visitor: null, second: null, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, black: 0, glint: 0, victim: null, sham: null,
+    lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null });
   const person = id => PEOPLE.find(p => p.id === id);
   // Chance goes through here, so that tonight's night can be dealt the same to everyone.
   let rnd = Math.random;
@@ -353,7 +352,7 @@
     return [...new Set(g.saved)].filter(id => !later.includes(id) && !g.hurt.includes(id) && !g.list.some(v => v.id === id));
   }
   // The same ones as the picture shows them. Whoever has yet to knock still sits there, or their empty place would say so.
-  Scene.guests = () => !g ? [] : [...new Set(g.saved)].filter(id => !g.hurt.includes(id) && !g.list.some(v => v.id === id && !(v.choice === "open" && g.entered.includes(id) && v.faded === 1))).slice(-3);
+  Scene.guests = () => !g ? [] : [...new Set(g.saved)].filter(id => !g.hurt.includes(id) && !g.list.some(v => v.id === id && !(v.choice === "open" && g.entered.includes(id) && v.faded === 1))).concat(Scene.sham || []).slice(-3);
   const fromHearth = (id, line) => { g.heardFrom.push(id); add(T.fromHearth(person(id).the, line), "note"); };
   // Once a night they say what they think of whoever is at the door. Each is right three times out of four,
   // and someone who knows the visitor well always is.
@@ -871,12 +870,6 @@
     g.busy = false; chips(); controls(true);
   }
 
-  // Moves the face at the window out to fill the picture, or back.
-  async function zoom(to, me) {
-    const from = Scene.close;
-    for (let i = 1; i <= 10; i++) { if (me !== run || g.over) return; Scene.close = from + (to - from) * i / 10; await wait(50); }
-  }
-
   // One of n ways for a scare to go, never the same as the last time.
   function vary(key, n) {
     const last = heard.turns[key = "scare/" + key], i = pick([...Array(n).keys()].filter(x => x !== last));
@@ -937,13 +930,44 @@
     add(turn("quiet", T.quiet), "note");
   }
 
-  // The door is open to a false one: it smiles, close enough to be seen, and only then comes the rest.
+  // The door is open to a false one, and milder scares were asked for: it only smiles.
   async function smile(v, me) {
     Scene.unmasked = Scene.leer = v; Scene.thaw = 1;
-    await wait(500);
-    if (me !== run || g.over) return;
-    if (!prefs.calm) await zoom(1, me);
-    await wait(900);
+    await wait(1400);
+  }
+
+  const some = (from, to) => wait(from + Math.random() * (to - from));
+  // The door is opening to a false one. What frightens is not the face but not knowing when: so nothing is shown that
+  // says it is coming, everything goes quiet, and how long that lasts is never the same. In one of four ways, and never
+  // the same twice running. None of it says anything that is not already decided.
+  async function ambush(v, me, way) {
+    const gone = () => me !== run || g.over;
+    Scene.ready(v.id); Scene.victim = v.id;
+    if (way === 0) return;   // the door is hardly open yet
+    if (way !== 2) Sound.hush(12);
+    await (way === 2 ? wait(900) : some(700, 2300));
+    if (gone()) return;
+    if (way === 1) {   // the light goes, and the eyes stay; then they are nearer
+      Sound.gust(); await glide("black", .985, 110, me);
+      await some(500, 900); if (gone()) return;
+      Scene.glint = 1; await some(1300, 2600); if (gone()) return;
+      Scene.glint = 0; await some(500, 1100); if (gone()) return;
+      if (chance(.6)) { Scene.glint = 2; await wait(420); if (gone()) return; Scene.glint = 0; }
+      Scene.black = 1;
+      if (chance(.5)) Sound.breath(.5);
+      await some(450, 2400);
+    } else if (way === 2) {   // in it comes like anyone else, takes a chair by the fire, and the door is shut
+      await comeIn(v, me);
+      if (gone()) return;
+      Scene.visitor = null; Scene.sham = v.id; Scene.ajar = 0; Sound.shut();
+      await some(1700, 3400); if (gone()) return;
+      Sound.hush(8); Scene.sham = null;   // the chair is empty
+      await some(500, 1900);
+    } else {   // a smile, far off in the doorway, for as long as a blink lasts
+      Scene.unmasked = Scene.leer = v; Scene.thaw = 1;
+      await wait(480); if (gone()) return;
+      Scene.black = 1; await some(700, 2600);
+    }
   }
 
   // A scare that does not kill, twice in a whole game at most, and only when the fire has sunk: that is what gives
@@ -964,7 +988,7 @@
     Scene.lunge = .01;
     await wait(130);
     if (me !== run || g.over) return;
-    Sound.knock(); Sound.slam(); Scene.shake = 2.5; Scene.palm = 1;
+    Sound.knock(); Sound.slam(); Sound.bark(); Scene.shake = 2.5; Scene.palm = 1;
     if (prefs.buzz) navigator.vibrate?.(200);
     await wait(650);
     if (me !== run || g.over) return;
@@ -1072,10 +1096,11 @@
     // From here on the game gives this one away, so the face may do the same.
     if (target.fake && !waiting) Scene.unmasked = target;
     if (open) {
+      const liar = target.fake ? target : rest[0]?.fake ? rest[0] : null, way = liar && !prefs.calm ? vary("open", e.type === "one" ? 4 : 2) : -1, till = way ? 20 : 7 + Math.floor(Math.random() * 9);
+      if (way >= 0) Scene.ready(liar.id);
       Sound.creak();
-      for (let i = 0; i <= 20; i++) { if (me !== run) return; Scene.ajar = i / 20; await wait(45); }
-      const liar = target.fake ? target : rest[0]?.fake ? rest[0] : null;
-      if (liar) { await smile(liar, me); if (me !== run || g.over) return; }
+      for (let i = 0; i <= till; i++) { if (me !== run) return; Scene.ajar = i / 20; await wait(45); }
+      if (liar) { await (way < 0 ? smile(liar, me) : ambush(liar, me, way)); if (me !== run || g.over) return; }
       if (target.fake) return die(T.opened, T.openedText(target.the), T.openedMemory(acc(target)));
       if (liar) return die(T.opened, T.bothIn, T.bothInMemory);
       if (target.id === "grandma") {
@@ -1184,7 +1209,14 @@
     $("end").hidden = false; $("end").scrollTop = 0;
     $("again").focus({ preventScroll: true });
   }
-  // How a night is lost: the door was opened to one (its smile, then the beast), the fire went out or was left
+  // See strike() in scene.js. The sound is cut off together with the picture, and the dark after it is silent.
+  async function strike(me) {
+    Sound.hush(6); Sound.scream();
+    Object.assign(Scene, { scare: 1, struck: performance.now(), mirror: chance(.5), black: 0, glint: 0 });
+    if (prefs.buzz) navigator.vibrate?.([400, 40, 500]);
+    await wait(Scene.STRIKE + 1100);
+  }
+  // How a night is lost: the door was opened to one (see ambush and strike), the fire went out or was left
   // without people (darkness, something in the chimney, two eyes), or the false guest was kept in (its face).
   async function die(heading, text, memory, how = "beast", who) {
     if (g.over) return;
@@ -1211,28 +1243,17 @@
       Sound.gust(); Sound.hush(3);
       await wait(2200);
     } else if (how === "guest") {
-      Sound.hush(4);
-      await wait(700);
+      Sound.hush(12); Scene.ready(who.id); Scene.victim = who.id;
+      await some(900, 2200);
       if (me !== run) return;
-      Object.assign(Scene, { visitor: null, leer: who, indoors: true });
-      Sound.laugh();
-      if (prefs.calm) await wait(1800);
-      else { await glide("close", 1, 1500, me); await wait(700); if (me !== run) return; Sound.slam(); glide("gape", 1, 150, me); await glide("close", 1.35, 150, me); await wait(600); }
-    } else {
-      // After a silence, or out of the dark with a breath before it, or while it is still laughing.
-      const way = vary("death", 3);
-      if (way === 2) { Sound.laugh(); await wait(500 + Math.random() * 500); }
-      else {
-        Sound.hush(4);
-        if (way) { await glide("dim", 1, 400, me); Scene.close = 0; await wait(500); if (me !== run) return; Sound.breath(.4); await wait(1500 + Math.random() * 900); }
-        else await wait(600 + Math.random() * 1600);
-      }
+      Object.assign(Scene, { visitor: null, leer: who });
+      if (prefs.calm) { Sound.laugh(); await wait(1800); }
+      else { await wait(520); if (me !== run) return; Scene.black = 1; await some(600, 2400); if (me !== run) return; await strike(me); }
+    } else if (prefs.calm) {
+      Sound.hush(4); await wait(900);
       if (me !== run) return;
-      if (Scene.close) { await glide("gape", 1, 150, me); await wait(200); if (me !== run) return; }   // the jaw falls open, and then it comes
-      Scene.close = Scene.gape = 0; Scene.mirror = way === 1;
-      Sound.scream(); scare(.01);
-      await wait(1700);
-    }
+      Sound.scream(); await wait(1700);
+    } else await strike(me);
     brag = T.bragDeath(g.night + 1);
     if (me === run && g.daily) return dailyEnd(heading, text);
     if (me === run) show(heading, text, "", T.again);

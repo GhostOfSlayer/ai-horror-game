@@ -17,7 +17,12 @@ def feather(h,w,l,r,t,b):
 def save(name,im,q):
     global tot; o=out/(name+".webp"); Image.fromarray(im.round().clip(0,255).astype(np.uint8)).save(o,quality=q,alpha_quality=80,method=6); tot+=o.stat().st_size; print(name,im.shape[1::-1],o.stat().st_size)
 def face(n,tag,side): # τα πολύ κοντινά, που σβήνουν στην άκρη
-    a=fill(A(f"{n}-{tag}.png")); h,w=a.shape[:2]; a[...,3:]*=feather(h,w,side,side,120,140); save(f"{NAMES[n]}-{tag}",a,80)
+    # χλωμά και απότομα φωτισμένα, σαν με φλας στο σκοτάδι: μένουν τα μάτια, το δέρμα και τα δόντια
+    a=A(f"{n}-{tag}.png"); h,w=a.shape[:2]; c=a[...,:3]/255*a[...,3:]/255; y,x=np.mgrid[0:h,0:w]
+    d=np.hypot((x/w-.5)/(.44 if n==10 else .36),(y/h-(.42 if n==10 else .44))/(.52 if n==10 else .46)); m=np.clip(1.32-d,0,1)**1.7
+    L=(c*[.3,.55,.15]).sum(2,keepdims=True); s=(L+(c-L)*.40)*[.93,1.,1.01]*m[...,None]*1.75; s=s**1.85; s=s/(s+.42)*1.42
+    glow=(np.clip((c[...,0]-c[...,2]-.45)*4,0,1)*(abs(x/w-.5)<.17)*(abs(y/h-(.36 if n==10 else .22))<.07))[...,None]; s=s*(1-glow)+np.clip(c*[1.15,.95,.5]*1.25,0,1)*glow   # η φωτιά των ματιών κρατάει το χρώμα της
+    save(f"{NAMES[n]}-{tag}",np.concatenate([np.clip(s,0,1)*255,np.full((h,w,1),255.)],2)[...,:3],82)
 def behind(n): # καθισμένοι στη φωτιά, από πίσω
     l=two(A(f"{n}-3-back.png"),A(f"{n}-4-back.png")); m=feather(432,264,0,0,0,110); save(NAMES[n]+"-back",np.concatenate([np.concatenate([x[...,:3],x[...,3:]*m],2) for x in l],1),80)
 for n in map(int,sys.argv[2].split(",")) if len(sys.argv)>2 else range(12):

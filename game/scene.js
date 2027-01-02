@@ -3,7 +3,7 @@ const Scene = (() => {
   const cv = document.getElementById("view");
   let c = cv.getContext("2d");   // the scenes of the endings borrow every brush here for their own canvas
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, close: 0, gape: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, peace: 0, indoors: false, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null, night: 1, sieved: false, guests: () => [] };
+  const s = { fire: 1, visitor: null, second: null, frost: false, near: 0, target: 0, shake: 0, scare: 0, dawn: 0, ajar: 0, unmasked: null, lurk: 0, thaw: 0, leer: null, black: 0, glint: 0, victim: null, struck: 0, lunge: 0, push: 0, palm: 0, dim: 0, eyes: 0, hearth: 0, hang: 0, reveal: 0, peace: 0, upside: false, mirror: false, entering: null, enter: 0, circle: null, sel: null, night: 1, sieved: false, guests: () => [] };
   // The people, each one sheet with every face they can make, in two lights (see docs/tainia/src/stage/people.js).
   // Until one has loaded, a hooded shape stands in for it.
   const load = name => { const i = new Image(); i.src = `people/${name}.webp`; return i; };
@@ -372,7 +372,12 @@ const Scene = (() => {
     const w = box.win, breath = calm.matches ? 0 : Math.sin(t * 2.2) * 2;
     c.save(); c.translate(w.x + w.w * .5, w.y + w.h * .46);
     if (s.upside) c.rotate(Math.PI);   // hanging from the roof by its feet
-    c.globalAlpha = s.lurk; monster(c, 0, breath, w.h * (1.2 + s.lunge * 1.7), .8);
+    const jaws = gape.kallikantzaros;
+    c.globalAlpha = s.lurk;
+    if (s.lunge > .2 && loaded(jaws)) {   // its mouth is already open when it hits the glass
+      const big = w.w * (1.2 + s.lunge * .9), tall = big * jaws.naturalHeight / jaws.naturalWidth;
+      c.fillStyle = "#020102"; c.fillRect(-w.w * 2, -w.h * 2, w.w * 4, w.h * 4); c.drawImage(jaws, -big / 2, -tall * .44 + breath, big, tall);
+    } else monster(c, 0, breath, w.h * (1.2 + s.lunge * 1.7), .8);
     c.restore();
   }
 
@@ -658,23 +663,42 @@ const Scene = (() => {
     c.restore();
   }
 
-  // The kallikantzaros, rushing at the glass: it grows until its face fills the screen.
-  function face(k, c, W, H) {
-    c.fillStyle = "#050202"; c.fillRect(0, 0, W, H);
-    const jaws = gape.kallikantzaros;
-    if (loaded(jaws)) {   // it covers the screen, and its mouth comes at you
-      const w = (W < H ? Math.max(W * 1.5, H * .8) : Math.max(W * .62, H * .95)) * (.72 + k * .62), h = w * jaws.naturalHeight / jaws.naturalWidth, move = calm.matches ? 0 : 1, t = performance.now() / 1000;
-      c.save(); c.translate(W / 2 + move * Math.sin(t * 67) * w * .007, H * (.46 - .04 * k) + move * Math.sin(t * 49) * w * .006);
-      if (s.mirror) { c.scale(-1, 1); c.rotate(-.12); }
-      c.drawImage(jaws, -w / 2, -h * .5, w, h); c.restore();
-      return;
-    }
-    if (!loaded(beast)) return;
-    const h = (W < H ? Math.max(W, H * .55) : Math.min(W, H * 1.2)) * (1.45 + k * 1.5);
-    c.save();
-    if (s.mirror) { c.translate(W, 0); c.scale(-1, 1); c.rotate(-.12); }
-    monster(c, W / 2, H * .5, h, 1);
+  // The strike. There is no warning and no growing: one frame there is a room, and in the next a face is the whole
+  // screen, lit as if by a flash. The smile of the one you let in, its jaw, then what it really is, mouth first. Little
+  // more than a second, and then nothing at all: what is seen for too long stops being frightening.
+  s.STRIKE = 1180;
+  const warm = [];   // pictures are decoded while the door opens, so that the first frame is not late
+  s.ready = id => { for (const i of [close[id], gape[id], gape.kallikantzaros]) if (loaded(i)) { const l = canvas(4); l.getContext("2d").drawImage(i, 0, 0, 4, 4); warm[0] = l; } };
+  function strike(c, W, H) {
+    const e = performance.now() - s.struck, still = calm.matches, id = s.victim;
+    c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+    if (e > s.STRIKE) return;
+    const own = loaded(close[id]), part = !own ? 2 : e < 110 ? 0 : e < 480 && loaded(gape[id]) ? 1 : 2;
+    const img = [close[id], gape[id], loaded(gape.kallikantzaros) ? gape.kallikantzaros : gape[id]][part];
+    if (!loaded(img)) return;
+    const from = own ? [0, 110, 480][part] : 0, k = Math.min(1, (e - from) / ((part === 2 ? s.STRIKE : 480) - from));
+    // How large, and which place of the picture stays in the middle: in the end it is the throat.
+    const base = W < H ? Math.max(W * 2.2, H * .98) : Math.max(W * .70, H * 1.28), grow = still ? 1.1 : [1.12, 1 + .75 * (1 - (1 - k) ** 3), 1.02 + .45 * k + 2.4 * k ** 3][part];
+    const w = base * grow * (part === 2 ? .92 : 1), h = w * img.naturalHeight / img.naturalWidth, mouth = [.44, .46, .44 + .11 * k * k][part], rush = still ? 0 : [0, .10 * (1 - k), .02 + .10 * k ** 3][part];
+    const n = Math.floor(e / 33), hit = still ? 0 : W * (part === 2 ? .030 : .045) * (1 - .4 * k), rx = (chance(n, 1) - .5) * hit * 2, ry = (chance(n, 2) - .5) * hit * 2;
+    c.save(); c.translate(W / 2 + rx, H * .47 + ry); c.rotate(still ? 0 : (chance(n, 3) - .5) * .09 + (s.mirror ? .10 : -.06));
+    if (s.mirror) c.scale(-1, 1);
+    // Fast things leave themselves behind.
+    for (let q = rush > .01 ? 4 : 0; q >= 0; q--) { const z = 1 - q * rush * .5; c.globalAlpha = q ? .5 : rush > .05 ? .78 : 1; c.drawImage(img, -w / 2 * z, -h * mouth * z, w * z, h * z); }
     c.restore();
+  }
+  // The light has gone, text and all. Two eyes where the door was, and later two eyes that are nearer.
+  function blackout(t, c, W, H, top) {
+    c.fillStyle = `rgba(0,0,0,${s.black})`; c.fillRect(0, 0, W, H);
+    if (!s.glint) return;
+    const w = box.win, tall = box.h * .49 * (s.victim === "lenio" ? .8 : 1), near = s.glint === 2;
+    const x = near ? W * .5 : w.x + w.w * .5 + box.w * .215, y = near ? H * .40 : top + box.y + box.h * .972 - (LEGS + .125) * tall, gap = near ? Math.min(W, H) * .085 : Math.max(5.5, tall * .036), r = near ? gap * .17 : Math.max(2.3, gap * .36);
+    for (const m of [-1, 1]) {
+      const X = x + m * gap, g = c.createRadialGradient(X, y, 0, X, y, r * 3.2);
+      g.addColorStop(0, "rgba(255,206,120,.95)"); g.addColorStop(.28, "rgba(255,150,40,.75)"); g.addColorStop(.45, "rgba(190,70,10,.20)"); g.addColorStop(1, "rgba(120,40,0,0)");
+      c.fillStyle = g; c.fillRect(X - r * 4, y - r * 4, r * 8, r * 8);
+      c.fillStyle = "#050100"; c.beginPath(); c.arc(X, y, r * .32, 0, 7); c.fill();
+    }
   }
   // The kallikantzaros, its face at x, y and the whole picture h tall, lit by the fire as strongly as it burns.
   function monster(c, x, y, h, fire) {
@@ -798,9 +822,6 @@ const Scene = (() => {
     c.restore();
   }
 
-  // The window is too small to read a face on a phone, so what matters comes out of it: the room goes dark
-  // and the face grows from the glass until it fills the picture. The grin of whoever was found out, or else
-  // the kallikantzaros watching.
   // In the dark of the chimney, when the fire is out.
   function eyes() {
     const d = Math.min(W, H) * .085, x0 = W / 2, y0 = H * .46;
@@ -819,45 +840,17 @@ const Scene = (() => {
     }
   }
 
-  let arrived = 0;   // when the face stopped: from then on it comes nearer very slowly
-  function closeUp(t, c, W, H) {
-    if (s.close < 1) arrived = t;
-    const w = box.win, v = s.leer, img = v ? close[v.id] : beast;
-    if (!loaded(img)) return;
-    const in1 = Math.min(1, s.close), k = in1 * in1 * (3 - 2 * in1) + Math.max(0, s.close - 1) * 1.6, mix = (a, b) => a + (b - a) * k;
-    const move = calm.matches ? 0 : 1, breath = 1 + move * Math.sin(t * 2.2) * .012, jolt = move * s.shake * Math.sin(t * 90) * 6;
-    c.fillStyle = `rgba(5,2,2,${Math.min(1, 1.05 * k)})`; c.fillRect(0, 0, W, H);
-    c.save();
-    c.globalAlpha = Math.min(1, s.close * 2.5);
-    if (v) {
-      // Starts where the small portrait's face is (see figure).
-      const p = w.h * 1.68 * small(v), chin = w.y + w.h * (v.id === "lenio" ? .77 : .72);
-      // By the fire it starts from their chair.
-      const place = s.indoors && s.circle?.includes(v) && seat(s.circle.indexOf(v));
-      // It covers the screen: on a tall phone the sides of the picture are cut, on a wide one the top and bottom.
-      const size = mix((place ? place.S : p) * .465, W < H ? Math.min(H * 1.1, W * 2.05) : Math.min(W * 1.1, H * 1.42)) * breath * (1 + .16 * s.gape + (calm.matches ? 0 : Math.min(.10, (t - arrived) * .045))), jaw = loaded(gape[v.id]) ? s.gape : 0;
-      // The head trembles while the mouth is open.
-      const x = mix(place ? place.x : w.x + w.w / 2, W / 2) + jolt + move * jaw * Math.sin(t * 71) * size * .006, y = mix(place ? place.chin - place.S * .128 : s.indoors ? H * .6 : chin - p * .128, H * .48) + size * (.17 - .09 * jaw) + move * jaw * Math.sin(t * 53 + 1) * size * .005;
-      if (jaw < 1) c.drawImage(img, x - size / 2, y - size / 2, size, size);
-      if (jaw) { c.globalAlpha *= jaw; c.drawImage(gape[v.id], x - size / 2, y - size / 2 * (.9 + .1 * jaw), size, size * (.9 + .1 * jaw)); }
-    } else {
-      const h = mix(w.h * 2.1, Math.min(H * 2.1, W * 2.4)) * breath;
-      monster(c, mix(w.x + w.w / 2, W / 2), mix(w.y + w.h * .46, H * .46), h, .9);
-    }
-    c.restore();
-  }
-
   // A second canvas over everything, text and buttons too, for what comes right up to the player. The game never
   // calls for either when the player has asked for milder scares.
   const over = document.getElementById("over"), o = over.getContext("2d");
   function overlay(t) {
-    const on = s.scare || s.close;
+    const on = s.scare || s.black;
     over.hidden = !on;
     if (!on) return;
     const r = over.getBoundingClientRect(), d = sharp(), w = Math.round(r.width * d), h = Math.round(r.height * d);
     if (over.width !== w || over.height !== h) { over.width = w; over.height = h; }
     o.setTransform(d, 0, 0, d, 0, 0); o.clearRect(0, 0, r.width, r.height);
-    if (s.scare) face(s.scare, o, r.width, r.height); else closeUp(t, o, r.width, r.height);
+    if (s.scare) strike(o, r.width, r.height); else blackout(t, o, r.width, r.height, cv.getBoundingClientRect().top - r.top);
   }
 
   // ---------- the endings ----------
@@ -1046,7 +1039,6 @@ const Scene = (() => {
     s.near += (s.target - s.near) * Math.min(1, dt * 1.6);
     s.shake *= Math.exp(-dt * 11);
     if (s.scare) {
-      s.scare = Math.min(1, s.scare + dt * (calm.matches ? 9 : 4.5));
       overlay(t); return;
     }
     if (s.lunge) s.lunge = Math.min(1, s.lunge + dt * (calm.matches ? 12 : 7));

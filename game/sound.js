@@ -2,7 +2,7 @@
 // made in code, which also stands in when a recording cannot be loaded.
 const Sound = (() => {
   let ac, out, noise, bed, drone, blaze, quiet = 0, level = 1, soft = false;
-  const RECORDINGS = ["claws1", "claws2", "claws3", "laugh", "ring"], tapes = {};
+  const RECORDINGS = ["claws1", "claws2", "claws3", "laugh", "ring", "scream1", "scream2"], tapes = {}, heads = {};
   const set = (volume, calm) => { level = volume; soft = calm; if (out) out.gain.value = .8 * level; };
   const jolt = () => soft ? .3 : 1;
   const start = () => {
@@ -21,7 +21,12 @@ const Sound = (() => {
     for (const name of RECORDINGS)
       fetch(`sounds/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
         .then(data => new Promise((done, failed) => ac.decodeAudioData(data, done, failed)))
-        .then(buffer => { tapes[name] = buffer; }).catch(() => {});
+        .then(buffer => {
+          tapes[name] = buffer;
+          // An mp3 begins with a moment of silence. What has to land with a picture starts after it.
+          const d = buffer.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .06) i++;
+          heads[name] = i / buffer.sampleRate;
+        }).catch(() => {});
   };
   // Plays one recording, a little faster or slower each time so that it never sounds quite the same.
   const tape = (name, loud, spread = .08, away = false) => {
@@ -30,6 +35,16 @@ const Sound = (() => {
     s.buffer = tapes[name]; s.playbackRate.value = 1 - spread / 2 + Math.random() * spread; g.gain.value = loud;
     if (away) { g.gain.setValueAtTime(loud * .8, ac.currentTime); g.gain.exponentialRampToValueAtTime(.02, ac.currentTime + s.buffer.duration); }
     s.connect(g).connect(out); s.start();
+    return true;
+  };
+  let lastCry = 0;
+  const cry = (loud, len) => {
+    const name = `scream${lastCry = lastCry === 1 ? 2 : 1}`;
+    if (!tapes[name]) return false;
+    const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
+    s.buffer = tapes[name]; s.playbackRate.value = .96 + Math.random() * .08;
+    g.gain.setValueAtTime(loud, t); g.gain.setValueAtTime(loud, t + len - .02); g.gain.linearRampToValueAtTime(0, t + len);
+    s.connect(g).connect(out); s.start(t, heads[name]); s.stop(t + len);
     return true;
   };
   const CLAWS = ["claws1", "claws2", "claws3"];
@@ -218,9 +233,14 @@ const Sound = (() => {
     putOut: ready(() => { tape("door", .9); }),
     // The wind stops. Silence is what makes the next sound land.
     hush: ready(sec => { const t = ac.currentTime; quiet = t + sec; const b = bed.gain; b.cancelScheduledValues(t); b.setTargetAtTime(.01, t, .06); b.setTargetAtTime(1, t + sec, .8); }),
+    // A piece of the same voice, behind the glass.
+    bark: ready(() => cry(.5 * jolt(), .42)),
     slam: ready(() => { const t = ac.currentTime; const k = jolt(); tone("sine", 180, 40, k, t, .4); hiss("bandpass", 1500, .8, k, t, .3); for (const f of [440, 466]) tone("sawtooth", f, f * .8, .14 * k, t, .35); }),
+    // The face: everything at once, at full strength from the first instant, and cut off as sharply. Two recordings,
+    // so that it is not the same one each time.
     scream: ready(() => {
       const t = ac.currentTime, k = jolt();
+      if (cry(.9 * k, 1.2)) { tone("sine", 95, 30, .3 * k, t, .9); return; }
       hiss("bandpass", 1300, .7, .9 * k, t, 1.3);
       for (const f of [233, 311, 622, 659]) tone("sawtooth", f * 1.7, f * .7, .16 * k, t, 1.3);
       tone("sine", 90, 28, .9 * k, t, 1.5);
